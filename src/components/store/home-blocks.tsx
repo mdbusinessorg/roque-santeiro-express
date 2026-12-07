@@ -4,6 +4,7 @@ import type { Category, Product } from "@/lib/types";
 import { kz } from "@/lib/utils";
 import { HeroSlider, type HeroSlide } from "@/components/store/hero-slider";
 import { Marquee } from "@/components/effects/marquee";
+import type { HomeBanner } from "@/lib/home-merchandising";
 
 const trust = [
   { icon: Truck, t: "Entrega em todas as províncias" },
@@ -30,10 +31,10 @@ function PromoCard({ href, image, tag, title, sub, tone }: { href: string; image
   );
 }
 
-export function Hero({ featured, all = [], deals = [], fresh = [], cats = [] }: { featured: Product[]; all?: Product[]; deals?: Product[]; fresh?: Product[]; cats?: Category[] }) {
+export function Hero({ featured, all = [], deals = [], fresh = [], cats = [], custom = [] }: { featured: Product[]; all?: Product[]; deals?: Product[]; fresh?: Product[]; cats?: Category[]; custom?: HomeBanner[] }) {
   const seen = new Set<string>();
   const pool = [...deals, ...featured, ...all].filter((p) => p.images?.[0] && p.stock > 0 && !seen.has(p.id) && !!seen.add(p.id));
-  const slides: HeroSlide[] = pool.slice(0, 4).map((p, k) => ({
+  const slides: HeroSlide[] = custom.length ? custom.map((banner) => ({ ...banner, tag: "Em destaque", price: null, compare: null })) : pool.slice(0, 4).map((p, k) => ({
     href: `/produto/${p.slug}`,
     image: p.images[0],
     tag: pct(p) ? `-${pct(p)}% de desconto` : "Em destaque",
@@ -89,6 +90,24 @@ export function Hero({ featured, all = [], deals = [], fresh = [], cats = [] }: 
         </div>
       </div>
     </section>
+  );
+}
+
+export function HomeHighlights({ banners }: { banners: HomeBanner[] }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {banners.map((banner) => (
+        <Link key={banner.id} href={banner.href} className="card group grid grid-cols-[minmax(0,1fr)_42%] items-center gap-2 p-4 transition hover:-translate-y-0.5 hover:border-brand-300">
+          <div className="space-y-2">
+            <h3 className="break-words text-base font-extrabold">{banner.title}</h3>
+            {banner.subtitle && <p className="break-words text-sm text-ink/65">{banner.subtitle}</p>}
+            <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-800">{banner.cta}<ArrowRight className="h-4 w-4 shrink-0" /></span>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={banner.image} alt={banner.alt} loading="lazy" className="aspect-square w-full rounded-xl object-contain" />
+        </Link>
+      ))}
+    </div>
   );
 }
 

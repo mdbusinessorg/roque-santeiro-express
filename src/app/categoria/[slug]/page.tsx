@@ -19,7 +19,13 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   return (
     <div className="pt-5">
       <JsonLd data={breadcrumb([{ name: "Categorias", path: "/categorias" }, { name: cat.name, path: `/categoria/${cat.slug}` }])} />
-      <h1 className="mb-3 px-1 text-2xl font-extrabold tracking-tight"><SlideUpText>{cat.name}</SlideUpText></h1>
+      {cat.slug === "tabacaria" && cat.image_url ? (
+        <header className="card mb-4 flex items-center gap-4 overflow-hidden px-4 py-3 sm:gap-6 sm:px-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={cat.image_url} alt="Produto da categoria Tabacaria" className="h-24 w-24 shrink-0 rounded-xl bg-mist object-contain sm:h-36 sm:w-36" />
+          <h1 className="text-xl font-extrabold tracking-tight sm:text-3xl">{cat.name}</h1>
+        </header>
+      ) : <h1 className="mb-3 px-1 text-2xl font-extrabold tracking-tight"><SlideUpText>{cat.name}</SlideUpText></h1>}
       <Catalog base={`/categoria/${slug}`} sp={await searchParams} category={cat.id} />
     </div>
   );

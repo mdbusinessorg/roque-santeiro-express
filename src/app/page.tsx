@@ -1,8 +1,8 @@
 import { RecoRail } from "@/components/recs/reco-rail";
 import { Zap } from "lucide-react";
-import { getCategories, getProducts } from "@/lib/data/queries";
+import { getCategories, getHomeMerchandising, getProducts } from "@/lib/data/queries";
 import { ProductCard, ProductGrid, Section } from "@/components/store/product-card";
-import { CategoryStrip, Hero, QuadCards, TrustMarquee } from "@/components/store/home-blocks";
+import { CategoryStrip, Hero, HomeHighlights, QuadCards, TrustMarquee } from "@/components/store/home-blocks";
 import { FlowButton } from "@/components/effects/flow-button";
 import { WordsStagger } from "@/components/effects/words-stagger";
 import { ArcSpotlight } from "@/components/store/arc-spotlight";
@@ -23,13 +23,14 @@ export const metadata = pageMetadata("Roque Santeiro Express — mercado digital
 metadata.title = { absolute: "Roque Santeiro Express — mercado digital de Angola" };
 
 export default async function Home() {
-  const [allCats, all, deals, fresh, featured, promoted] = await Promise.all([
+  const [allCats, all, deals, fresh, featured, promoted, merchandising] = await Promise.all([
     getCategories(),
     getProducts({ limit: 80, noServices: true }),
     getProducts({ deals: true, limit: 12, noServices: true }),
     getProducts({ sort: "novos", limit: 8, noServices: true }),
     getProducts({ featured: true, limit: 14, noServices: true }),
     getProducts({ sponsored: true, limit: 10, noServices: true }),
+    getHomeMerchandising(),
   ]);
   // Farmácia, supermercado e comida ficam fora dos feeds gerais; a comida vive nas lojas e categorias próprias.
   const cats = allCats.filter((c) => !["farmacia", "supermercado"].includes(c.slug));
@@ -53,12 +54,12 @@ export default async function Home() {
           } },
         ],
       }} />
-      <Hero featured={featuredProducts} all={allProducts} deals={dealProducts} fresh={freshProducts} cats={cats} />
+      <Hero featured={featuredProducts} all={allProducts} deals={dealProducts} fresh={freshProducts} cats={cats} custom={merchandising.hero} />
       <TrustMarquee />
       <CategoryStrip cats={cats} />
       <UniverseEntry />
-      <Section title="Em destaque" subtitle="Deslize para ver mais" href="/pesquisa">
-        <ArcSpotlight products={mixed.filter((p) => p.stock > 0)} />
+      <Section title="Em destaque" subtitle={merchandising.highlights.length ? undefined : "Deslize para ver mais"} href="/pesquisa">
+        {merchandising.highlights.length ? <HomeHighlights banners={merchandising.highlights} /> : <ArcSpotlight products={mixed.filter((p) => p.stock > 0)} />}
       </Section>
       <Section title="Para si" subtitle="Produtos de várias lojas, misturados" href="/pesquisa">
         <RevealGrid products={mixed.slice(0, 20)} />

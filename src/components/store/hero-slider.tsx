@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { kz } from "@/lib/utils";
 
-export type HeroSlide = { href: string; image: string; tag: string; title: string; subtitle: string; price: number; compare: number | null; cta: string };
+export type HeroSlide = { href: string; image: string; alt?: string; tag: string; title: string; subtitle: string; price: number | null; compare: number | null; cta: string };
 
 export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const [i, setI] = useState(0);
@@ -46,20 +46,20 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
             <span className="inline-block rounded-full bg-promo/10 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wide text-promo sm:text-xs">{s.tag}</span>
             <h2 className="mt-3 text-[25px] font-black uppercase leading-[0.95] tracking-[-0.02em] text-ink sm:text-5xl lg:text-[60px]">{s.title}</h2>
             <p className="mt-2 line-clamp-2 max-w-xs text-[12.5px] leading-snug text-ink/60 sm:mt-4 sm:text-base">{s.subtitle}</p>
-            <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
+            {s.price !== null && <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
               <b className="text-base font-extrabold text-ink sm:text-2xl">{kz(s.price)}</b>
               {s.compare && <s className="text-[11px] text-ink/40 sm:text-sm">{kz(s.compare)}</s>}
-            </p>
+            </p>}
             <Link href={s.href} draggable={false} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-promo px-4 py-2.5 text-[12.5px] font-bold text-white shadow-lg shadow-promo/30 transition hover:bg-accent-600 active:scale-95 sm:mt-6 sm:gap-2 sm:px-6 sm:py-3 sm:text-sm">
               {s.cta}<ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <Link href={s.href} draggable={false} aria-label={s.subtitle} className="relative flex h-full items-end justify-center">
+          <Link href={s.href} draggable={false} aria-label={s.subtitle || s.title} className="relative flex h-full items-end justify-center">
             <span className="absolute bottom-[9%] left-1/2 h-[15%] w-[80%] -translate-x-1/2 rounded-[50%] bg-white shadow-[0_22px_30px_-14px_rgba(24,24,27,0.35),inset_0_-8px_14px_rgba(24,24,27,0.06)]" aria-hidden />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <motion.img
               src={s.image}
-              alt={s.subtitle}
+              alt={s.alt ?? s.subtitle}
               draggable={false}
               initial={reduce ? false : { y: 22, scale: 0.94 }}
               animate={{ y: 0, scale: 1 }}

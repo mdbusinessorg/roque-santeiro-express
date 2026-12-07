@@ -1,9 +1,23 @@
 import { supabasePublic } from "@/lib/supabase/server";
 import { PRODUCT_SELECT, type Category, type Product, type Store } from "@/lib/types";
+import { HOME_MERCHANDISING_KEY, parseHomeMerchandising } from "@/lib/home-merchandising";
+
+export async function getHomeMerchandising() {
+  const { data } = await supabasePublic().from("settings").select("value").eq("key", HOME_MERCHANDISING_KEY).maybeSingle();
+  return parseHomeMerchandising(data?.value);
+}
 
 export async function getCategories(): Promise<Category[]> {
-  const { data } = await supabasePublic().from("categories").select("*").order("sort");
-  return (data as Category[]) ?? [];
+  const sb = supabasePublic();
+  const { data } = await sb.from("categories").select("*").order("sort");
+  const categories = (data as Category[]) ?? [];
+  const tabacaria = categories.find((category) => category.slug === "tabacaria");
+  if (!tabacaria || tabacaria.image_url) return categories;
+  const { data: products } = await sb.from("products").select("images,stores!inner(id)")
+    .eq("category_id", tabacaria.id).eq("status", "active").eq("stores.status", "approved")
+    .eq("stores.slug", "muralha-de-mortalhas").not("images", "eq", "{}").order("rank_score", { ascending: false }).limit(1);
+  const cover = products?.[0]?.images?.[0];
+  return cover ? categories.map((category) => category === tabacaria ? { ...category, image_url: cover } : category) : categories;
 }
 
 export async function getStores(): Promise<Store[]> {

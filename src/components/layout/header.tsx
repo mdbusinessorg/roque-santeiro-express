@@ -8,6 +8,7 @@ import { useCart } from "@/lib/cart/cart";
 import { useAuth, isStaff } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { isNative, takePhoto } from "@/lib/native";
+import { prepareImage } from "@/lib/images/prepare";
 import { NotificationBell } from "@/components/notifications/bell";
 
 type Suggest = { slug: string; name: string; images: string[] };
@@ -26,32 +27,6 @@ function SearchBox() {
   const fileRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => { setCanVoice(typeof window !== "undefined" && ("webkitSpeechRecognition" in window || "SpeechRecognition" in window)); }, []);
 
-  function shrink(file: File): Promise<Blob> {
-    if (file.size > 8 * 1024 * 1024) return Promise.reject(new Error("A foto deve ter no máximo 8 MB."));
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      const url = URL.createObjectURL(file);
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        if (Math.max(img.naturalWidth, img.naturalHeight) > 8000) {
-          reject(new Error("A foto deve ter no máximo 8 000 píxeis de largura ou altura."));
-          return;
-        }
-        const max = 1024;
-        const scale = Math.min(1, max / Math.max(img.width, img.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("canvas"));
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("blob"))), "image/jpeg", 0.85);
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("imagem")); };
-      img.src = url;
-    });
-  }
-
   function choosePhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -64,9 +39,9 @@ function SearchBox() {
     try {
       const file = await pick();
       if (!file) return;
-      const blob = await shrink(file);
+      const image = await prepareImage(file, 1024);
       const fd = new FormData();
-      fd.append("image", blob, "foto.jpg");
+      fd.append("image", image);
       const r = await fetch("/api/busca-visual", { method: "POST", body: fd });
       const j = (await r.json()) as { q?: string; error?: string };
       if (!r.ok || !j.q) throw new Error(j.error || "Não consegui analisar a foto.");

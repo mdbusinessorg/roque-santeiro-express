@@ -1,0 +1,160 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AdminShell } from "@/components/admin/admin-shell";
+import { useAuth } from "@/lib/auth";
+import { prepareImage } from "@/lib/images/prepare";
+import { rpcError } from "@/lib/rpc-error";
+import { slotDate } from "@/lib/services";
+import { supabaseBrowser, uploadMedia } from "@/lib/supabase/client";
+import { kz } from "@/lib/utils";
+
+type Shop = { id: string; name: string };
+type Service = { id: string; store_id: string; name: string; price: number; duration_minutes: number; active: boolean };
+type Booking = { id: string; customer_name: string; customer_phone: string; status: "pending" | "confirmed" | "cancelled";
+  service_slots: { starts_at: string; services: { name: string; store_id: string } } };
+const label = { pending: "Pendente", confirmed: "Confirmada", cancelled: "Cancelada" };
+
+function ServicesEditor() {
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [shopId, setShopId] = useState("");
+  const [services, setServices] = useState<Service[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; error?: boolean }>();
+  const lock = useRef(false);
+
+  const load = useCallback(async () => {
+    const db = supabaseBrowser();
+    const [sh, svc, appt] = await Promise.all([
+      db.from("stores").select("id,name").order("name"),
+      db.from("services").select("id,store_id,name,price,duration_minutes,active").order("name"),
+      db.from("service_bookings").select("id,customer_name,customer_phone,status,service_slots!inner(starts_at,services!inner(name,store_id))").order("created_at", { ascending: false }),
+    ]);
+    const error = sh.error || svc.error || appt.error;
+    if (error) { setMessage({ text: rpcError(error), error: true }); return; }
+    const list = (sh.data ?? []) as Shop[];
+    setShops(list);
+    setShopId((current) => list.some((s) => s.id === current) ? current : (list[0]?.id ?? ""));
+    setServices((svc.data ?? []) as Service[]);
+    setBookings((appt.data ?? []) as unknown as Booking[]);
+    setReady(true);
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function action(run: () => Promise<void>, done: string) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setMessage(undefined);
+    try { await run(); setMessage({ text: done }); await load(); }
+    catch (error) { setMessage({ text: rpcError(error as { message?: string }), error: true }); }
+    finally { lock.current = false; setBusy(false); }
+  }
+
+  function addService(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const pictures = values.getAll("photos").filter((file): file is File => file instanceof File && file.size > 0);
+    if (pictures.length > 6) { setMessage({ text: "Seleccione até seis fotografias.", error: true }); return; }
+    void action(async () => {
+      const prepared = await Promise.all(pictures.map((image) => prepareImage(image)));
+      const images = await Promise.all(prepared.map((image) => uploadMedia(image, "servicos")));
+      const { error } = await supabaseBrowser().from("services").insert({
+        store_id: shopId, name: String(values.get("name")).trim(), description: String(values.get("description")).trim(),
+        price: Number(values.get("price")), duration_minutes: Number(values.get("duration")), images,
+      });
+      if (error) throw error;
+      form.reset();
+    }, "Serviço adicionado.");
+  }
+
+  function addSlot(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    void action(async () => {
+      const starts = new Date(`${values.get("when")}:00+01:00`).toISOString();
+      const { error } = await supabaseBrowser().rpc("add_service_slot", { p_service: values.get("service"), p_starts_at: starts });
+      if (error) throw error;
+      form.reset();
+    }, "Horário disponível para agendamento.");
+  }
+
+  if (!ready) return message ? <p role="alert" className="card p-4 text-red-700">{message.text}</p> : <div className="skeleton h-48" />;
+  const available = services.filter((item) => item.store_id === shopId);
+  const appointments = bookings.filter((booking) => booking.service_slots.services.store_id === shopId);
+  return (
+    <div className="space-y-4">
+      <label className="block max-w-md"><span className="label">Loja</span><select disabled={busy} value={shopId} onChange={(e) => setShopId(e.target.value)} className="input">
+        {shops.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}</option>)}
+      </select></label>
+      {message && <p role={message.error ? "alert" : "status"} className={message.error ? "text-sm text-red-700" : "text-sm text-emerald-800"}>{message.text}</p>}
+      {shopId && <div className="grid gap-3 lg:grid-cols-2">
+        <form onSubmit={addService} className="card p-4">
+          <fieldset disabled={busy} className="space-y-3">
+            <h2 className="text-lg font-bold">Adicionar serviço</h2>
+            <label className="block"><span className="label">Nome</span><input required name="name" maxLength={100} className="input" /></label>
+            <label className="block"><span className="label">Descrição</span><textarea name="description" maxLength={2000} className="input min-h-24" /></label>
+            <div className="grid grid-cols-2 gap-2">
+              <label><span className="label">Preço em Kz</span><input required name="price" type="number" min="0" max="999999999999" className="input" /></label>
+              <label><span className="label">Duração em minutos</span><input required name="duration" type="number" min="5" max="720" className="input" /></label>
+            </div>
+            <label className="block"><span className="label">Fotos (até 6)</span><input name="photos" type="file" accept="image/*" multiple className="input" /></label>
+            <button className="btn-primary w-full min-h-11">Guardar serviço</button>
+          </fieldset>
+        </form>
+        <div className="space-y-3">
+          <form onSubmit={addSlot} className="card p-4">
+            <fieldset disabled={busy || !available.length} className="space-y-3">
+              <h2 className="text-lg font-bold">Disponibilizar horário</h2>
+              <label className="block"><span className="label">Serviço</span><select required name="service" className="input">{available.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select></label>
+              <label className="block"><span className="label">Data e hora de Luanda</span><input required name="when" type="datetime-local" className="input" /></label>
+              <button className="btn-primary w-full min-h-11">Adicionar horário</button>
+            </fieldset>
+          </form>
+          <section className="card space-y-2 p-4">
+            <h2 className="text-lg font-bold">Serviços da loja</h2>
+            {!available.length && <p className="text-sm text-ink/65">Ainda sem serviços.</p>}
+            {available.map((service) => <div key={service.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-2 text-sm">
+              <p><strong>{service.name}</strong> · {kz(service.price)} · {service.duration_minutes} min</p>
+              <button type="button" disabled={busy} className="btn-ghost min-h-10"
+                onClick={() => void action(async () => {
+                  const { error } = await supabaseBrowser().from("services").update({ active: !service.active }).eq("id", service.id);
+                  if (error) throw error;
+                }, service.active ? "Serviço ocultado." : "Serviço activado.")}>{service.active ? "Ocultar" : "Activar"}</button>
+            </div>)}
+          </section>
+        </div>
+      </div>}
+      <section className="card space-y-2 p-4">
+        <h2 className="text-lg font-bold">Marcações</h2>
+        {!appointments.length && <p className="text-sm text-ink/65">Nenhuma marcação nesta loja.</p>}
+        {appointments.map((booking) => (
+          <div key={booking.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-3 text-sm">
+            <div className="min-w-0">
+              <p className="font-semibold">{booking.service_slots.services.name} · {slotDate(booking.service_slots.starts_at)}</p>
+              <p>{booking.customer_name} · {booking.customer_phone} · {label[booking.status]}</p>
+              <p className="break-all text-xs text-ink/65">Referência: {booking.id}</p>
+            </div>
+            {booking.status !== "cancelled" && <div className="flex gap-2">
+              {(booking.status === "pending" ? ["confirmed", "cancelled"] : ["cancelled"]).map((status) => <button key={status} type="button" disabled={busy} className="btn-ghost min-h-10"
+                onClick={() => void action(async () => {
+                  const { error } = await supabaseBrowser().from("service_bookings").update({ status }).eq("id", booking.id).eq("status", booking.status).select("id").single();
+                  if (error) throw error;
+                }, status === "confirmed" ? "Marcação confirmada." : "Marcação cancelada.")}>{status === "confirmed" ? "Confirmar" : "Cancelar"}</button>)}
+            </div>}
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+export default function AdminServices() {
+  const { profile } = useAuth();
+  return <AdminShell>{profile?.role === "super_admin" ? <ServicesEditor /> : <p className="card p-4">A gestão dos serviços é exclusiva da administração da Roque.</p>}</AdminShell>;
+}

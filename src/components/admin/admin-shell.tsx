@@ -6,7 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth, isStaff } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
-const tabs = [["/admin", "Vendedores"], ["/admin/destaques", "Destaques"], ["/admin/pagamentos", "Pagamentos e encomendas"], ["/admin/financas", "Central financeira"], ["/admin/partners", "Roque Partners"], ["/admin/consignacao", "AMARROS"], ["/admin/avaliacoes", "Avaliações"], ["/admin/tracking", "Tracking"], ["/admin/config", "Configuração"]];
+const tabs = [["/admin", "Vendedores"], ["/admin/destaques", "Destaques"], ["/admin/servicos", "Serviços"], ["/admin/pagamentos", "Pagamentos e encomendas"], ["/admin/financas", "Central financeira"], ["/admin/partners", "Roque Partners"], ["/admin/consignacao", "AMARROS"], ["/admin/avaliacoes", "Avaliações"], ["/admin/tracking", "Tracking"], ["/admin/config", "Configuração"]];
+const roqueTabs = new Set(["/admin/destaques", "/admin/servicos"]);
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const { user, profile, loading } = useAuth();
@@ -19,7 +20,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <div className="pt-5">
       <h1 className="mb-3 px-1 text-2xl font-extrabold tracking-tight">Administração</h1>
       <div className="no-scrollbar -mx-3 mb-4 flex gap-2 overflow-x-auto px-3">
-        {tabs.filter(([h]) => h !== "/admin/destaques" || profile?.role === "super_admin").map(([h, l]) => <Link key={h} href={h} className={cn("shrink-0 rounded-full px-4 py-2 text-sm font-semibold", path === h ? "brand-gradient text-white" : "glass text-brand-900")}>{l}</Link>)}
+        {tabs.filter(([h]) => !roqueTabs.has(h) || profile?.role === "super_admin").map(([h, l]) => <Link key={h} href={h} className={cn("shrink-0 rounded-full px-4 py-2 text-sm font-semibold", path === h ? "brand-gradient text-white" : "glass text-brand-900")}>{l}</Link>)}
       </div>
       {children}
     </div>

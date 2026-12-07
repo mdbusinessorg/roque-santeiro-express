@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
 /** Música de fundo do site: autoplay com volume moderado, em loop.
- *  Pausa quando o BISNO TALKS está ao vivo, durante a pesquisa por voz
+ *  Pausa durante a pesquisa por voz
  *  ou quando o separador está escondido. O botão fica por baixo do
  *  assistente e mostra o estado real. Depois de silenciar, a música
  *  só volta a tocar clicando outra vez no botão. */

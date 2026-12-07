@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { roquePrice } from "./roque-pricing.mjs";
+import { instagramProductSource } from "./instagram-product-source.mjs";
 
 const [file, mode, ...extra] = process.argv.slice(2);
 if (!file || extra.length || (mode && mode !== "--apply")) {
@@ -16,13 +17,17 @@ function link(value) {
 }
 
 const rows = JSON.parse(await readFile(file, "utf8"));
-if (!Array.isArray(rows) || !rows.length) throw new Error("O ficheiro deve conter uma lista não vazia de produtos reais.");
+if (!Array.isArray(rows)) throw new Error("O ficheiro deve conter uma lista de produtos reais.");
+if (rows.length === 0) {
+  console.log("Não há produtos verificados do Instagram para importar. Nenhum produto gravado.");
+  process.exit(0);
+}
 const seen = new Set();
 const products = rows.map(({ name, description, costKz, sourceUrl, photos, categorySlug, stock }, i) => {
   if (typeof name !== "string" || !name.trim() || typeof description !== "string" || !description.trim()
     || !Array.isArray(photos) || !photos.length || photos.length > 8 || !Number.isInteger(stock) || stock < 0
     || (categorySlug && !/^[a-z0-9-]+$/.test(categorySlug))) throw new Error(`Produto ${i + 1}: dados incompletos ou inválidos.`);
-  const source = link(sourceUrl);
+  const source = instagramProductSource(sourceUrl);
   if (seen.has(source)) throw new Error(`Produto ${i + 1}: URL de origem duplicada.`);
   seen.add(source);
   const label = name.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 60);

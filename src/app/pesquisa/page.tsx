@@ -1,7 +1,7 @@
 import { Catalog, type CatalogParams } from "@/components/store/catalog";
 import { TrackEvent } from "@/components/tracking/track-event";
 
-export const metadata = { title: "Pesquisa" };
+export const metadata = { title: "Pesquisa", robots: { index: false, follow: true } };
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<CatalogParams> }) {
   const sp = await searchParams;

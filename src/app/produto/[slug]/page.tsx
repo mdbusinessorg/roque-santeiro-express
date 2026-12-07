@@ -12,12 +12,18 @@ import { TrackView } from "@/components/store/recently-viewed";
 import { LeadLink, TrackEvent } from "@/components/tracking/track-event";
 import { ProductReviews } from "@/components/reviews/product-reviews";
 import { RecoRail } from "@/components/recs/reco-rail";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumb, pageMetadata, siteUrl } from "@/lib/seo";
 
 export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = await getProduct((await params).slug);
-  return p ? { title: p.name, description: p.description ?? undefined, openGraph: { images: p.images } } : {};
+  if (!p) return {};
+  return {
+    ...pageMetadata(p.name, p.description?.trim() || `Conheça ${p.name} no Roque Santeiro Express.`, `/produto/${p.slug}`, p.images[0]),
+    ...(p.stores?.is_demo ? { robots: { index: false } } : {}),
+  };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -29,9 +35,32 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const off = discountPct(Number(p.price), p.compare_at_price ? Number(p.compare_at_price) : null);
   const specs = Object.entries(p.specs ?? {});
   const engagement = await getProductEngagement(p.id);
+  const path = `/produto/${p.slug}`;
 
   return (
     <div className="pt-3">
+      {!store.is_demo && <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: p.name,
+        url: siteUrl(path),
+        image: p.images.map(siteUrl),
+        description: p.description || undefined,
+        sku: p.sku || undefined,
+        brand: p.brand ? { "@type": "Brand", name: p.brand } : undefined,
+        offers: {
+          "@type": "Offer",
+          url: siteUrl(path),
+          price: Number(p.price),
+          priceCurrency: "AOA",
+          availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          seller: { "@type": "Organization", name: store.name, url: siteUrl(`/loja/${store.slug}`) },
+        },
+      }} />}
+      <JsonLd data={breadcrumb([
+        ...(p.categories ? [{ name: p.categories.name, path: `/categoria/${p.categories.slug}` }] : []),
+        { name: p.name, path },
+      ])} />
       <TrackView slug={p.slug} name={p.name} image={p.images[0]} price={Number(p.price)} />
       <TrackEvent name="ViewContent" data={{ content_ids: [p.id], content_type: "product", content_name: p.name, content_category: p.categories?.name, value: Number(p.price), currency: "AOA" }} productId={p.id} categoryId={p.category_id} kind="view" />
       <nav className="no-scrollbar mb-3 flex gap-1 overflow-x-auto whitespace-nowrap px-1 text-xs text-ink/55">

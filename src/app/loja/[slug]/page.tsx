@@ -13,12 +13,18 @@ import { StoreChat } from "@/components/store/store-chat";
 import { AnimatedGradient } from "@/components/effects/animated-gradient";
 import { BlurReveal } from "@/components/effects/blur-reveal";
 import { QRCode } from "@/components/effects/qr-code";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumb, pageMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const s = await getStore((await params).slug);
-  return s ? { title: s.name, description: s.description ?? undefined } : {};
+  if (!s) return {};
+  return {
+    ...pageMetadata(s.name, s.description?.trim() || `Explore os produtos de ${s.name} no Roque Santeiro Express.`, `/loja/${s.slug}`, s.banner_url || s.logo_url),
+    ...(s.is_demo ? { robots: { index: false } } : {}),
+  };
 }
 
 export default async function StorePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ cat?: string; ordem?: string }> }) {
@@ -41,6 +47,7 @@ export default async function StorePage({ params, searchParams }: { params: Prom
 
   return (
     <div className="pt-3">
+      <JsonLd data={breadcrumb([{ name: "Lojas", path: "/lojas" }, { name: store.name, path: `/loja/${store.slug}` }])} />
       <section className="card relative overflow-hidden p-0">
         <div className="relative h-36 sm:h-56">
           {store.banner_url ? (

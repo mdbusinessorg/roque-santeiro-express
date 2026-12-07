@@ -55,7 +55,7 @@ export async function getProducts(o: Opts = {}): Promise<{ products: Product[]; 
 }
 
 export async function getProduct(slug: string): Promise<Product | null> {
-  const { data } = await supabasePublic().from("products").select(PRODUCT_SELECT).eq("slug", slug).eq("status", "active").maybeSingle();
+  const { data } = await supabasePublic().from("products").select(PRODUCT_SELECT).eq("slug", slug).eq("status", "active").eq("stores.status", "approved").maybeSingle();
   return data as Product | null;
 }
 

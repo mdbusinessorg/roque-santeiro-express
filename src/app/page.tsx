@@ -15,8 +15,12 @@ import { FlexCarousel } from "@/components/effects/flex-carousel";
 import { SnapShowcase } from "@/components/effects/snap-showcase";
 import { kz } from "@/lib/utils";
 import type { Product } from "@/lib/types";
+import { JsonLd } from "@/components/seo/json-ld";
+import { pageMetadata, siteDescription, siteUrl } from "@/lib/seo";
 
 export const revalidate = 60;
+export const metadata = pageMetadata("Roque Santeiro Express — mercado digital de Angola", siteDescription, "/", "/logo.png");
+metadata.title = { absolute: "Roque Santeiro Express — mercado digital de Angola" };
 
 export default async function Home() {
   const [allCats, all, deals, fresh, featured, promoted] = await Promise.all([
@@ -40,6 +44,15 @@ export default async function Home() {
 
   return (
     <div className="pt-3">
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "Organization", "@id": siteUrl("/#organization"), name: "Roque Santeiro Express", url: siteUrl("/"), logo: siteUrl("/logo.png") },
+          { "@type": "WebSite", name: "Roque Santeiro Express", url: siteUrl("/"), inLanguage: "pt-AO", publisher: { "@id": siteUrl("/#organization") }, potentialAction: {
+            "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: siteUrl("/pesquisa") + "?q={search_term_string}" }, "query-input": "required name=search_term_string",
+          } },
+        ],
+      }} />
       <Hero featured={featuredProducts} all={allProducts} deals={dealProducts} fresh={freshProducts} cats={cats} />
       <TrustMarquee />
       <CategoryStrip cats={cats} />

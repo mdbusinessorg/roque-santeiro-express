@@ -10,11 +10,12 @@ import { Footer } from "@/components/layout/footer";
 import { Tracker } from "@/components/tracking/tracker";
 import { NativeBridge } from "@/components/native/native-bridge";
 import { RefCapture } from "@/components/partners/ref-capture";
+import { siteDescription, siteUrl } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: { default: "Roque Santeiro Express — o grande mercado digital de Angola", template: "%s · Roque Santeiro Express" },
-  description: "Compre de centenas de lojas angolanas num só lugar. Electrónica, moda, casa e muito mais com entrega em todo o país.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://roque-santeiro-express.netlify.app"),
+  description: siteDescription,
+  metadataBase: new URL(siteUrl("/")),
 };
 
 export const viewport: Viewport = { themeColor: "#111113", width: "device-width", initialScale: 1, viewportFit: "cover" };

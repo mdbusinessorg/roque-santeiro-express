@@ -16,9 +16,9 @@ import { CurvedLoop } from "@/components/effects/curved-loop";
 
 const perks = [
   { i: Store, t: "Loja pública própria", d: "Página com o seu logo, banner e produtos que qualquer pessoa pode visitar." },
-  { i: Package, t: "Gestão simples", d: "Publique produtos, controle stock e encomendas pelo telemóvel." },
+  { i: Package, t: "Gestão pela Roque", d: "A equipa da Roque gere os produtos, o stock e as encomendas da loja." },
   { i: BadgePercent, t: "Comissão transparente", d: "Só paga uma comissão (5% por defeito) quando vende." },
-  { i: Wallet, t: "Receba as suas vendas", d: "Acompanhe o saldo e peça levantamentos para o seu IBAN." },
+  { i: Wallet, t: "Receba as suas vendas", d: "A equipa da Roque trata das liquidações." },
 ];
 
 export default function SellPage() {
@@ -55,7 +55,8 @@ export default function SellPage() {
         description: f.description.trim(), logo_url, documents_url, terms_accepted_at: new Date().toISOString(), delivery_methods: ["seller", "rse", "pickup"],
       });
       if (error) throw error;
-      router.push("/vendedor");
+      const { data } = await supabaseBrowser().from("stores").select("status,name,admin_note").eq("owner_id", user.id).maybeSingle();
+      setExisting(data);
     } catch (e2) { setErr(rpcError(e2 as { message?: string })); }
     setBusy(false);
   }
@@ -88,7 +89,7 @@ export default function SellPage() {
             <p className="text-lg font-bold">{existing.name}</p>
             <p className="mt-1 text-sm">Estado: <b className="text-brand-700">{STORE_STATUS[existing.status]}</b></p>
             {existing.admin_note && <p className="mt-2 rounded-xl bg-brand-50 p-3 text-sm">{existing.admin_note}</p>}
-            <Link href="/vendedor" className="btn-primary mt-4">Abrir painel do vendedor</Link>
+            <p className="mt-3 text-sm text-ink/65">A sua loja é gerida pela equipa da Roque.</p>
           </div>
         ) : !user ? (
           <div className="card p-6 text-center"><p className="font-semibold">Crie conta ou entre para registar a sua loja.</p><Link href="/entrar?next=/vender" className="btn-primary mt-4">Entrar / Registar</Link></div>

@@ -4,14 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Eye, Plus, Star, Users } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { kz } from "@/lib/utils";
-import { useAuth, isStaff } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import { useMyStore } from "@/components/seller/use-my-store";
 import { StoreGate } from "@/components/seller/store-gate";
 import { StoreAvatar } from "@/components/store/store-avatar";
 import { MiniChart } from "@/components/seller/mini-chart";
 import { BarPills } from "@/components/seller/bar-pills";
 import { DashShell, Panel, CornerLink } from "@/components/seller/dash-shell";
-import type { Store } from "@/lib/types";
 
 type Item = { id: string; name: string; img?: string; n?: number; stock?: number };
 type A = {
@@ -36,17 +35,11 @@ function Badge({ v }: { v: number | null }) {
 
 export default function SellerHome() {
   const { profile } = useAuth();
-  const { store: mine } = useMyStore();
-  const staff = isStaff(profile?.role);
-  const [stores, setStores] = useState<Store[]>([]);
-  const [pick, setPick] = useState<string>("");
+  const { store } = useMyStore();
   const [mode, setMode] = useState<"month" | "week">("month");
   const [a, setA] = useState<A | null>(null);
   const [bal, setBal] = useState<Bal | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
-
-  useEffect(() => { if (staff) supabaseBrowser().from("stores").select("*").order("name").then(({ data }) => setStores((data as Store[]) ?? [])); }, [staff]);
-  const store = ((pick && stores.find((s) => s.id === pick)) || mine) as Store | null | undefined;
 
   useEffect(() => {
     if (!store) return;
@@ -79,13 +72,8 @@ export default function SellerHome() {
         {store && (
           <DashShell storeSlug={store.status === "approved" ? store.slug : undefined}>
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <h1 className="text-[26px] font-medium leading-tight tracking-tight text-ink sm:text-4xl">Bem-vindo de volta, <span className="text-ink/45">{first || "vendedor"}</span></h1>
+              <h1 className="text-[26px] font-medium leading-tight tracking-tight text-ink sm:text-4xl">Bem-vindo de volta, <span className="text-ink/60">{first || "Roque"}</span></h1>
               <div className="flex flex-wrap gap-2">
-                {staff && stores.length > 0 && (
-                  <select value={store.id} onChange={(e) => setPick(e.target.value)} className="h-10 rounded-full border border-slate-900/10 bg-white px-4 text-[13px] font-medium text-ink outline-none">
-                    {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </select>
-                )}
                 <span className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-900/10 bg-white px-4 text-[13px] font-medium text-ink"><CalendarDays className="h-4 w-4" />{fmt(from)} - {fmt(today)}</span>
                 <a href="/vendedor/produtos/novo" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-[13px] font-semibold text-white active:scale-95"><Plus className="h-4 w-4" />Adicionar produto</a>
               </div>

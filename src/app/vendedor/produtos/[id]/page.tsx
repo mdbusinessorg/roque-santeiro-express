@@ -15,25 +15,27 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
   const { id } = use(params);
   const isNew = id === "novo";
   const router = useRouter();
-  const { store } = useMyStore("/vendedor/produtos");
+  const { store } = useMyStore();
   const [cats, setCats] = useState<Category[]>([]);
   const [f, setF] = useState({ name: "", brand: "", sku: "", price: "", compare_at_price: "", stock: "1", category_id: "", description: "", status: "active", specs: "", shipping_fee: "", delivery_time: "", video_url: "", sponsored: false, featured: false });
   const [images, setImages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [productReady, setProductReady] = useState(isNew);
 
   useEffect(() => {
     const sb = supabaseBrowser();
     sb.from("categories").select("*").order("sort").then(({ data }) => setCats((data as Category[]) ?? []));
-    if (!isNew) sb.from("products").select("*").eq("id", id).maybeSingle().then(({ data: p }) => {
-      if (!p) return;
+    if (!isNew) sb.from("products").select("*").eq("id", id).eq("store_id", store.id).maybeSingle().then(({ data: p }) => {
+      if (!p) { setErr("Produto não encontrado na loja seleccionada."); return; }
       setF({ name: p.name, brand: p.brand ?? "", sku: p.sku ?? "", price: String(p.price), compare_at_price: p.compare_at_price ? String(p.compare_at_price) : "", stock: String(p.stock),
         category_id: p.category_id ?? "", description: p.description ?? "", status: p.status, specs: Object.entries(p.specs ?? {}).map(([k, v]) => `${k}: ${v}`).join("\n"),
         shipping_fee: p.shipping_fee != null ? String(p.shipping_fee) : "", delivery_time: p.delivery_time ?? "", video_url: p.video_url ?? "", sponsored: !!p.sponsored, featured: !!p.featured });
       setImages(p.images ?? []);
+      setProductReady(true);
     });
-  }, [id, isNew]);
+  }, [id, isNew, store.id]);
 
   async function addImages(files: FileList | null) {
     if (!files?.length) return;
@@ -50,7 +52,7 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
   }
 
   async function save(e: React.FormEvent) {
-    e.preventDefault(); if (!store) return;
+    e.preventDefault(); if (!productReady || busy || up) return;
     if (!images.length) { setErr("Adicione pelo menos uma fotografia."); return; }
     setBusy(true); setErr(null);
     const specs = Object.fromEntries(f.specs.split("\n").map((l) => l.split(":")).filter((x) => x.length >= 2 && x[0].trim()).map(([k, ...v]) => [k.trim(), v.join(":").trim()]));
@@ -63,7 +65,7 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
     const write = (r: Record<string, unknown>) =>
       isNew
         ? sb.from("products").insert({ ...r, store_id: store.id, slug: `${slugify(f.name)}-${Math.random().toString(36).slice(2, 7)}` })
-        : sb.from("products").update(r).eq("id", id);
+        : sb.from("products").update(r).eq("id", id).eq("store_id", store.id);
     let { error } = await write(row);
     // Colunas da migração 0020 ainda não aplicadas: grava sem elas para não bloquear o vendedor.
     if (error && /column|schema cache/i.test(error.message ?? "")) {
@@ -115,7 +117,7 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
           <div><label className="label">Especificações (uma por linha, ex.: Cor: Azul)</label><textarea value={f.specs} onChange={set("specs")} className="input min-h-20" /></div>
           <div><label className="label">Estado</label><select value={f.status} onChange={set("status")} className="input"><option value="active">Activo (visível)</option><option value="inactive">Inactivo</option><option value="draft">Rascunho</option></select></div>
           {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-          <button disabled={busy || up} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</button>
+          <button disabled={!productReady || busy || up} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</button>
         </form>
       </StoreGate>
     </div>

@@ -9,11 +9,14 @@ import { STORE_STATUS } from "@/lib/utils";
 import type { Store } from "@/lib/types";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { StoreAvatar } from "@/components/store/store-avatar";
+import { useAuth } from "@/lib/auth";
 
 const FILTERS = ["pending", "info_requested", "approved", "suspended", "rejected"];
 
 export default function AdminStores() {
-  const [filter, setFilter] = useState("pending");
+  const { profile } = useAuth();
+  const canManage = profile?.role === "super_admin";
+  const [filter, setFilter] = useState("approved");
   const [rows, setRows] = useState<Store[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -51,13 +54,13 @@ export default function AdminStores() {
                   {s.status === "approved" && <Link href={`/loja/${s.slug}`} className="ml-3 text-xs font-semibold text-brand-600">Ver loja pública</Link>}
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              {canManage && <div className="mt-3 flex flex-wrap items-center gap-2">
                 <input id={`c-${s.id}`} defaultValue={s.commission_rate ?? ""} placeholder="Comissão % (vazio = global)" inputMode="decimal" className="input h-9 w-48 py-1 text-xs" />
                 {s.status !== "approved" && <button onClick={() => act(s, "approved")} className="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">{s.status === "suspended" ? "Reactivar" : "Aprovar"}</button>}
                 {s.status !== "info_requested" && s.status !== "approved" && <button onClick={() => act(s, "info_requested")} className="rounded-full bg-brand-100 px-3 py-1.5 text-xs font-semibold text-brand-800">Pedir informação</button>}
                 {s.status === "approved" && <button onClick={() => act(s, "suspended")} className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800">Suspender</button>}
                 {s.status !== "rejected" && s.status !== "approved" && <button onClick={() => act(s, "rejected")} className="rounded-full bg-red-100 px-3 py-1.5 text-xs font-semibold text-red-700">Rejeitar</button>}
-              </div>
+              </div>}
             </div>
           ))}
         </div>

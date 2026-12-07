@@ -17,7 +17,7 @@ type Row = {
 const NEXT = ["confirmed", "preparing", "packed", "left_store", "handed_over", "in_transit", "at_hub", "out_for_delivery", "delivered", "exception", "cancelled", "returned"];
 
 export default function SellerOrders() {
-  const { store } = useMyStore("/vendedor/encomendas");
+  const { store } = useMyStore();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(async () => {

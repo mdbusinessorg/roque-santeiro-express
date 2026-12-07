@@ -11,7 +11,7 @@ import { StoreGate } from "@/components/seller/store-gate";
 type R = { id: string; rating: number; title: string | null; comment: string | null; verified: boolean; seller_reply: string | null; created_at: string; products: { name: string } | null };
 
 export default function SellerReviews() {
-  const { store } = useMyStore("/vendedor/avaliacoes");
+  const { store } = useMyStore();
   const [rows, setRows] = useState<R[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(async () => {

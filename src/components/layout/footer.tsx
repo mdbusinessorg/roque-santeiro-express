@@ -3,7 +3,7 @@ import { Signature } from "@/components/effects/signature";
 
 const cols = [
   { t: "Comprar", l: [["Todas as categorias", "/categorias"], ["Ofertas relâmpago", "/pesquisa?ofertas=1"], ["Lojas", "/lojas"], ["Serviços", "/servicos"], ["Novidades", "/pesquisa?ordem=novos"]] },
-  { t: "Vender", l: [["Tornar-se vendedor", "/vender"], ["Painel do vendedor", "/vendedor"], ["Comissões", "/vender#comissoes"]] },
+  { t: "Vender", l: [["Registar uma loja", "/vender"], ["Comissões", "/vender#comissoes"]] },
   { t: "A minha conta", l: [["Entrar", "/entrar"], ["Encomendas", "/conta/encomendas"], ["Favoritos", "/conta/favoritos"], ["Carrinho", "/carrinho"]] },
 ];
 

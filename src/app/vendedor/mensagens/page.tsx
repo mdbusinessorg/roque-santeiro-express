@@ -10,7 +10,7 @@ import { StoreGate } from "@/components/seller/store-gate";
 type Msg = { id: string; user_id: string; sender: "customer" | "seller"; author_name: string | null; body: string; created_at: string; read_at: string | null };
 
 export default function SellerMessages() {
-  const { store } = useMyStore("/vendedor/mensagens");
+  const { store } = useMyStore();
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [thread, setThread] = useState<string | null>(null);
   const [text, setText] = useState("");

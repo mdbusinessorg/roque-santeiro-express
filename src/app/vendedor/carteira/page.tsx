@@ -25,7 +25,7 @@ const ENTRY: Record<string, string> = {
 const ACCOUNT: Record<string, string> = { seller_pending: "Pendente", seller_available: "Disponível", seller_reserved: "Reservado", seller_payout_hold: "Em liquidação", seller_paid: "Recebido" };
 
 export default function SellerWallet() {
-  const { store } = useMyStore("/vendedor/carteira");
+  const { store } = useMyStore();
   const [bal, setBal] = useState<Bal | null>(null);
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);

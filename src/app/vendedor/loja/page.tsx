@@ -10,7 +10,7 @@ import { SellerNav } from "@/components/seller/seller-nav";
 import { StoreGate } from "@/components/seller/store-gate";
 
 export default function StoreProfile() {
-  const { store, reload } = useMyStore("/vendedor/loja");
+  const { store, reload } = useMyStore();
   const [f, setF] = useState({ name: "", description: "", phone: "", whatsapp: "", email: "", province: "Luanda", city: "", address: "", website: "", video_url: "" });
   const [methods, setMethods] = useState<string[]>([]);
   const [logo, setLogo] = useState<File | null>(null);

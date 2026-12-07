@@ -15,7 +15,7 @@ const LABEL: Record<string, string> = { active: "Activo", inactive: "Inactivo", 
 type Stats = Record<string, { views: number; clicks: number; carts: number; wishlists: number }>;
 
 export default function SellerProducts() {
-  const { store } = useMyStore("/vendedor/produtos");
+  const { store } = useMyStore();
   const [items, setItems] = useState<Product[] | null>(null);
   const [stats, setStats] = useState<Stats>({});
   const load = useCallback(async () => {

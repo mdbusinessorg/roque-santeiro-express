@@ -56,7 +56,6 @@ export default function AccountPage() {
     { href: "/conta/encomendas", icon: PackageCheck, l: "Todas as encomendas" },
   ];
   const more = [
-    { href: "/vendedor", icon: LayoutDashboard, l: "Painel do vendedor" },
     { href: "/parceiro", icon: LayoutDashboard, l: "Roque Partners" },
     { href: "/vender", icon: Store, l: "Abrir uma loja" },
     { href: "/conta/consignacao", icon: HandCoins, l: "Vender sem loja (AMARROS)" },

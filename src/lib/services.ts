@@ -6,6 +6,10 @@ export type Service = {
 };
 export type ServiceSlot = { id: string; starts_at: string };
 
+export function isMissingServiceSchema(error: { code?: string } | null) {
+  return error?.code === "PGRST205" || error?.code === "42P01";
+}
+
 export function slotDate(at: string) {
   return new Intl.DateTimeFormat("pt-AO", { timeZone: "Africa/Luanda", dateStyle: "medium", timeStyle: "short" }).format(new Date(at));
 }

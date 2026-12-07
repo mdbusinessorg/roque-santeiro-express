@@ -1,6 +1,6 @@
 import Link from "@/components/ui/native-link";
 import { pageMetadata } from "@/lib/seo";
-import { SERVICE_SELECT, type Service } from "@/lib/services";
+import { isMissingServiceSchema, SERVICE_SELECT, type Service } from "@/lib/services";
 import { supabasePublic } from "@/lib/supabase/server";
 import { kz } from "@/lib/utils";
 
@@ -14,7 +14,7 @@ export default async function ServicesPage() {
     <section className="pt-5">
       <h1 className="text-2xl font-extrabold">Serviços</h1>
       <p className="mb-4 mt-1 text-sm text-ink/70">Escolha um serviço e marque um horário com a Roque.</p>
-      {error ? <p className="card p-5">Os serviços estão temporariamente indisponíveis.</p> : !services.length ? <p className="card p-5">Ainda não há serviços disponíveis para agendamento.</p> : (
+      {error && !isMissingServiceSchema(error) ? <p className="card p-5">Os serviços estão temporariamente indisponíveis.</p> : !services.length ? <p className="card p-5">Ainda não há serviços disponíveis para agendamento.</p> : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((service) => (
             <article key={service.id} className="card flex flex-col overflow-hidden">

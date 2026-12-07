@@ -5,7 +5,7 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { useAuth } from "@/lib/auth";
 import { prepareImage } from "@/lib/images/prepare";
 import { rpcError } from "@/lib/rpc-error";
-import { slotDate } from "@/lib/services";
+import { isMissingServiceSchema, slotDate } from "@/lib/services";
 import { supabaseBrowser, uploadMedia } from "@/lib/supabase/client";
 import { kz } from "@/lib/utils";
 
@@ -33,7 +33,12 @@ function ServicesEditor() {
       db.from("service_bookings").select("id,customer_name,customer_phone,status,service_slots!inner(starts_at,services!inner(name,store_id))").order("created_at", { ascending: false }),
     ]);
     const error = sh.error || svc.error || appt.error;
-    if (error) { setMessage({ text: rpcError(error), error: true }); return; }
+    if (error) {
+      setMessage(isMissingServiceSchema(error)
+        ? { text: "A área de marcações ainda não está disponível. Active a migração de serviços para começar." }
+        : { text: rpcError(error), error: true });
+      return;
+    }
     const list = (sh.data ?? []) as Shop[];
     setShops(list);
     setShopId((current) => list.some((s) => s.id === current) ? current : (list[0]?.id ?? ""));
@@ -84,7 +89,7 @@ function ServicesEditor() {
     }, "Horário disponível para agendamento.");
   }
 
-  if (!ready) return message ? <p role="alert" className="card p-4 text-red-700">{message.text}</p> : <div className="skeleton h-48" />;
+  if (!ready) return message ? <p role={message.error ? "alert" : "status"} className={message.error ? "card p-4 text-red-700" : "card p-4"}>{message.text}</p> : <div className="skeleton h-48" />;
   const available = services.filter((item) => item.store_id === shopId);
   const appointments = bookings.filter((booking) => booking.service_slots.services.store_id === shopId);
   return (

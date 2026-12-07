@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Eye, Plus, Star, Users } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays, Plus, Star, TrendingUp, Users } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { kz } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
@@ -40,44 +40,103 @@ export default function SellerHome() {
   const [a, setA] = useState<A | null>(null);
   const [bal, setBal] = useState<Bal | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
+  const [query, setQuery] = useState("");
+  const [analyticsError, setAnalyticsError] = useState(false);
+  const [goal, setGoal] = useState(0);
+  const [goalSaved, setGoalSaved] = useState(false);
+  const [results, setResults] = useState<{ won: number | null; lost: number | null; messages: number | null }>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const goalKey = `rse.sales-goal.${store.id}`;
+
+  useEffect(() => {
+    try { setGoal(Number(localStorage.getItem(goalKey)) || 0); } catch {}
+  }, [goalKey]);
 
   useEffect(() => {
     if (!store) return;
     const sb = supabaseBrowser();
-    sb.rpc("store_analytics", { p_store: store.id, p_days: mode === "month" ? 180 : 14 }).then(({ data }) => setA(data as A));
+    sb.rpc("store_analytics", { p_store: store.id, p_days: 180 }).then(({ data, error }) => {
+      setA(data as A);
+      setAnalyticsError(Boolean(error));
+    });
     sb.rpc("store_balance", { p_store: store.id }).then(({ data }) => setBal(data as Bal));
-    sb.from("sub_orders").select("id,created_at,status,subtotal,orders(number,contact_name,payment_status),order_items(name)").eq("store_id", store.id).order("created_at", { ascending: false }).limit(6).then(({ data }) => setRows((data as unknown as Row[]) ?? []));
-  }, [store, mode]);
+    sb.from("sub_orders").select("id,created_at,status,subtotal,orders(number,contact_name,payment_status),order_items(name)").eq("store_id", store.id).order("created_at", { ascending: false }).limit(25).then(({ data }) => setRows((data as unknown as Row[]) ?? []));
+    const day = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+    const since = new Date(Date.now() - 30 * 86400_000).toISOString();
+    void Promise.all([
+      sb.from("sub_orders").select("id,orders!inner(payment_status)", { count: "exact", head: true }).eq("store_id", store.id).in("orders.payment_status", ["paid", "partially_refunded"]).not("status", "in", "(cancelled,returned)").gte("created_at", since),
+      sb.from("sub_orders").select("id", { count: "exact", head: true }).eq("store_id", store.id).in("status", ["cancelled", "returned"]).gte("created_at", since),
+      sb.from("store_messages").select("id", { count: "exact", head: true }).eq("store_id", store.id).eq("sender", "customer").gte("created_at", `${day}T00:00:00+01:00`),
+    ]).then(([won, lost, messages]) => setResults({ won: won.count, lost: lost.count, messages: messages.count }));
+  }, [store]);
 
   const bars = useMemo(() => {
     const s = a?.series ?? [];
-    if (mode === "week") return s.slice(-7).map((p) => ({ label: DAYS[new Date(p.d).getDay()], v: p.views }));
+    if (mode === "week") return s.slice(-7).map((p) => ({ label: DAYS[new Date(p.d).getUTCDay()], v: Number(p.revenue) }));
     const m = new Map<string, number>();
-    s.forEach((p) => { const k = p.d.slice(0, 7); m.set(k, (m.get(k) ?? 0) + p.views); });
+    s.forEach((p) => { const k = p.d.slice(0, 7); m.set(k, (m.get(k) ?? 0) + Number(p.revenue)); });
     return [...m.entries()].slice(-6).map(([k, v]) => ({ label: MONTHS[Number(k.slice(5, 7)) - 1], v }));
   }, [a, mode]);
   const rev = (a?.series ?? []).slice(-30).map((p) => ({ d: p.d, v: Number(p.revenue) }));
+  const revenue = rev.reduce((sum, day) => sum + day.v, 0);
+  const progress = a && goal > 0 ? Math.round(100 * revenue / goal) : null;
+  const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+  const needle = normalize(query.trim().replace(/^#/, ""));
+  const recent = needle ? rows.filter((row) => normalize([row.orders?.number, row.orders?.contact_name, ...row.order_items.map((item) => item.name)].join(" ")).includes(needle)) : rows.slice(0, 6);
   const s14 = (a?.series ?? []).slice(-14);
   const week = s14.slice(-7).reduce((x, p) => x + Number(p.revenue), 0);
   const prevWeek = s14.slice(0, 7).reduce((x, p) => x + Number(p.revenue), 0);
   const conv = a && a.visitors > 0 ? (a.paid_orders / a.visitors) * 100 : 0;
   const first = (profile?.full_name ?? "").split(" ")[0];
   const today = new Date();
-  const from = new Date(Date.now() - (mode === "month" ? 179 : 13) * 864e5);
+  const from = new Date(Date.now() - (mode === "month" ? 179 : 6) * 864e5);
   const fmt = (d: Date) => d.toLocaleDateString("pt-AO", { day: "2-digit", month: "short", year: "numeric" });
 
   return (
     <div className="pt-2">
       <StoreGate store={store ?? null}>
         {store && (
-          <DashShell storeSlug={store.status === "approved" ? store.slug : undefined}>
+          <DashShell storeSlug={store.status === "approved" ? store.slug : undefined} pendingOrders={a?.to_ship}>
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <h1 className="text-[26px] font-medium leading-tight tracking-tight text-ink sm:text-4xl">Bem-vindo de volta, <span className="text-ink/60">{first || "Roque"}</span></h1>
               <div className="flex flex-wrap gap-2">
                 <span className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-900/10 bg-white px-4 text-[13px] font-medium text-ink"><CalendarDays className="h-4 w-4" />{fmt(from)} - {fmt(today)}</span>
-                <a href="/vendedor/produtos/novo" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-[13px] font-semibold text-white active:scale-95"><Plus className="h-4 w-4" />Adicionar produto</a>
+                <a href="/vendedor/produtos/novo" aria-label="Adicionar produto" className="fixed bottom-24 right-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-neutral-950 text-white shadow-lg md:static md:inline-flex md:h-10 md:w-auto md:gap-1.5 md:px-4 md:text-[13px] md:font-semibold"><Plus className="h-5 w-5" /><span className="hidden md:inline">Adicionar produto</span></a>
               </div>
             </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {[["Encomendas pagas", results?.won, "Últimos 30 dias"], ["Canceladas ou devolvidas", results?.lost, "Últimos 30 dias"], ["Mensagens de clientes", results?.messages, "Hoje, hora de Angola"]].map(([label, count, period]) => (
+                <Panel key={label} title={label} subtitle={String(period)}>
+                  {results ? <p className="text-2xl font-semibold tabular-nums">{count ?? "—"}</p> : <div className="skeleton h-8 w-12" />}
+                </Panel>
+              ))}
+              <Panel title="Meta de vendas" subtitle="Últimos 30 dias">
+                <div className="flex items-center gap-3">
+                  {progress !== null && <div className="grid size-14 shrink-0 place-items-center rounded-full p-1 text-xs font-semibold" style={{ background: `conic-gradient(#b9780a ${Math.min(progress, 100)}%, #e2e8f0 0)` }}><span className="grid size-full place-items-center rounded-full bg-white">{progress}%</span></div>}
+                  <div>
+                    <p className="text-sm">{goal ? kz(goal) : "Sem meta definida"}</p>
+                    <button type="button" className="text-sm font-semibold underline" onClick={() => dialog.current?.showModal()}>{goal ? "Editar meta" : "Definir meta"}</button>
+                  </div>
+                </div>
+              </Panel>
+              <dialog ref={dialog} aria-labelledby="sales-goal-title" className="w-[min(92vw,26rem)] rounded-2xl p-5 backdrop:bg-black/40">
+                <h2 id="sales-goal-title" className="text-lg font-bold">Meta de vendas de {store.name}</h2>
+                <p className="mt-1 text-sm text-ink/70">A meta fica guardada neste dispositivo.</p>
+                <form className="mt-4 space-y-3" onSubmit={(event) => {
+                  event.preventDefault();
+                  const value = Number(new FormData(event.currentTarget).get("goal"));
+                  try { localStorage.setItem(goalKey, String(value)); } catch {}
+                  setGoal(value);
+                  setGoalSaved(true);
+                  dialog.current?.close();
+                }}>
+                  <label className="block text-sm font-semibold">Valor em Kz<input key={goal} name="goal" type="number" min={0} max={1e12} defaultValue={goal || ""} required className="input mt-1" /></label>
+                  <div className="flex justify-end gap-2"><button type="button" className="px-3 text-sm font-semibold" onClick={() => dialog.current?.close()}>Cancelar</button><button className="btn-primary">Guardar meta</button></div>
+                </form>
+              </dialog>
+            </div>
+            {goalSaved && <div role="status" className="fixed bottom-24 left-4 z-30 flex max-w-[70vw] items-center gap-3 rounded-xl bg-neutral-950 p-3 text-sm text-white shadow-lg md:bottom-6">Meta actualizada.<button className="underline" type="button" onClick={() => setGoalSaved(false)}>Fechar</button></div>}
 
             <div className="grid gap-4 lg:grid-cols-[1fr_1.55fr_1fr]">
               <div className="flex flex-col gap-4">
@@ -92,20 +151,20 @@ export default function SellerHome() {
                 </Panel>
                 <Panel>
                   <p className="text-xs text-ink/55">Vendas desta semana</p>
-                  <div className="mt-1 flex items-center justify-between gap-2"><p className="text-[26px] font-semibold tracking-tight">{kz(week)}</p><Badge v={pct(week, prevWeek)} /></div>
+                  <div className="mt-1 flex items-center justify-between gap-2"><p className="text-[26px] font-semibold tracking-tight">{a ? kz(week) : "—"}</p><Badge v={pct(week, prevWeek)} /></div>
                 </Panel>
               </div>
 
-              <Panel title={<span className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-full bg-slate-900/10"><Eye className="h-4 w-4" /></span>Visitas à loja</span>}
+              <Panel title={<span className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-full bg-slate-900/10"><TrendingUp className="h-4 w-4" /></span>Receita de vendas</span>}
                 action={<div className="flex items-center gap-2"><div className="flex rounded-full border border-slate-900/10 bg-black/25 p-1 text-[12px] font-medium">{(["week", "month"] as const).map((m) => <button key={m} onClick={() => setMode(m)} className={`rounded-full px-3 py-1.5 transition ${mode === m ? "bg-neutral-950 text-white" : "text-ink/55"}`}>{m === "week" ? "Semanal" : "Mensal"}</button>)}</div><CornerLink href="#estatisticas" label="Estatísticas" /></div>}>
-                {a ? <BarPills data={bars} /> : <div className="skeleton h-56" />}
+                {a ? <BarPills data={bars} format={kz} /> : analyticsError ? <p role="status" className="py-6 text-sm text-ink/70">As estatísticas não estão disponíveis.</p> : <div className="skeleton h-56" />}
               </Panel>
 
               <div className="flex flex-col gap-4">
                 <Panel title="Vendas pagas" subtitle="Últimos 30 dias" action={<CornerLink href="/vendedor/encomendas" label="Encomendas" />} className="overflow-hidden">
                   <p className="text-center text-xs text-ink/50">Total vendido</p>
-                  <p className="text-center text-[28px] font-semibold tracking-tight">{a ? kz(a.revenue) : "…"}</p>
-                  <div className="-mx-5 -mb-5 mt-2">{a ? <MiniChart data={rev} color="#b9780a" fill="rgba(242,178,27,0.18)" height={120} /> : <div className="skeleton h-28" />}</div>
+                  <p className="text-center text-[28px] font-semibold tracking-tight">{a ? kz(revenue) : "—"}</p>
+                  <div className="-mx-5 -mb-5 mt-2">{a ? <MiniChart data={rev} color="#b9780a" fill="rgba(242,178,27,0.18)" height={120} /> : !analyticsError && <div className="skeleton h-28" />}</div>
                 </Panel>
                 <Panel title="Conversão" subtitle="Encomendas pagas por visitante" action={<span className="grid h-10 w-10 place-items-center rounded-full bg-slate-900/10"><Users className="h-4 w-4" /></span>}>
                   <div className="flex items-center gap-2"><p className="text-[30px] font-semibold tracking-tight">{conv.toFixed(1)}<span className="text-ink/40">%</span></p></div>
@@ -120,13 +179,14 @@ export default function SellerHome() {
 
             <div id="estatisticas" className="mt-4 grid gap-4 lg:grid-cols-[2.55fr_1fr]">
               <Panel title="Histórico de encomendas" subtitle="Encomendas recentes da loja" action={<CornerLink href="/vendedor/encomendas" label="Encomendas" />}>
-                {rows.length === 0 && <p className="py-6 text-center text-xs text-ink/50">Ainda sem encomendas.</p>}
-                {rows.length > 0 && (
+                <input type="search" aria-label="Pesquisar nas últimas 25 encomendas" placeholder="Número, cliente ou produto" value={query} onChange={(event) => setQuery(event.target.value)} className="input mb-3" />
+                {recent.length === 0 && <p className="py-6 text-center text-sm text-ink/70">{needle ? "Nenhuma das últimas 25 encomendas corresponde à pesquisa." : "Ainda sem encomendas."}</p>}
+                {recent.length > 0 && (
                   <div className="-mx-2 overflow-x-auto">
                     <table className="w-full min-w-[520px] text-left text-[13px]">
                       <thead className="text-[11px] text-ink/45"><tr><th className="px-2 py-2 font-medium">Produto</th><th className="px-2 font-medium">Data</th><th className="px-2 font-medium">Hora</th><th className="px-2 font-medium">Estado</th><th className="px-2 text-right font-medium">Valor</th></tr></thead>
                       <tbody>
-                        {rows.map((r, i) => {
+                        {recent.map((r, i) => {
                           const d = new Date(r.created_at); const st = ST[r.status] ?? [r.status, "bg-neutral-900/40"];
                           return (
                             <tr key={r.id} className={i % 2 ? "bg-slate-50" : ""}>

@@ -11,7 +11,7 @@ const SIDE: [string, typeof LayoutGrid, string][][] = [
 ];
 const TOP: [string, string][] = [["/vendedor", "Dashboard"], ["/vendedor/produtos", "Produtos"], ["/vendedor/encomendas", "Encomendas"], ["/vendedor/mensagens", "Mensagens"], ["/vendedor/carteira", "Carteira"], ["/vendedor/avaliacoes", "Avaliações"], ["/vendedor/loja", "Perfil da loja"]];
 
-export function DashShell({ children, storeSlug }: { children: React.ReactNode; storeSlug?: string }) {
+export function DashShell({ children, storeSlug, pendingOrders }: { children: React.ReactNode; storeSlug?: string; pendingOrders?: number }) {
   const path = usePathname();
   const { signOut } = useAuth();
   return (
@@ -30,7 +30,8 @@ export function DashShell({ children, storeSlug }: { children: React.ReactNode; 
             <div key={gi} className="flex flex-col items-center gap-2 rounded-full border border-slate-900/10 bg-white/80 p-1.5 shadow-lg shadow-black/30 backdrop-blur-xl">
               {group.map(([h, I, l]) => {
                 const on = path === h;
-                return <a key={h} href={h} title={l} aria-label={l} className={cn("grid h-11 w-11 place-items-center rounded-full transition", on ? "bg-neutral-900 text-white" : "text-ink/55 hover:bg-slate-900/10 hover:text-ink")}><I className="h-[18px] w-[18px]" /></a>;
+                const count = h === "/vendedor/encomendas" ? pendingOrders : undefined;
+                return <a key={h} href={h} title={l} aria-label={count ? `${l}: ${count} por enviar` : l} className={cn("relative grid h-11 w-11 place-items-center rounded-full transition", on ? "bg-neutral-900 text-white" : "text-ink/55 hover:bg-slate-900/10 hover:text-ink")}><I className="h-[18px] w-[18px]" />{Boolean(count) && <span aria-hidden className="absolute -right-1 -top-0.5 rounded-full bg-brand-700 px-1 text-[10px] font-bold text-white">{count}</span>}</a>;
               })}
             </div>
           ))}

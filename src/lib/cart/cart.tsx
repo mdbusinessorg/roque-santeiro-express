@@ -39,7 +39,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }),
     setQty: (id, qty) => setItems((prev) => prev.map((p) => p.product_id === id ? { ...p, quantity: Math.max(1, Math.min(qty, p.stock)) } : p)),
     remove: (id) => setItems((prev) => prev.filter((p) => p.product_id !== id)),
-    clear: () => setItems([]),
+    clear: () => { try { localStorage.removeItem(KEY); } catch {} setItems([]); },
   }), [items, ready]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

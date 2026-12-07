@@ -2,7 +2,7 @@
 
 import { track } from "@/lib/tracking";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/ui/native-link";
 import { SlideCommit } from "@/components/effects/slide-commit";
 import { WhatsAppPurchase } from "@/components/store/whatsapp-purchase";
@@ -17,6 +17,9 @@ import { rpcError } from "@/lib/rpc-error";
 import { DELIVERY, PAYMENT_INFO, PAYMENT_REFERENCE, PAY_METHOD, PROVINCES, kz } from "@/lib/utils";
 
 type StoreInfo = { id: string; delivery_methods: string[] };
+const EMPTY_CONTACT = { name: "", phone: "", province: "Luanda", city: "", street: "", ref: "", notes: "" };
+const DEFAULT_PAYMENT = "multicaixa_express";
+type Draft = { contact?: typeof EMPTY_CONTACT; delivery?: Record<string, string>; payment?: string; request?: { id: string; basket: string } };
 
 export default function CheckoutPage() {
   const { items, subtotal, clear, ready } = useCart();
@@ -25,15 +28,38 @@ export default function CheckoutPage() {
   const [fees, setFees] = useState<Record<string, number>>({ rse: 2500, seller: 1500, pickup: 0 });
   const [stores, setStores] = useState<Record<string, StoreInfo>>({});
   const [delivery, setDelivery] = useState<Record<string, string>>({});
-  const [f, setF] = useState({ name: "", phone: "", province: "Luanda", city: "", street: "", ref: "", notes: "" });
-  const [pay, setPay] = useState("multicaixa_express");
+  const [f, setF] = useState(EMPTY_CONTACT);
+  const [pay, setPay] = useState(DEFAULT_PAYMENT);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const lock = useRef(false);
+  const finished = useRef(false);
+  const request = useRef<Draft["request"]>(undefined);
+  const [loadedKey, setLoadedKey] = useState("");
+  const key = user ? `rse.checkout.v1.${user.id}` : "";
+  const saveDraft = () => {
+    try { localStorage.setItem(key, JSON.stringify({ contact: f, delivery, payment: pay, request: request.current })); } catch {}
+  };
 
   const groups = useMemo(() => items.reduce<Record<string, typeof items>>((a, i) => { (a[i.store_id] ||= []).push(i); return a; }, {}), [items]);
 
   useEffect(() => { if (!loading && !user) router.replace("/entrar?next=/checkout"); }, [loading, user, router]);
-  useEffect(() => { if (profile) setF((x) => ({ ...x, name: x.name || profile.full_name || "", phone: x.phone || profile.phone || "" })); }, [profile]);
+  useEffect(() => {
+    if (!key) return;
+    let saved: Draft | undefined;
+    try { saved = JSON.parse(localStorage.getItem(key) ?? "null") ?? undefined; } catch {}
+    setF({ ...EMPTY_CONTACT, ...saved?.contact });
+    setDelivery(saved?.delivery ?? {});
+    setPay(saved?.payment && Object.prototype.hasOwnProperty.call(PAYMENT_INFO, saved.payment) ? saved.payment : DEFAULT_PAYMENT);
+    request.current = saved?.request;
+    setLoadedKey(key);
+  }, [key]);
+  useEffect(() => {
+    if (profile && key && key === loadedKey) setF((x) => ({ ...x, name: x.name || profile.full_name || "", phone: x.phone || profile.phone || "" }));
+  }, [profile, key, loadedKey]);
+  useEffect(() => {
+    if (key && key === loadedKey && !finished.current) saveDraft();
+  });
   useEffect(() => { if (items.length) track("InitiateCheckout", { value: subtotal, currency: "AOA", num_items: items.reduce((a, i) => a + i.quantity, 0), content_ids: items.map((i) => i.product_id) }); }, [items.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const ids = Object.keys(groups);
@@ -44,34 +70,51 @@ export default function CheckoutPage() {
       const m: Record<string, StoreInfo> = {};
       (data ?? []).forEach((s: StoreInfo) => (m[s.id] = s));
       setStores(m);
-      setDelivery((d) => { const n = { ...d }; ids.forEach((id) => { if (!n[id]) n[id] = m[id]?.delivery_methods[0] ?? "rse"; }); return n; });
+      setDelivery((d) => { const n = { ...d }; ids.forEach((id) => { const options = m[id]?.delivery_methods ?? ["rse"]; if (!options.includes(n[id])) n[id] = options[0] ?? "rse"; }); return n; });
     });
   }, [groups]);
 
   const shipping = Object.keys(groups).reduce((a, id) => a + (fees[delivery[id] ?? "rse"] ?? 0), 0);
 
-  async function placeOrder(e: React.FormEvent) {
-    e.preventDefault();
+  async function placeOrder() {
+    if (lock.current || finished.current || !key || key !== loadedKey) return false;
+    lock.current = true;
     setBusy(true); setErr(null);
-    const { data, error } = await supabaseBrowser().rpc("place_order", {
-      p_items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
+    const order = {
+      p_items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })).sort((a, b) => a.product_id.localeCompare(b.product_id)),
       p_contact_name: f.name.trim(), p_contact_phone: f.phone.trim(),
       p_address: { province: f.province, city: f.city.trim(), street: f.street.trim(), reference: f.ref.trim() },
       p_payment_method: pay, p_delivery: delivery, p_notes: f.notes.trim() || null,
-    });
-    setBusy(false);
-    if (error) { setErr(rpcError(error)); return; }
-    await attributeOrder(data.id).catch(() => {});
-    clear();
-    router.replace(`/conta/encomendas/${data.id}?nova=1`);
+    };
+    try {
+      const basket = JSON.stringify(order.p_items);
+      if (request.current?.basket !== basket) request.current = { id: crypto.randomUUID(), basket };
+      saveDraft();
+      const sb = supabaseBrowser();
+      let result = await sb.rpc("place_order_once", { ...order, p_request_id: request.current.id });
+      if (result.error?.code === "PGRST202") result = await sb.rpc("place_order", order);
+      if (result.error) throw result.error;
+      finished.current = true;
+      try { localStorage.removeItem(key); } catch {}
+      clear();
+      void attributeOrder(result.data.id).catch(() => {});
+      router.replace(`/conta/encomendas/${result.data.id}?nova=1`);
+      return true;
+    } catch (error) {
+      setErr(rpcError(error as { message?: string }));
+      return false;
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   }
 
-  if (!ready || loading) return <div className="skeleton mt-6 h-72" />;
+  if (!ready || loading || !key || loadedKey !== key) return <div className="skeleton mt-6 h-72" />;
   if (!items.length) return <div className="card mx-auto mt-8 max-w-md p-8 text-center"><p>Carrinho vazio.</p><Link href="/" className="btn-primary mt-4">Ver produtos</Link></div>;
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   return (
-    <form id="checkout-form" onSubmit={placeOrder} className="pt-5 lg:grid lg:grid-cols-[1fr_360px] lg:gap-5">
+    <form id="checkout-form" onSubmit={(event) => { event.preventDefault(); void placeOrder(); }} className="pt-5 lg:grid lg:grid-cols-[1fr_360px] lg:gap-5">
       <div className="space-y-4">
         <h1 className="px-1 text-2xl font-extrabold tracking-tight">Finalizar compra</h1>
         <section className="card space-y-3 p-4">
@@ -145,7 +188,7 @@ export default function CheckoutPage() {
         <div className="flex justify-between text-sm"><span className="text-ink/60">Portes ({Object.keys(groups).length} {Object.keys(groups).length === 1 ? "loja" : "lojas"})</span><span>{kz(shipping)}</span></div>
         <div className="flex justify-between border-t border-brand-100 pt-2 text-lg font-extrabold"><span>Total</span><span className="text-brand-800">{kz(subtotal + shipping)}</span></div>
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-        <div className="lg:hidden"><SlideCommit label="Deslize para encomendar" doneLabel="Encomenda criada" errorLabel="Verifique os dados" disabled={busy} onConfirm={() => { const fm = document.getElementById("checkout-form") as HTMLFormElement | null; if (!fm?.reportValidity()) return false; fm.requestSubmit(); }} /></div>
+        <div className="lg:hidden"><SlideCommit label="Deslize para encomendar" doneLabel="Encomenda criada" errorLabel="Verifique os dados" disabled={busy} onConfirm={() => { const fm = document.getElementById("checkout-form") as HTMLFormElement | null; return fm?.reportValidity() ? placeOrder() : false; }} /></div>
         <button disabled={busy} className="btn-primary hidden h-12 w-full lg:inline-flex">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}Confirmar encomenda</button>
         <WhatsAppPurchase items={items} className="w-full" />
       </aside>

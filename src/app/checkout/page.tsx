@@ -5,6 +5,7 @@ import { track } from "@/lib/tracking";
 import { useEffect, useMemo, useState } from "react";
 import Link from "@/components/ui/native-link";
 import { SlideCommit } from "@/components/effects/slide-commit";
+import { WhatsAppPurchase } from "@/components/store/whatsapp-purchase";
 import { attributeOrder } from "@/components/partners/ref-capture";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock, Store } from "lucide-react";
@@ -143,6 +144,7 @@ export default function CheckoutPage() {
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
         <div className="lg:hidden"><SlideCommit label="Deslize para encomendar" doneLabel="Encomenda criada" errorLabel="Verifique os dados" disabled={busy} onConfirm={() => { const fm = document.getElementById("checkout-form") as HTMLFormElement | null; if (!fm?.reportValidity()) return false; fm.requestSubmit(); }} /></div>
         <button disabled={busy} className="btn-primary hidden h-12 w-full lg:inline-flex">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}Confirmar encomenda</button>
+        <WhatsAppPurchase items={items} className="w-full" />
       </aside>
     </form>
   );

@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { tapFeedback } from "@/lib/native";
+import { WhatsAppPurchase } from "@/components/store/whatsapp-purchase";
 
 export function ProductActions({ item }: { item: Omit<CartItem, "quantity"> }) {
   const { add } = useCart();
@@ -65,6 +66,7 @@ export function ProductActions({ item }: { item: Omit<CartItem, "quantity"> }) {
         </button>
         <button disabled={out} onClick={() => addCart(true)} className="btn-primary h-12 flex-1">Comprar agora</button>
       </div>
+      {!out && <WhatsAppPurchase items={[{ ...item, quantity: qty }]} className="w-full" />}
     </div>
   );
 }

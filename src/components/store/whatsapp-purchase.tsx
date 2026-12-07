@@ -1,0 +1,22 @@
+import { MessageCircle } from "lucide-react";
+import { cn, kz, SITE_URL } from "@/lib/utils";
+
+type PurchaseItem = { slug: string; name: string; price: number; quantity?: number };
+
+export function WhatsAppPurchase({ items, className }: { items: PurchaseItem[]; className?: string }) {
+  if (!items.length) return null;
+  const details = items.map(({ slug, name, price, quantity = 1 }) => {
+    const link = new URL(`/produto/${encodeURIComponent(slug)}`, SITE_URL);
+    return `• ${quantity} × ${name} — ${kz(price)} cada\n${link}`;
+  });
+  const message = ["Olá! Gostaria de comprar:", ...details].join("\n\n");
+
+  return (
+    <a href={`https://wa.me/351964057185?text=${encodeURIComponent(message)}`}
+      target="_blank" rel="noopener noreferrer"
+      className={cn("inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-emerald-800/25 px-2 py-1 text-center text-sm font-semibold leading-tight text-emerald-800 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800", className)}>
+      <MessageCircle className="h-4 w-4 shrink-0" aria-hidden />
+      Comprar pelo WhatsApp
+    </a>
+  );
+}

@@ -7,6 +7,7 @@ import { Camera, Heart, Loader2, MapPin, Mic, Search, ShoppingCart, User, Store 
 import { useCart } from "@/lib/cart/cart";
 import { useAuth, isStaff } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { isNative, takePhoto } from "@/lib/native";
 import { NotificationBell } from "@/components/notifications/bell";
 
 type Suggest = { slug: string; name: string; images: string[] };
@@ -20,16 +21,22 @@ function SearchBox() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [canVoice, setCanVoice] = useState(false);
   const [busyPhoto, setBusyPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const [listening, setListening] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => { setCanVoice(typeof window !== "undefined" && ("webkitSpeechRecognition" in window || "SpeechRecognition" in window)); }, []);
 
   function shrink(file: File): Promise<Blob> {
+    if (file.size > 8 * 1024 * 1024) return Promise.reject(new Error("A foto deve ter no máximo 8 MB."));
     return new Promise((resolve, reject) => {
       const img = new Image();
       const url = URL.createObjectURL(file);
       img.onload = () => {
         URL.revokeObjectURL(url);
+        if (Math.max(img.naturalWidth, img.naturalHeight) > 8000) {
+          reject(new Error("A foto deve ter no máximo 8 000 píxeis de largura ou altura."));
+          return;
+        }
         const max = 1024;
         const scale = Math.min(1, max / Math.max(img.width, img.height));
         const canvas = document.createElement("canvas");
@@ -45,12 +52,18 @@ function SearchBox() {
     });
   }
 
-  async function photo(e: React.ChangeEvent<HTMLInputElement>) {
+  function choosePhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (file) void searchPhoto(() => Promise.resolve(file));
+  }
+
+  async function searchPhoto(pick: () => Promise<File | null>) {
+    setPhotoError("");
     setBusyPhoto(true);
     try {
+      const file = await pick();
+      if (!file) return;
       const blob = await shrink(file);
       const fd = new FormData();
       fd.append("image", blob, "foto.jpg");
@@ -58,9 +71,11 @@ function SearchBox() {
       const j = (await r.json()) as { q?: string; error?: string };
       if (!r.ok || !j.q) throw new Error(j.error || "Não consegui analisar a foto.");
       setOpen(false);
+      setQ(j.q);
       router.push(`/pesquisa?q=${encodeURIComponent(j.q)}`);
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : "Não consegui analisar a foto. Tenta outra imagem.");
+      if (err instanceof Error && /cancel/i.test(err.message)) return;
+      setPhotoError("Não foi possível pesquisar esta foto. Tente novamente ou escolha outra imagem.");
     } finally {
       setBusyPhoto(false);
     }
@@ -94,9 +109,15 @@ function SearchBox() {
       className="relative flex-1"
       onSubmit={(e) => { e.preventDefault(); setOpen(false); router.push(`/pesquisa?q=${encodeURIComponent(q.trim())}`); }}
     >
-      <button type="button" onClick={() => fileRef.current?.click()} disabled={busyPhoto} aria-label="Pesquisar por foto" className="absolute left-1.5 top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-ink/45 transition active:bg-neutral-900/5 disabled:opacity-40">
+      <input ref={fileRef} type="file" accept="image/*" onChange={choosePhoto} hidden />
+      <button type="button" onClick={() => { if (isNative()) void searchPhoto(takePhoto); else fileRef.current?.click(); }} disabled={busyPhoto} aria-label={busyPhoto ? "A pesquisar por foto" : "Pesquisar por foto"} className="absolute left-1.5 top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-ink/45 transition active:bg-neutral-900/5 disabled:opacity-40">
         {busyPhoto ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : <Camera className="h-[18px] w-[18px]" />}
       </button>
+      {photoError && (
+        <p role="alert" className="absolute inset-x-0 top-12 z-50 rounded-xl bg-white p-3 text-sm text-red-800 shadow-md">
+          {photoError} <button type="button" className="font-bold underline" onClick={() => fileRef.current?.click()}>Selecionar imagem</button>
+        </p>
+      )}
       <Search className="pointer-events-none absolute left-[2.75rem] top-1/2 z-10 h-[18px] w-[18px] -translate-y-1/2 text-neutral-500" />
       <input
         value={q}

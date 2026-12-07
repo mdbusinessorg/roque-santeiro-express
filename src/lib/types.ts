@@ -22,6 +22,3 @@ export const STORE_TYPES: Record<string, string> = {
   comida: "Comida", supermercado: "Supermercado", farmacia: "Farmácia", electronica: "Electrónica", moda: "Moda",
   beleza: "Beleza", casa: "Casa", tabacaria: "Tabacaria", servicos: "Serviços", geral: "Geral",
 };
-export const TALK_TOPICS: Record<string, string> = {
-  qualidade: "Qualidade", preco: "Preço", durabilidade: "Durabilidade", comparacoes: "Comparações", duvidas: "Dúvidas", experiencia: "Experiência de uso",
-};

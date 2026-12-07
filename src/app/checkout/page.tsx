@@ -6,9 +6,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "@/components/ui/native-link";
 import { SlideCommit } from "@/components/effects/slide-commit";
 import { WhatsAppPurchase } from "@/components/store/whatsapp-purchase";
+import { BankTransfer } from "@/components/store/bank-transfer";
 import { attributeOrder } from "@/components/partners/ref-capture";
 import { useRouter } from "next/navigation";
-import { Loader2, Lock, Store } from "lucide-react";
+import { Landmark, Loader2, Lock, Store } from "lucide-react";
 import { useCart } from "@/lib/cart/cart";
 import { useAuth } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -104,21 +105,23 @@ export default function CheckoutPage() {
           <h2 className="font-bold">3. Pagamento</h2>
           <p className="text-xs text-ink/55">Escolha como quer pagar. A encomenda fica <b>Pendente de confirmação</b> até a nossa equipa verificar o pagamento.</p>
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            {(["multicaixa_express", "paypay", "unitel_money", "cash_on_delivery"] as const).map((k) => {
+            {(["multicaixa_express", "paypay", "unitel_money", "transfer", "cash_on_delivery"] as const).map((k) => {
               const info = PAYMENT_INFO[k];
               const on = pay === k;
               return (
                 <label key={k} className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border p-3 text-center transition ${on ? "border-beige/60 bg-beige/10 ring-2 ring-beige/20" : "border-slate-900/10 bg-slate-50 hover:border-slate-900/25"}`}>
                   <input type="radio" name="pay" className="sr-only" checked={on} onChange={() => setPay(k)} />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={info.logo} alt={info.alt} className="h-9 w-auto max-w-[130px] rounded-xl bg-white object-contain p-1 ring-1 ring-slate-200" />
+                  {k === "transfer" ? <Landmark aria-hidden className="h-9 w-9 rounded-xl bg-white p-1.5 ring-1 ring-slate-200" /> : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={info.logo} alt={info.alt} className="h-9 w-auto max-w-[130px] rounded-xl bg-white object-contain p-1 ring-1 ring-slate-200" />
+                  )}
                   <span className="text-[13px] font-bold text-ink">{PAY_METHOD[k]}</span>
                   {on && <span className="rounded-full bg-neutral-900 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-white">Seleccionado</span>}
                 </label>
               );
             })}
           </div>
-          {PAYMENT_INFO[pay] && (
+          {pay === "transfer" ? <BankTransfer /> : PAYMENT_INFO[pay] && (
             <div className="rounded-2xl border border-slate-900/10 bg-black/20 p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[13px] font-bold text-ink">{PAY_METHOD[pay]}</p>

@@ -16,12 +16,13 @@ import { PaymentProcessing } from "@/components/account/payment-processing";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { RecoRail } from "@/components/recs/reco-rail";
 import { sendServerPurchase, track } from "@/lib/tracking";
+import { BankTransfer, TRANSFER_IBAN } from "@/components/store/bank-transfer";
 
 type Order = {
   id: string; number: number; total: number; subtotal: number; shipping_total: number; payment_status: string; payment_method: string;
   payment_reference: string | null; contact_name: string; contact_phone: string; address: Record<string, string>; created_at: string; sub_orders: SubOrder[];
 };
-type Pay = { bank?: string; iban?: string; beneficiary?: string; multicaixa_express_phone?: string };
+type Pay = { iban?: string; beneficiary?: string; multicaixa_express_phone?: string };
 
 export default function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -126,7 +127,7 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
                 {o.payment_method === "multicaixa_express" && <p className="text-[12px] text-ink/55">Conta Multicaixa: <b>{pay.multicaixa_express_phone || "o número indicado pelo nosso apoio"}</b>{pay.beneficiary ? ` (${pay.beneficiary})` : ""}.</p>}
               </div>
             ) : o.payment_method === "transfer"
-              ? <p>Transfira para <b>{pay.beneficiary}</b>{pay.bank ? ` · ${pay.bank}` : ""}{pay.iban ? <> · IBAN <b>{pay.iban}</b></> : " (IBAN enviado pelo apoio)"}. Descritivo <b>RSE{o.number}</b>.</p>
+              ? <BankTransfer orderNumber={o.number} />
               : <p>Pagamento na entrega: pague ao vendedor no momento da recepção.</p>}
             <form onSubmit={sendProof} className="space-y-2 pt-2">
               <input required value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Referência / n.º da transacção" className="input" />
@@ -134,7 +135,7 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
               <button disabled={busy} className="btn-primary w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Enviar comprovativo</button>
             </form>
           </div>
-          <div className="flex flex-col items-center gap-1"><QRCode value={`RSE${o.number}|${o.total}|${pay.iban ?? ""}`} size={140} /><p className="text-[11px] text-ink/50">Ref. RSE{o.number}</p></div>
+          <div className="flex flex-col items-center gap-1"><QRCode value={`RSE${o.number}|${o.total}|${o.payment_method === "transfer" ? TRANSFER_IBAN : (pay.iban ?? "")}`} size={140} /><p className="text-[11px] text-ink/50">Ref. RSE{o.number}</p></div>
         </div>
       )}
       {o.payment_status === "awaiting_confirmation" && <PaymentProcessing number={o.number} total={o.total} reference={o.payment_reference} />}

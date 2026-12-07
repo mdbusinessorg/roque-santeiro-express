@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { rpcError } from "@/lib/rpc-error";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { TRANSFER_BENEFICIARY, TRANSFER_IBAN_DISPLAY } from "@/components/store/bank-transfer";
 
 export default function AdminConfig() {
   const [rate, setRate] = useState("5");
@@ -40,11 +41,10 @@ export default function AdminConfig() {
           <div><label className="label">Levantamento</label><input value={ship.pickup} onChange={(e) => setShip({ ...ship, pickup: e.target.value })} className="input" /></div>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          <div><label className="label">Beneficiário</label><input value={pay.beneficiary} onChange={(e) => setPay({ ...pay, beneficiary: e.target.value })} className="input" /></div>
-          <div><label className="label">Banco</label><input value={pay.bank} onChange={(e) => setPay({ ...pay, bank: e.target.value })} className="input" /></div>
-          <div><label className="label">IBAN</label><input value={pay.iban} onChange={(e) => setPay({ ...pay, iban: e.target.value })} className="input" /></div>
+          <div><label className="label">Beneficiário Multicaixa</label><input value={pay.beneficiary} onChange={(e) => setPay({ ...pay, beneficiary: e.target.value })} className="input" /></div>
           <div><label className="label">Telefone Multicaixa Express</label><input value={pay.multicaixa_express_phone} onChange={(e) => setPay({ ...pay, multicaixa_express_phone: e.target.value })} className="input" /></div>
         </div>
+        <p className="rounded-xl bg-brand-50 p-3 text-sm">Transferências: <strong>{TRANSFER_BENEFICIARY}</strong> · {TRANSFER_IBAN_DISPLAY}</p>
         {msg && <p className="rounded-xl bg-brand-50 p-3 text-sm">{msg}</p>}
         <button disabled={busy} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</button>
       </form>

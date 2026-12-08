@@ -14,6 +14,7 @@ import { ProductReviews } from "@/components/reviews/product-reviews";
 import { RecoRail } from "@/components/recs/reco-rail";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumb, pageMetadata, siteUrl } from "@/lib/seo";
+import { isOnRequest } from "@/lib/product-availability";
 
 export const revalidate = 60;
 
@@ -36,6 +37,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const specs = Object.entries(p.specs ?? {});
   const engagement = await getProductEngagement(p.id);
   const path = `/produto/${p.slug}`;
+  const onRequest = isOnRequest(p);
 
   return (
     <div className="pt-3">
@@ -53,7 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           url: siteUrl(path),
           price: Number(p.price),
           priceCurrency: "AOA",
-          availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          availability: p.stock > 0 ? "https://schema.org/InStock" : onRequest ? "https://schema.org/BackOrder" : "https://schema.org/OutOfStock",
           seller: { "@type": "Organization", name: store.name, url: siteUrl(`/loja/${store.slug}`) },
         },
       }} />}
@@ -90,7 +92,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               <span className="inline-flex items-center gap-1"><MousePointerClick className="h-3.5 w-3.5" />{engagement.clicks} cliques</span>
             </p>
             <div className="mt-4">
-              <ProductActions item={{ product_id: p.id, slug: p.slug, name: p.name, image: p.images[0], price: Number(p.price), compare_at_price: p.compare_at_price, store_id: store.id, store_name: store.name, store_slug: store.slug, stock: p.stock }} />
+              <ProductActions onRequest={onRequest} item={{ product_id: p.id, slug: p.slug, name: p.name, image: p.images[0], price: Number(p.price), compare_at_price: p.compare_at_price, store_id: store.id, store_name: store.name, store_slug: store.slug, stock: p.stock }} />
             </div>
           </div>
           {p.description && <div className="card p-4"><h2 className="font-bold">Descrição</h2><p className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-ink/75">{p.description}</p></div>}

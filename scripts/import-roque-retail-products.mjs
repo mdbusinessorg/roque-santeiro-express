@@ -17,6 +17,7 @@ const normalized = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(
 const hosts = {
   "www.ncrangola.com": ["ncrangola.vteximg.com.br", "ncrangola.vtexassets.com"],
   "www.angoshop.net": ["www.angoshop.net"],
+  "ao.oraimo.com": ["cdn-img.oraimo.com"],
 };
 const escaped = (s) => "'" + s.replaceAll("'", "''") + "'";
 const entries = chosen.map(({ id, name, description }) => {

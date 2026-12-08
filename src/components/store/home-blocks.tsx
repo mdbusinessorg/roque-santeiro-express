@@ -4,7 +4,8 @@ import type { Category, Product } from "@/lib/types";
 import { kz } from "@/lib/utils";
 import { HeroSlider, type HeroSlide } from "@/components/store/hero-slider";
 import { Marquee } from "@/components/effects/marquee";
-import { DEVICE_HERO, type HomeBanner } from "@/lib/home-merchandising";
+import { CLASSIC_HERO_ID, DEVICE_HERO, type HomeBanner } from "@/lib/home-merchandising";
+import { isOnRequest } from "@/lib/product-availability";
 
 const trust = [
   { icon: Truck, t: "Entrega em todas as províncias" },
@@ -31,13 +32,20 @@ function PromoCard({ href, image, tag, title, sub, tone }: { href: string; image
   );
 }
 
-export function Hero({ featured, all = [], deals = [], fresh = [], cats = [], custom = [] }: { featured: Product[]; all?: Product[]; deals?: Product[]; fresh?: Product[]; cats?: Category[]; custom?: HomeBanner[] }) {
+export function Hero({ featured, all = [], deals = [], fresh = [], cats = [], custom = [], classic }: { featured: Product[]; all?: Product[]; deals?: Product[]; fresh?: Product[]; cats?: Category[]; custom?: HomeBanner[]; classic?: { watch: Product | null; audio: Product | null; arrival: Product | null } }) {
   const seen = new Set<string>();
   const pool = [...deals, ...featured, ...all].filter((p) => p.images?.[0] && p.stock > 0 && !seen.has(p.id) && !!seen.add(p.id));
-  const slides: HeroSlide[] = (custom.length ? custom : [DEVICE_HERO]).map((banner) => ({
-    ...banner, tag: banner.id === DEVICE_HERO.id ? "Tecnologia" : "Em destaque", price: null, compare: null, editorial: true,
-  }));
-  if (!custom.length) slides.push(...pool.slice(0, 3).map((p, k) => ({
+  const banners = custom.filter((banner) => banner.id !== CLASSIC_HERO_ID || !classic || classic.watch);
+  const slides: HeroSlide[] = (banners.length ? banners : [DEVICE_HERO]).map((banner) => {
+    const product = banner.id === CLASSIC_HERO_ID ? classic?.watch : null;
+    if (product) return {
+      ...banner, subtitle: product.name, price: product.price,
+      tag: pct(product) ? `-${pct(product)}% de desconto` : isOnRequest(product) ? "Sob encomenda" : "Em destaque",
+      compare: pct(product) ? product.compare_at_price : null,
+    };
+    return { ...banner, tag: banner.id === DEVICE_HERO.id ? "Tecnologia" : "Em destaque", price: null, compare: null, editorial: true };
+  });
+  if (!banners.length) slides.push(...pool.slice(0, 3).map((p, k) => ({
     href: `/produto/${p.slug}`,
     image: p.images[0],
     tag: pct(p) ? `-${pct(p)}% de desconto` : "Em destaque",
@@ -49,7 +57,7 @@ export function Hero({ featured, all = [], deals = [], fresh = [], cats = [], cu
   })));
   const shown = new Set(slides.map((s) => s.href));
   const best = [...deals].filter((p) => p.images?.[0] && pct(p)).sort((a, b) => pct(b) - pct(a))[0];
-  const nova = [...fresh, ...all].find((p) => p.images?.[0] && p.stock > 0 && !shown.has(`/produto/${p.slug}`) && p.id !== best?.id && p.category_id !== best?.category_id);
+  const nova = classic?.arrival ?? [...fresh, ...all].find((p) => p.images?.[0] && p.stock > 0 && !shown.has(`/produto/${p.slug}`) && p.id !== best?.id && p.category_id !== best?.category_id);
 
   return (
     <section className="mt-3">
@@ -76,10 +84,10 @@ export function Hero({ featured, all = [], deals = [], fresh = [], cats = [], cu
         <HeroSlider slides={slides} />
         <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-col">
           <PromoCard
-            href="/pesquisa?ofertas=1"
-            image={best?.images[0]}
-            title={best ? <>Até <span className="text-promo">-{pct(best)}%</span> de desconto</> : "Ofertas da semana"}
-            sub={best?.categories?.name ?? "Descontos reais"}
+            href={classic?.audio ? `/produto/${classic.audio.slug}` : "/pesquisa?ofertas=1"}
+            image={classic?.audio ? "/p/earbuds.webp" : best?.images[0]}
+            title={classic?.audio?.name ?? (best ? <>Até <span className="text-promo">-{pct(best)}%</span> de desconto</> : "Ofertas da semana")}
+            sub={classic?.audio ? kz(classic.audio.price) : best?.categories?.name ?? "Descontos reais"}
             tone="bg-[linear-gradient(135deg,#fff3f2,#fde4e2)]"
           />
           <PromoCard

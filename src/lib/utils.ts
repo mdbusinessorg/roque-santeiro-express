@@ -24,7 +24,7 @@ export function slugify(s: string) {
     .replace(/(^-|-$)/g, "");
 }
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://roque-santeiro-express.netlify.app";
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://roquesanteiroexpress.com";
 
 export const PROVINCES = [
   "Luanda", "Bengo", "Benguela", "Bié", "Cabinda", "Cuando", "Cubango", "Cuanza Norte", "Cuanza Sul", "Cunene",

@@ -2,6 +2,11 @@ import { SITE_URL } from "@/lib/utils";
 
 export const HOME_MERCHANDISING_KEY = "home_merchandising";
 export const BANNER_LIMITS = { hero: 4, highlights: 6 };
+export const CLASSIC_HERO_ID = "roque-classic-watch";
+export const CLASSIC_HERO_CARD_SLUGS = {
+  audio: "roque-auriculares-ldnio-t03-bluetooth-brancos-c1a53e277f66",
+  arrival: "mdm2-carvao-redondo-para-shisha",
+};
 
 export type HomeBanner = { id: string; title: string; subtitle: string; image: string; alt: string; href: string; cta: string };
 export type HomeMerchandising = Record<keyof typeof BANNER_LIMITS, HomeBanner[]>;

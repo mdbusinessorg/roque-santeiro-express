@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Camera, Loader2, Star, X } from "lucide-react";
 import { supabaseBrowser, uploadMedia } from "@/lib/supabase/client";
 import { rpcError } from "@/lib/rpc-error";
+import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 
 const ASPECTS = ["Qualidade", "Conforme a descrição", "Entrega", "Embalagem", "Atendimento"];
 
@@ -47,25 +48,31 @@ export function StarPicker({ value, onChange, size = 30 }: { value: number; onCh
 }
 
 export function ReviewForm({ itemId, name, onDone }: { itemId: string; name: string; onDone: () => void }) {
-  const [rating, setRating] = useState(0);
-  const [title, setTitle] = useState("");
-  const [comment, setComment] = useState("");
-  const [aspects, setAspects] = useState<Record<string, number>>({});
-  const [files, setFiles] = useState<File[]>([]);
+  const scope = `review.${itemId}`;
+  const [rating, setRating, clearRating] = useDraftState(`${scope}.rating`, 0);
+  const [title, setTitle, clearTitle] = useDraftState(`${scope}.title`, "");
+  const [comment, setComment, clearComment] = useDraftState(`${scope}.comment`, "");
+  const [aspects, setAspects, clearAspects] = useDraftState<Record<string, number>>(`${scope}.aspects`, {});
+  const draft = useDraftFiles(`${scope}.files`);
+  const { files } = draft;
+  const lock = useRef(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(null);
+    if (lock.current || !draft.ready) return;
     if (!rating) return setErr("Escolha de 1 a 5 estrelas.");
+    lock.current = true;
     setBusy(true);
     try {
       const images = await Promise.all(files.slice(0, 5).map((f) => uploadMedia(f, "avaliacoes")));
       const { error } = await supabaseBrowser().rpc("submit_review", { p_order_item: itemId, p_rating: rating, p_title: title, p_comment: comment, p_images: images.filter(Boolean), p_aspects: aspects });
       if (error) throw error;
+      clearRating(); clearTitle(); clearComment(); clearAspects(); await draft.clear();
       onDone();
     } catch (x) { setErr(rpcError(x as { message?: string })); }
-    setBusy(false);
+    finally { lock.current = false; setBusy(false); }
   }
 
   return (
@@ -85,16 +92,15 @@ export function ReviewForm({ itemId, name, onDone }: { itemId: string; name: str
       </div>
       <div className="flex flex-wrap gap-2">
         {files.map((f, i) => (
-          <span key={i} className="relative">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={URL.createObjectURL(f)} alt="" className="h-16 w-16 rounded-xl object-cover" />
-            <button type="button" aria-label="Remover" onClick={() => setFiles(files.filter((_, k) => k !== i))} className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-neutral-950 text-white"><X className="h-3 w-3" /></button>
+          <span key={i} className="inline-flex items-center gap-2 rounded-lg bg-mist p-2 text-xs">
+            {f.name}
+            <button type="button" disabled={busy} aria-label="Remover" onClick={() => void draft.replace(files.filter((_, k) => k !== i))}><X className="h-3 w-3" /></button>
           </span>
         ))}
-        {files.length < 5 && <label className="grid h-16 w-16 cursor-pointer place-items-center rounded-xl border border-dashed border-line text-ink/50"><Camera className="h-5 w-5" /><input type="file" accept="image/*" multiple className="hidden" onChange={(e) => setFiles([...files, ...Array.from(e.target.files ?? [])].slice(0, 5))} /></label>}
+        {files.length < 5 && <label className="grid h-16 w-16 cursor-pointer place-items-center rounded-xl border border-dashed border-line text-ink/50"><Camera className="h-5 w-5" /><input disabled={busy} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void draft.replace([...files, ...Array.from(e.target.files ?? [])].slice(0, 5)); e.target.value = ""; }} /></label>}
       </div>
-      {err && <p className="text-sm text-brand-700">{err}</p>}
-      <button disabled={busy} className="btn-primary w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Publicar avaliação</button>
+      {(err || draft.error) && <p role="alert" className="text-sm text-brand-700">{err || draft.error}</p>}
+      <button disabled={busy || !draft.ready} className="btn-primary w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Publicar avaliação</button>
       <p className="text-[11px] text-ink/45">A avaliação fica marcada como compra verificada. Pode ser moderada se violar as regras da comunidade.</p>
     </motion.form>
   );

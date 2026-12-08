@@ -11,7 +11,6 @@ import { useAuth } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { interact, track } from "@/lib/tracking";
 import { tapFeedback } from "@/lib/native";
-import { WhatsAppPurchase } from "@/components/store/whatsapp-purchase";
 
 export function toCartItem(p: Product) {
   return { product_id: p.id, slug: p.slug, name: p.name, image: p.images?.[0] ?? "", price: Number(p.price), compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null, store_id: p.store_id, store_name: p.stores?.name ?? "", store_slug: p.stores?.slug ?? "", stock: p.stock };
@@ -97,7 +96,6 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
         <button type="button" disabled={out} onClick={buyNow} className="flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[12.5px] font-bold text-white transition hover:bg-neutral-900/90 active:scale-[0.98] disabled:bg-neutral-900/30">
           {out ? "Esgotado" : "Comprar agora"}
         </button>
-        {!out && <WhatsAppPurchase items={[{ slug: p.slug, name: p.name, price: Number(p.price) }]} className="mt-1.5 w-full text-xs" />}
       </div>
     </div>
   );

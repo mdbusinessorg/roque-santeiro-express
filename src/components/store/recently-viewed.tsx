@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "@/components/ui/native-link";
 import { kz } from "@/lib/utils";
+import { supabaseBrowser } from "@/lib/supabase/client";
 
 export type Viewed = { slug: string; name: string; image: string; price: number };
 const KEY = "rse_viewed";
@@ -21,7 +22,23 @@ export function TrackView(props: Viewed) {
 
 export function RecentlyViewed() {
   const [items, setItems] = useState<Viewed[]>([]);
-  useEffect(() => { try { setItems(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch {} }, []);
+  useEffect(() => {
+    let saved: Viewed[];
+    try {
+      const raw: unknown = JSON.parse(localStorage.getItem(KEY) || "[]");
+      if (!Array.isArray(raw)) return;
+      saved = raw.filter((item): item is Viewed => Boolean(item && typeof item.slug === "string")).slice(0, 12);
+    } catch { return; }
+    if (!saved.length) return;
+    let active = true;
+    void supabaseBrowser().from("products").select("slug,stores!inner(id)").in("slug", saved.map((item) => item.slug))
+      .eq("status", "active").eq("stores.status", "approved").then(({ data, error }) => {
+        if (!active || error) return;
+        const visible = new Set(data?.map((item) => item.slug));
+        setItems(saved.filter((item) => visible.has(item.slug)));
+      });
+    return () => { active = false; };
+  }, []);
   if (!items.length) return null;
   return (
     <section className="mt-6">

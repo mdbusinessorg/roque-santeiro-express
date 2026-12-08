@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { useAuth } from "@/lib/auth";
-import { prepareImage } from "@/lib/images/prepare";
+import { useDraftFiles, useDraftState, useFormFields } from "@/lib/form-draft";
+import { Skeleton, Toast } from "@/components/ui/feedback";
 import { rpcError } from "@/lib/rpc-error";
 import { isMissingServiceSchema, slotDate } from "@/lib/services";
 import { supabaseBrowser, uploadMedia } from "@/lib/supabase/client";
@@ -17,13 +18,18 @@ const label = { pending: "Pendente", confirmed: "Confirmada", cancelled: "Cancel
 
 function ServicesEditor() {
   const [shops, setShops] = useState<Shop[]>([]);
-  const [shopId, setShopId] = useState("");
+  const [savedShop, setShopId] = useDraftState("services.store", "");
   const [services, setServices] = useState<Service[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean }>();
   const lock = useRef(false);
+  const shopId = shops.some((shop) => shop.id === savedShop) ? savedShop : shops[0]?.id ?? "";
+  const serviceDraft = useFormFields(`services.${shopId}.details`);
+  const slotDraft = useFormFields(`services.${shopId}.slot`);
+  const photos = useDraftFiles(`services.${shopId}.photos`);
+  const [serviceId, setServiceId, clearServiceId] = useDraftState(`services.${shopId}.id`, "");
 
   const load = useCallback(async () => {
     const db = supabaseBrowser();
@@ -41,7 +47,6 @@ function ServicesEditor() {
     }
     const list = (sh.data ?? []) as Shop[];
     setShops(list);
-    setShopId((current) => list.some((s) => s.id === current) ? current : (list[0]?.id ?? ""));
     setServices((svc.data ?? []) as Service[]);
     setBookings((appt.data ?? []) as unknown as Booking[]);
     setReady(true);
@@ -61,18 +66,21 @@ function ServicesEditor() {
 
   function addService(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!photos.ready) return;
     const form = event.currentTarget;
     const values = new FormData(form);
-    const pictures = values.getAll("photos").filter((file): file is File => file instanceof File && file.size > 0);
+    const pictures = photos.files;
     if (pictures.length > 6) { setMessage({ text: "Seleccione até seis fotografias.", error: true }); return; }
     void action(async () => {
-      const prepared = await Promise.all(pictures.map((image) => prepareImage(image)));
-      const images = await Promise.all(prepared.map((image) => uploadMedia(image, "servicos")));
-      const { error } = await supabaseBrowser().from("services").insert({
-        store_id: shopId, name: String(values.get("name")).trim(), description: String(values.get("description")).trim(),
+      const images = await Promise.all(pictures.map((image) => uploadMedia(image, "servicos")));
+      const id = serviceId || crypto.randomUUID();
+      setServiceId(id);
+      const { error } = await supabaseBrowser().from("services").upsert({
+        id, store_id: shopId, name: String(values.get("name")).trim(), description: String(values.get("description")).trim(),
         price: Number(values.get("price")), duration_minutes: Number(values.get("duration")), images,
       });
       if (error) throw error;
+      serviceDraft.clear(); clearServiceId(); await photos.clear();
       form.reset();
     }, "Serviço adicionado.");
   }
@@ -85,11 +93,12 @@ function ServicesEditor() {
       const starts = new Date(`${values.get("when")}:00+01:00`).toISOString();
       const { error } = await supabaseBrowser().rpc("add_service_slot", { p_service: values.get("service"), p_starts_at: starts });
       if (error) throw error;
+      slotDraft.clear();
       form.reset();
     }, "Horário disponível para agendamento.");
   }
 
-  if (!ready) return message ? <p role={message.error ? "alert" : "status"} className={message.error ? "card p-4 text-red-700" : "card p-4"}>{message.text}</p> : <div className="skeleton h-48" />;
+  if (!ready) return message ? <p role={message.error ? "alert" : "status"} className={message.error ? "card p-4 text-red-700" : "card p-4"}>{message.text}</p> : <Skeleton className="h-48" />;
   const available = services.filter((item) => item.store_id === shopId);
   const appointments = bookings.filter((booking) => booking.service_slots.services.store_id === shopId);
   return (
@@ -97,9 +106,9 @@ function ServicesEditor() {
       <label className="block max-w-md"><span className="label">Loja</span><select disabled={busy} value={shopId} onChange={(e) => setShopId(e.target.value)} className="input">
         {shops.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}</option>)}
       </select></label>
-      {message && <p role={message.error ? "alert" : "status"} className={message.error ? "text-sm text-red-700" : "text-sm text-emerald-800"}>{message.text}</p>}
+      {message && <Toast error={message.error} onClose={() => setMessage(undefined)}>{message.text}</Toast>}
       {shopId && <div className="grid gap-3 lg:grid-cols-2">
-        <form onSubmit={addService} className="card p-4">
+        <form key={`service-${shopId}`} {...serviceDraft.bind} onSubmit={addService} className="card p-4">
           <fieldset disabled={busy} className="space-y-3">
             <h2 className="text-lg font-bold">Adicionar serviço</h2>
             <label className="block"><span className="label">Nome</span><input required name="name" maxLength={100} className="input" /></label>
@@ -108,12 +117,19 @@ function ServicesEditor() {
               <label><span className="label">Preço em Kz</span><input required name="price" type="number" min="0" max="999999999999" className="input" /></label>
               <label><span className="label">Duração em minutos</span><input required name="duration" type="number" min="5" max="720" className="input" /></label>
             </div>
-            <label className="block"><span className="label">Fotos (até 6)</span><input name="photos" type="file" accept="image/*" multiple className="input" /></label>
-            <button className="btn-primary w-full min-h-11">Guardar serviço</button>
+            <label className="block"><span className="label">Fotos (até 6)</span><input type="file" accept="image/*" multiple className="input" onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (files.length > 6) setMessage({ text: "Seleccione até seis fotografias.", error: true });
+              else void photos.replace(files);
+            }} /></label>
+            {photos.files.length > 0 && <p className="text-sm">{photos.files.map((file) => file.name).join(", ")} <button type="button" className="underline" onClick={() => void photos.clear()}>Remover fotografias</button></p>}
+            {photos.error && <p role="alert" className="text-sm text-red-700">{photos.error}</p>}
+            <button disabled={!photos.ready} className="btn-primary w-full min-h-11">Guardar serviço</button>
           </fieldset>
         </form>
         <div className="space-y-3">
-          <form onSubmit={addSlot} className="card p-4">
+          <form key={`slot-${shopId}`} {...slotDraft.bind} onSubmit={addSlot} className="card p-4">
             <fieldset disabled={busy || !available.length} className="space-y-3">
               <h2 className="text-lg font-bold">Disponibilizar horário</h2>
               <label className="block"><span className="label">Serviço</span><select required name="service" className="input">{available.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select></label>

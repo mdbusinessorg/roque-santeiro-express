@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth, isStaff } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/feedback";
 
 const tabs = [["/admin", "Lojas"], ["/vendedor", "Gestão por loja"], ["/admin/destaques", "Destaques"], ["/admin/servicos", "Serviços"], ["/admin/pagamentos", "Pagamentos e encomendas"], ["/admin/financas", "Central financeira"], ["/admin/partners", "Roque Partners"], ["/admin/consignacao", "AMARROS"], ["/admin/avaliacoes", "Avaliações"], ["/admin/tracking", "Tracking"], ["/admin/config", "Configuração"]];
 const roqueTabs = new Set(["/vendedor", "/admin/destaques", "/admin/servicos"]);
@@ -14,7 +15,7 @@ export function AdminShell({ children, roqueOnly = false }: { children: React.Re
   const router = useRouter();
   const path = usePathname();
   useEffect(() => { if (!loading && !user) router.replace(`/entrar?next=${path}`); }, [loading, user, router, path]);
-  if (loading || !user) return <div className="skeleton mt-6 h-60" />;
+  if (loading || !user) return <Skeleton className="mt-6 h-60" />;
   if (!isStaff(profile?.role) || (roqueOnly && profile?.role !== "super_admin")) return <div className="card mx-auto mt-8 max-w-md p-8 text-center text-sm">Sem permissão. Esta área é só para a equipa do Roque Santeiro Express.</div>;
   return (
     <div className="pt-5">

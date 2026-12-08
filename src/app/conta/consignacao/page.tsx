@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/native-link";
 import { useRouter } from "next/navigation";
 import { HandCoins, ImagePlus, Loader2, PackageCheck, X } from "lucide-react";
 import { supabaseBrowser, uploadMedia } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { rpcError } from "@/lib/rpc-error";
+import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 
 type Item = { id: string; name: string; price: number; status: string; photos: string[]; created_at: string };
 
@@ -14,10 +15,13 @@ export default function ConsignacaoPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [items, setItems] = useState<Item[]>([]);
-  const [f, setF] = useState({ name: "", description: "", price: "" });
-  const [photos, setPhotos] = useState<string[]>([]);
+  const empty = { name: "", description: "", price: "" };
+  const [f, setF, clearFields] = useDraftState("consignment.details", empty);
+  const [request, setRequest, clearRequest] = useDraftState("consignment.id", "");
+  const photoDraft = useDraftFiles("consignment.photos");
+  const { files } = photoDraft;
+  const lock = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [up, setUp] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
 
@@ -27,32 +31,30 @@ export default function ConsignacaoPage() {
       .then(({ data }) => setItems((data as Item[]) ?? []));
   }, [user]);
 
-  async function addPhotos(files: FileList | null) {
-    if (!files?.length) return;
-    setUp(true); setErr(null);
-    try {
-      const urls = await Promise.all(Array.from(files).slice(0, 6).map((file) => uploadMedia(file, "consignacao")));
-      setPhotos((x) => [...x, ...urls].slice(0, 6));
-    } catch (e) { setErr(rpcError(e as { message?: string })); }
-    setUp(false);
-  }
-
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return router.push("/entrar?next=/conta/consignacao");
-    if (!photos.length) { setErr("Adicione pelo menos uma fotografia do produto."); return; }
+    if (lock.current || !photoDraft.ready) return;
+    if (!files.length) { setErr("Adicione pelo menos uma fotografia do produto."); return; }
+    lock.current = true;
     setBusy(true); setErr(null); setOk(null);
     try {
+      const photos = [...new Set(await Promise.all(files.map((file) => uploadMedia(file, "consignacao"))))];
+      const id = request || crypto.randomUUID();
+      setRequest(id);
       const { error } = await supabaseBrowser().from("consignment_items").insert({
-        user_id: user.id, name: f.name.trim(), description: f.description.trim() || null, price: Number(f.price), photos,
+        id, user_id: user.id, name: f.name.trim(), description: f.description.trim() || null, price: Number(f.price), photos,
       });
-      if (error) throw error;
+      if (error?.code === "23505") {
+        const { data, error: readError } = await supabaseBrowser().from("consignment_items").select("id").eq("id", id).eq("user_id", user.id).maybeSingle();
+        if (!data || readError) throw error;
+      } else if (error) throw error;
       setOk("Produto enviado! A equipe Roque Santeiro vai analisar e, se for aceite, passa a vender por si na secção AMARROS.");
-      setF({ name: "", description: "", price: "" }); setPhotos([]);
+      setF(empty); clearFields(); setRequest(""); clearRequest(); await photoDraft.clear();
       const { data } = await supabaseBrowser().from("consignment_items").select("id,name,price,status,photos,created_at").order("created_at", { ascending: false }).limit(30);
       setItems((data as Item[]) ?? []);
     } catch (e2) { setErr(rpcError(e2 as { message?: string })); }
-    setBusy(false);
+    finally { lock.current = false; setBusy(false); }
   }
 
   if (loading) return <div className="grid h-40 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-ink/40" /></div>;
@@ -74,24 +76,23 @@ export default function ConsignacaoPage() {
         <div>
           <label className="label">Fotografias (até 6)</label>
           <div className="flex flex-wrap gap-2">
-            {photos.map((src) => (
-              <div key={src} className="relative h-20 w-20">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt="" className="h-full w-full rounded-xl bg-mist object-contain" />
-                <button type="button" onClick={() => setPhotos(photos.filter((x) => x !== src))} className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-neutral-950 text-white"><X className="h-3.5 w-3.5" /></button>
+            {files.map((file, index) => (
+              <div key={index} className="inline-flex items-center gap-2 rounded-lg bg-mist p-2 text-xs">
+                {file.name}
+                <button type="button" disabled={busy} aria-label="Remover foto" onClick={() => void photoDraft.replace(files.filter((_, i) => i !== index))}><X className="h-3.5 w-3.5" /></button>
               </div>
             ))}
-            {photos.length < 6 && (
+            {files.length < 6 && (
               <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-brand-200 text-brand-600">
-                {up ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
-                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => addPhotos(e.target.files)} />
+                <ImagePlus className="h-5 w-5" />
+                <input disabled={busy} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void photoDraft.replace([...files, ...Array.from(e.target.files ?? [])].slice(0, 6)); e.target.value = ""; }} />
               </label>
             )}
           </div>
         </div>
-        {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
+        {(err || photoDraft.error) && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err || photoDraft.error}</p>}
         {ok && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{ok}</p>}
-        <button disabled={busy || up} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Entregar à Roque Santeiro</button>
+        <button disabled={busy || !photoDraft.ready} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Entregar à Roque Santeiro</button>
       </form>
 
       {items.length > 0 && (

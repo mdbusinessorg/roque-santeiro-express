@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2, X, Camera } from "lucide-react";
 import { supabaseBrowser, uploadMedia } from "@/lib/supabase/client";
@@ -10,6 +10,7 @@ import { slugify } from "@/lib/utils";
 import type { Category } from "@/lib/types";
 import { useMyStore } from "@/components/seller/use-my-store";
 import { StoreGate } from "@/components/seller/store-gate";
+import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 
 export default function ProductForm({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -17,8 +18,16 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
   const router = useRouter();
   const { store } = useMyStore();
   const [cats, setCats] = useState<Category[]>([]);
-  const [f, setF] = useState({ name: "", brand: "", sku: "", price: "", compare_at_price: "", stock: "1", category_id: "", description: "", status: "active", specs: "", shipping_fee: "", delivery_time: "", video_url: "", sponsored: false, featured: false });
-  const [images, setImages] = useState<string[]>([]);
+  const [base, setBase] = useState({ name: "", brand: "", sku: "", price: "", compare_at_price: "", stock: "1", category_id: "", description: "", status: "active", specs: "", shipping_fee: "", delivery_time: "", video_url: "", sponsored: false, featured: false });
+  const [baseImages, setBaseImages] = useState<string[]>([]);
+  const scope = `product.${store.id}.${id}`;
+  const [draft, setF, clearFields] = useDraftState<typeof base | null>(scope, null);
+  const [draftImages, setImages, clearImages] = useDraftState<string[] | null>(`${scope}.images`, null);
+  const [draftId, setDraftId, clearId] = useDraftState(`${scope}.id`, "");
+  const attachments = useDraftFiles(`${scope}.files`);
+  const f = draft ?? base;
+  const images = draftImages ?? baseImages;
+  const lock = useRef(false);
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -29,42 +38,45 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
     sb.from("categories").select("*").order("sort").then(({ data }) => setCats((data as Category[]) ?? []));
     if (!isNew) sb.from("products").select("*").eq("id", id).eq("store_id", store.id).maybeSingle().then(({ data: p }) => {
       if (!p) { setErr("Produto não encontrado na loja seleccionada."); return; }
-      setF({ name: p.name, brand: p.brand ?? "", sku: p.sku ?? "", price: String(p.price), compare_at_price: p.compare_at_price ? String(p.compare_at_price) : "", stock: String(p.stock),
+      setBase({ name: p.name, brand: p.brand ?? "", sku: p.sku ?? "", price: String(p.price), compare_at_price: p.compare_at_price ? String(p.compare_at_price) : "", stock: String(p.stock),
         category_id: p.category_id ?? "", description: p.description ?? "", status: p.status, specs: Object.entries(p.specs ?? {}).map(([k, v]) => `${k}: ${v}`).join("\n"),
         shipping_fee: p.shipping_fee != null ? String(p.shipping_fee) : "", delivery_time: p.delivery_time ?? "", video_url: p.video_url ?? "", sponsored: !!p.sponsored, featured: !!p.featured });
-      setImages(p.images ?? []);
+      setBaseImages(p.images ?? []);
       setProductReady(true);
     });
   }, [id, isNew, store.id]);
 
-  async function addImages(files: FileList | null) {
-    if (!files?.length) return;
-    setUp(true); setErr(null);
-    try { const urls = await Promise.all(Array.from(files).slice(0, 8).map((file) => uploadMedia(file, "produtos"))); setImages((x) => [...x, ...urls].slice(0, 8)); }
-    catch (e) { setErr(rpcError(e as { message?: string })); }
-    setUp(false);
+  function addImages(files: FileList | File[] | null) {
+    if (!files?.length || lock.current) return;
+    void attachments.replace([...attachments.files, ...Array.from(files)].slice(0, 8 - images.length));
   }
 
   async function addPhoto() {
-    try { const f = await takePhoto(); if (!f) return; setUp(true); const url = await uploadMedia(f, "produtos"); setImages((x) => [...x, url].slice(0, 8)); }
+    setUp(true);
+    try { const file = await takePhoto(); if (file) addImages([file]); }
     catch (e) { const m = (e as { message?: string }).message ?? ""; if (!/cancel/i.test(m)) setErr(rpcError(e as { message?: string })); }
     setUp(false);
   }
 
   async function save(e: React.FormEvent) {
-    e.preventDefault(); if (!productReady || busy || up) return;
-    if (!images.length) { setErr("Adicione pelo menos uma fotografia."); return; }
+    e.preventDefault(); if (!productReady || lock.current || up || !attachments.ready) return;
+    if (!images.length && !attachments.files.length) { setErr("Adicione pelo menos uma fotografia."); return; }
+    lock.current = true;
     setBusy(true); setErr(null);
+    try {
+    const submittedImages = [...new Set([...images, ...await Promise.all(attachments.files.map((file) => uploadMedia(file, "produtos")))])].slice(0, 8);
+    const productId = isNew ? draftId || crypto.randomUUID() : id;
+    if (isNew) setDraftId(productId);
     const specs = Object.fromEntries(f.specs.split("\n").map((l) => l.split(":")).filter((x) => x.length >= 2 && x[0].trim()).map(([k, ...v]) => [k.trim(), v.join(":").trim()]));
     const row = {
       name: f.name.trim(), brand: f.brand.trim() || null, sku: f.sku.trim() || null, price: Number(f.price), stock: Math.max(0, Number(f.stock) || 0),
-      compare_at_price: f.compare_at_price ? Number(f.compare_at_price) : null, category_id: f.category_id || null, description: f.description.trim(), status: f.status, specs, images,
+      compare_at_price: f.compare_at_price ? Number(f.compare_at_price) : null, category_id: f.category_id || null, description: f.description.trim(), status: f.status, specs, images: submittedImages,
       shipping_fee: f.shipping_fee ? Number(f.shipping_fee) : null, delivery_time: f.delivery_time.trim() || null, video_url: f.video_url.trim() || null, sponsored: f.sponsored, featured: f.featured,
     };
     const sb = supabaseBrowser();
     const write = (r: Record<string, unknown>) =>
       isNew
-        ? sb.from("products").insert({ ...r, store_id: store.id, slug: `${slugify(f.name)}-${Math.random().toString(36).slice(2, 7)}` })
+        ? sb.from("products").upsert({ ...r, id: productId, store_id: store.id, slug: `${slugify(f.name)}-${productId.slice(0, 8)}` })
         : sb.from("products").update(r).eq("id", id).eq("store_id", store.id);
     let { error } = await write(row);
     // Colunas da migração 0020 ainda não aplicadas: grava sem elas para não bloquear o vendedor.
@@ -72,8 +84,11 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
       const { shipping_fee: _a, delivery_time: _b, video_url: _c, ...legacy } = row;
       ({ error } = await write(legacy));
     }
-    setBusy(false);
-    if (error) setErr(rpcError(error)); else router.push("/vendedor/produtos");
+    if (error) throw error;
+    clearFields(); clearImages(); clearId(); await attachments.clear();
+    router.push("/vendedor/produtos");
+    } catch (error) { setErr(rpcError(error as { message?: string })); }
+    finally { lock.current = false; setBusy(false); }
   }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
@@ -94,10 +109,10 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
               ))}
               <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-brand-200 text-brand-600">
                 {up ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
-                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => addImages(e.target.files)} />
+              <input disabled={busy || up} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addImages(e.target.files); e.target.value = ""; }} />
               </label>
               {isNative() && images.length < 8 && (
-                <button type="button" onClick={addPhoto} aria-label="Tirar fotografia" className="grid h-20 w-20 place-items-center rounded-xl border-2 border-dashed border-brand-200 text-brand-600"><Camera className="h-5 w-5" /></button>
+            <button type="button" disabled={busy || up} onClick={addPhoto} aria-label="Tirar fotografia" className="grid h-20 w-20 place-items-center rounded-xl border-2 border-dashed border-brand-200 text-brand-600"><Camera className="h-5 w-5" /></button>
               )}
             </div>
           </div>
@@ -116,8 +131,9 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
           <div className="grid gap-2 sm:grid-cols-2"><label className="flex items-center gap-2 rounded-xl border border-brand-100 p-3 text-sm"><input type="checkbox" className="accent-brand-600" checked={f.sponsored} onChange={(e) => setF({ ...f, sponsored: e.target.checked })} />Promover este produto (aparece como Patrocinado)</label><label className="flex items-center gap-2 rounded-xl border border-brand-100 p-3 text-sm"><input type="checkbox" className="accent-brand-600" checked={f.featured} onChange={(e) => setF({ ...f, featured: e.target.checked })} />Destacar na página inicial</label></div>
           <div><label className="label">Especificações (uma por linha, ex.: Cor: Azul)</label><textarea value={f.specs} onChange={set("specs")} className="input min-h-20" /></div>
           <div><label className="label">Estado</label><select value={f.status} onChange={set("status")} className="input"><option value="active">Activo (visível)</option><option value="inactive">Inactivo</option><option value="draft">Rascunho</option></select></div>
-          {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-          <button disabled={!productReady || busy || up} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</button>
+          {attachments.files.length > 0 && <ul className="space-y-1 text-sm">{attachments.files.map((file, index) => <li key={index} className="flex items-center justify-between gap-2"><span className="truncate">{file.name}</span><button type="button" disabled={busy} className="underline" onClick={() => void attachments.replace(attachments.files.filter((_, i) => i !== index))}>Remover</button></li>)}</ul>}
+          {(err || attachments.error) && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err || attachments.error}</p>}
+          <button disabled={!productReady || busy || up || !attachments.ready} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</button>
         </form>
       </StoreGate>
     </div>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, MessageCircle, Send } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { useDraftState } from "@/lib/form-draft";
 
 type Store = { id: string; name: string; slug: string; logo_url: string | null };
 type Msg = { id: string; store_id: string; sender: "customer" | "seller"; author_name: string | null; body: string; created_at: string; read_at: string | null };
@@ -16,9 +17,11 @@ export default function CustomerMessages() {
   const router = useRouter();
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [stores, setStores] = useState<Record<string, Store>>({});
-  const [thread, setThread] = useState<string | null>(null);
-  const [text, setText] = useState("");
+  const [thread, setThread] = useDraftState<string | null>("customer.messages.thread", null);
+  const [text, setText, clearText] = useDraftState(`customer.messages.${thread ?? "none"}`, "");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const sending = useRef(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -50,11 +53,16 @@ export default function CustomerMessages() {
 
   async function send() {
     const body = text.trim();
-    if (!body || !user || !thread || busy) return;
+    if (!body || !user || !thread || sending.current) return;
+    sending.current = true;
     setBusy(true);
+    setError("");
     const name = profile?.full_name || user.email?.split("@")[0] || "Cliente";
-    await supabaseBrowser().from("store_messages").insert({ store_id: thread, user_id: user.id, sender: "customer", author_name: name, body });
-    setText(""); load(); setBusy(false);
+    try {
+      const { error } = await supabaseBrowser().from("store_messages").insert({ store_id: thread, user_id: user.id, sender: "customer", author_name: name, body });
+      if (error) setError("Não foi possível enviar. Tente novamente.");
+      else { setText(""); clearText(); void load(); }
+    } finally { sending.current = false; setBusy(false); }
   }
 
   if (loading) return <div className="skeleton mt-6 h-60" />;
@@ -111,6 +119,7 @@ export default function CustomerMessages() {
                   })}
                   <div ref={endRef} />
                 </div>
+                {error && <p role="alert" className="px-3 text-sm text-red-700">{error}</p>}
                 <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2 border-t border-slate-100 p-2.5">
                   <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="Escreve ao vendedor…" className="input !rounded-full !py-2.5 text-[14px]" />
                   <button type="submit" disabled={busy || !text.trim()} aria-label="Enviar" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-neutral-900 text-white disabled:opacity-40"><Send className="h-4 w-4" /></button>

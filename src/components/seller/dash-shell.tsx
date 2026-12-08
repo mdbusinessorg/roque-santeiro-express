@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { BarChart3, ExternalLink, LayoutGrid, LogOut, MessageSquare, Package, Settings, ShoppingBag, Wallet } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { Tooltip } from "@/components/ui/feedback";
 
 const SIDE: [string, typeof LayoutGrid, string][][] = [
   [["/vendedor", LayoutGrid, "Resumo"], ["/vendedor/produtos", Package, "Produtos"], ["/vendedor/encomendas", ShoppingBag, "Encomendas"], ["/vendedor/carteira", Wallet, "Carteira"]],
@@ -31,13 +32,14 @@ export function DashShell({ children, storeSlug, pendingOrders }: { children: Re
               {group.map(([h, I, l]) => {
                 const on = path === h;
                 const count = h === "/vendedor/encomendas" ? pendingOrders : undefined;
-                return <a key={h} href={h} title={l} aria-label={count ? `${l}: ${count} por enviar` : l} className={cn("relative grid h-11 w-11 place-items-center rounded-full transition", on ? "bg-neutral-900 text-white" : "text-ink/55 hover:bg-slate-900/10 hover:text-ink")}><I className="h-[18px] w-[18px]" />{Boolean(count) && <span aria-hidden className="absolute -right-1 -top-0.5 rounded-full bg-brand-700 px-1 text-[10px] font-bold text-white">{count}</span>}</a>;
+                const label = count ? `${l}: ${count} por enviar` : l;
+                return <Tooltip key={h} text={label}><a href={h} aria-label={label} className={cn("relative grid h-11 w-11 place-items-center rounded-full transition", on ? "bg-neutral-900 text-white" : "text-ink/55 hover:bg-slate-900/10 hover:text-ink")}><I className="h-[18px] w-[18px]" />{Boolean(count) && <span aria-hidden className="absolute -right-1 -top-0.5 rounded-full bg-brand-700 px-1 text-[10px] font-bold text-white">{count}</span>}</a></Tooltip>;
               })}
             </div>
           ))}
           <div className="mt-auto flex flex-col items-center gap-2 rounded-full border border-slate-900/10 bg-white/80 p-1.5 shadow-lg shadow-black/30 backdrop-blur-xl">
-            <a href="/vendedor/loja" title="Perfil da loja" className="grid h-11 w-11 place-items-center rounded-full text-ink/55 hover:bg-slate-900/10 hover:text-ink"><Settings className="h-[18px] w-[18px]" /></a>
-            <button onClick={() => signOut().then(() => { location.href = "/"; })} title="Sair" className="grid h-11 w-11 place-items-center rounded-full text-ink/55 hover:bg-slate-900/10 hover:text-ink"><LogOut className="h-[18px] w-[18px]" /></button>
+            <Tooltip text="Perfil da loja"><a href="/vendedor/loja" aria-label="Perfil da loja" className="grid h-11 w-11 place-items-center rounded-full text-ink/55 hover:bg-slate-900/10 hover:text-ink"><Settings className="h-[18px] w-[18px]" /></a></Tooltip>
+            <Tooltip text="Sair"><button type="button" onClick={() => signOut().then(() => { location.href = "/"; })} aria-label="Sair" className="grid h-11 w-11 place-items-center rounded-full text-ink/55 hover:bg-slate-900/10 hover:text-ink"><LogOut className="h-[18px] w-[18px]" /></button></Tooltip>
           </div>
         </aside>
         <div className="min-w-0 flex-1 space-y-4">{children}</div>

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/native-link";
+import { useDraftState, useFormFields } from "@/lib/form-draft";
+import { Skeleton } from "@/components/ui/feedback";
 import { useAuth } from "@/lib/auth";
 import { rpcError } from "@/lib/rpc-error";
 import { slotDate, type ServiceSlot } from "@/lib/services";
@@ -10,10 +12,11 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 export function ServiceBooking({ serviceId, serviceName }: { serviceId: string; serviceName: string }) {
   const { user, profile, loading } = useAuth();
   const [slots, setSlots] = useState<ServiceSlot[] | null>(null);
-  const [slot, select] = useState("");
+  const [slot, select, clearSlot] = useDraftState(`booking.${serviceId}.slot`, "");
+  const fields = useFormFields(`booking.${serviceId}.details`);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [booking, setBooking] = useState<{ id: string; at: string } | null>(null);
+  const [booking, setBooking] = useDraftState<{ id: string; at: string } | null>(`booking.${serviceId}.receipt`, null);
   const lock = useRef(false);
 
   const load = useCallback(async () => {
@@ -35,6 +38,7 @@ export function ServiceBooking({ serviceId, serviceName }: { serviceId: string; 
       const { data, error } = await supabaseBrowser().rpc("book_service_slot", { p_slot: slot, p_name: form.get("name"), p_phone: form.get("phone") });
       if (error) throw error;
       setBooking({ id: data as string, at: chosen.starts_at });
+      fields.clear(); clearSlot();
     } catch (e) {
       setError(rpcError(e as { message?: string }));
       void load();
@@ -50,18 +54,19 @@ export function ServiceBooking({ serviceId, serviceName }: { serviceId: string; 
       <h2 className="text-lg font-bold">Pedido de agendamento registado</h2>
       <p>A marcação de {slotDate(booking.at)} aguarda confirmação da Roque.</p>
       <a href={`https://wa.me/351964057185?text=${message}`} target="_blank" rel="noopener noreferrer" className="btn-primary min-h-11">Continuar pelo WhatsApp</a>
+      <button type="button" className="ml-2 text-sm font-semibold underline" onClick={() => { setBooking(null); select(""); void load(); }}>Novo agendamento</button>
     </section>;
   }
 
-  return <form onSubmit={book} className="card h-fit space-y-3 p-4">
+  return <form key={user?.id ?? "anonymous"} {...fields.bind} onSubmit={book} className="card h-fit space-y-3 p-4">
     <h2 className="text-lg font-bold">Agendar</h2>
-    {loading || !slots ? <div className="skeleton h-24" /> : (
+    {loading || !slots ? <Skeleton className="h-24" /> : (
       <>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         {!slots.length ? <p>Não há horários livres neste momento.</p> : !user ? <Link href={`/entrar?next=/servicos/${serviceId}`} className="btn-primary min-h-11">Iniciar sessão para agendar</Link> : (
           <>
             <label className="block"><span className="label">Data e hora de Luanda</span>
-              <select required value={slot} onChange={(e) => select(e.target.value)} className="input">
+              <select required value={slots.some((item) => item.id === slot) ? slot : ""} onChange={(e) => select(e.target.value)} className="input">
                 <option value="">Escolher horário</option>
                 {slots.map((s) => <option key={s.id} value={s.id}>{slotDate(s.starts_at)}</option>)}
               </select>

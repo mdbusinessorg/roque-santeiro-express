@@ -14,7 +14,7 @@ export function WhatsAppPurchase({ items, className }: { items: PurchaseItem[]; 
   return (
     <a href={`https://wa.me/351964057185?text=${encodeURIComponent(message)}`}
       target="_blank" rel="noopener noreferrer"
-      className={cn("inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-emerald-800/25 px-2 py-1 text-center text-sm font-semibold leading-tight text-emerald-800 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800", className)}>
+      className={cn("inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-center text-sm leading-tight text-emerald-800 underline decoration-emerald-800/35 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800", className)}>
       <MessageCircle className="h-4 w-4 shrink-0" aria-hidden />
       Comprar pelo WhatsApp
     </a>

@@ -6,15 +6,18 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { useMyStore } from "@/components/seller/use-my-store";
 import { SellerNav } from "@/components/seller/seller-nav";
 import { StoreGate } from "@/components/seller/store-gate";
+import { useDraftState } from "@/lib/form-draft";
 
 type Msg = { id: string; user_id: string; sender: "customer" | "seller"; author_name: string | null; body: string; created_at: string; read_at: string | null };
 
 export default function SellerMessages() {
   const { store } = useMyStore();
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
-  const [thread, setThread] = useState<string | null>(null);
-  const [text, setText] = useState("");
+  const [thread, setThread] = useDraftState<string | null>(`seller.messages.${store.id}.thread`, null);
+  const [text, setText, clearText] = useDraftState(`seller.messages.${store.id}.${thread ?? "none"}`, "");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const sending = useRef(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -34,10 +37,15 @@ export default function SellerMessages() {
 
   async function send() {
     const body = text.trim();
-    if (!body || !store || !thread || busy) return;
+    if (!body || !store || !thread || sending.current) return;
+    sending.current = true;
     setBusy(true);
-    await supabaseBrowser().from("store_messages").insert({ store_id: store.id, user_id: thread, sender: "seller", author_name: store.name, body });
-    setText(""); load(); setBusy(false);
+    setError("");
+    try {
+      const { error } = await supabaseBrowser().from("store_messages").insert({ store_id: store.id, user_id: thread, sender: "seller", author_name: store.name, body });
+      if (error) setError("Não foi possível enviar. Tente novamente.");
+      else { setText(""); clearText(); void load(); }
+    } finally { sending.current = false; setBusy(false); }
   }
   async function openThread(uid: string) {
     setThread(uid);
@@ -77,6 +85,7 @@ export default function SellerMessages() {
                     })}
                     <div ref={endRef} />
                   </div>
+                  {error && <p role="alert" className="px-3 text-sm text-red-700">{error}</p>}
                   <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2 border-t border-slate-100 p-2.5">
                     <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="Responder…" className="input !rounded-full !py-2.5 text-[14px]" />
                     <button type="submit" disabled={busy || !text.trim()} aria-label="Enviar" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-neutral-900 text-white disabled:opacity-40"><Send className="h-4 w-4" /></button>

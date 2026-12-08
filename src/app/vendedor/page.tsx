@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Plus, Star, TrendingUp, Users } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { kz } from "@/lib/utils";
@@ -11,6 +11,9 @@ import { StoreAvatar } from "@/components/store/store-avatar";
 import { MiniChart } from "@/components/seller/mini-chart";
 import { BarPills } from "@/components/seller/bar-pills";
 import { DashShell, Panel, CornerLink } from "@/components/seller/dash-shell";
+import { StoreProgress, salesGoalKey } from "@/components/seller/store-progress";
+import { Modal, ProgressRing, Skeleton, Toast } from "@/components/ui/feedback";
+import Link from "@/components/ui/native-link";
 
 type Item = { id: string; name: string; img?: string; n?: number; stock?: number };
 type A = {
@@ -22,6 +25,7 @@ type A = {
 };
 type Bal = { available: number; pending: number; to_receive: number; withdrawn: number };
 type Row = { id: string; created_at: string; status: string; subtotal: number; orders: { number: number; contact_name: string; payment_status: string } | null; order_items: { name: string; image: string | null }[] };
+type Contact = { user_id: string; author_name: string | null };
 
 const ST: Record<string, [string, string]> = { new: ["Nova", "bg-sky-500"], confirmed: ["Confirmada", "bg-sky-500"], preparing: ["Em preparação", "bg-amber-500"], ready: ["Pronta", "bg-amber-500"], shipped: ["Enviada", "bg-violet-500"], in_transit: ["Em trânsito", "bg-violet-500"], delivered: ["Entregue", "bg-emerald-500"], cancelled: ["Cancelada", "bg-red-500"], returned: ["Devolvida", "bg-red-500"] };
 const MONTHS = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
@@ -34,20 +38,30 @@ function Badge({ v }: { v: number | null }) {
 }
 
 export default function SellerHome() {
+  const { store } = useMyStore();
+  const [tab, setTab] = useState("overview");
+  return <SellerOverview key={store.id} tab={tab} setTab={setTab} />;
+}
+
+const tabs = [["overview", "Visão geral"], ["pipeline", "Pipeline"], ["contacts", "Contactos"], ["tasks", "Tarefas"]];
+
+function SellerOverview({ tab, setTab }: { tab: string; setTab: (tab: string) => void }) {
   const { profile } = useAuth();
   const { store } = useMyStore();
   const [mode, setMode] = useState<"month" | "week">("month");
   const [a, setA] = useState<A | null>(null);
   const [bal, setBal] = useState<Bal | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
+  const [orderHistory, setOrderHistory] = useState<"loading" | "ready" | "error">("loading");
   const [query, setQuery] = useState("");
   const [analyticsError, setAnalyticsError] = useState(false);
   const [goal, setGoal] = useState(0);
+  const [goalOpen, setGoalOpen] = useState(false);
   const [goalSaved, setGoalSaved] = useState(false);
+  const [goalError, setGoalError] = useState(false);
   const [results, setResults] = useState<{ won: number | null; lost: number | null; messages: number | null }>();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const goalKey = `rse.sales-goal.${store.id}`;
-
+  const [contacts, setContacts] = useState<Contact[] | null>();
+  const goalKey = salesGoalKey(store.id);
   useEffect(() => {
     try { setGoal(Number(localStorage.getItem(goalKey)) || 0); } catch {}
   }, [goalKey]);
@@ -60,7 +74,10 @@ export default function SellerHome() {
       setAnalyticsError(Boolean(error));
     });
     sb.rpc("store_balance", { p_store: store.id }).then(({ data }) => setBal(data as Bal));
-    sb.from("sub_orders").select("id,created_at,status,subtotal,orders(number,contact_name,payment_status),order_items(name)").eq("store_id", store.id).order("created_at", { ascending: false }).limit(25).then(({ data }) => setRows((data as unknown as Row[]) ?? []));
+    sb.from("sub_orders").select("id,created_at,status,subtotal,orders(number,contact_name,payment_status),order_items(name)").eq("store_id", store.id).order("created_at", { ascending: false }).limit(25).then(({ data, error }) => {
+      setRows((data as unknown as Row[]) ?? []);
+      setOrderHistory(error ? "error" : "ready");
+    });
     const day = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
     const since = new Date(Date.now() - 30 * 86400_000).toISOString();
     void Promise.all([
@@ -68,6 +85,11 @@ export default function SellerHome() {
       sb.from("sub_orders").select("id", { count: "exact", head: true }).eq("store_id", store.id).in("status", ["cancelled", "returned"]).gte("created_at", since),
       sb.from("store_messages").select("id", { count: "exact", head: true }).eq("store_id", store.id).eq("sender", "customer").gte("created_at", `${day}T00:00:00+01:00`),
     ]).then(([won, lost, messages]) => setResults({ won: won.count, lost: lost.count, messages: messages.count }));
+    sb.from("store_messages").select("user_id,author_name").eq("store_id", store.id).eq("sender", "customer").gte("created_at", `${day}T00:00:00+01:00`).order("created_at", { ascending: false }).limit(50).then(({ data, error }) => {
+      const names = new Map<string, Contact>();
+      for (const row of (data ?? []) as Contact[]) if (!names.has(row.user_id)) names.set(row.user_id, row);
+      setContacts(error ? null : Array.from(names.values()));
+    });
   }, [store]);
 
   const bars = useMemo(() => {
@@ -101,10 +123,29 @@ export default function SellerHome() {
               <h1 className="text-[26px] font-medium leading-tight tracking-tight text-ink sm:text-4xl">Bem-vindo de volta, <span className="text-ink/60">{first || "Roque"}</span></h1>
               <div className="flex flex-wrap gap-2">
                 <span className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-900/10 bg-white px-4 text-[13px] font-medium text-ink"><CalendarDays className="h-4 w-4" />{fmt(from)} - {fmt(today)}</span>
-                <a href="/vendedor/produtos/novo" aria-label="Adicionar produto" className="fixed bottom-24 right-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-neutral-950 text-white shadow-lg md:static md:inline-flex md:h-10 md:w-auto md:gap-1.5 md:px-4 md:text-[13px] md:font-semibold"><Plus className="h-5 w-5" /><span className="hidden md:inline">Adicionar produto</span></a>
+                <Link href="/vendedor/produtos/novo" aria-label="Adicionar produto" className="fixed bottom-24 right-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-neutral-950 text-white shadow-lg md:static md:inline-flex md:h-10 md:w-auto md:gap-1.5 md:px-4 md:text-[13px] md:font-semibold"><Plus className="h-5 w-5" /><span className="hidden md:inline">Adicionar produto</span></Link>
               </div>
             </div>
 
+            <nav aria-label="Vistas do painel" className="glass flex flex-wrap gap-1 rounded-2xl p-1">
+              {tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={`rounded-xl px-3 py-2 text-sm font-semibold ${tab === id ? "bg-neutral-950 text-white" : "text-ink hover:bg-mist"}`}>{label}</button>)}
+            </nav>
+            {tab === "contacts" && <Panel title="Contactos" subtitle="Conversas de clientes da loja em gestão" action={<CornerLink href="/vendedor/mensagens" label="Abrir mensagens" />}>
+              <p className="mb-2 text-sm text-ink/70">Contactos nas últimas 50 mensagens recebidas hoje (hora de Angola)</p>
+              {contacts === undefined ? <Skeleton className="h-20" /> : contacts === null ? <p>Não foi possível carregar os contactos.</p> : contacts.length ?
+                <ul className="space-y-2 text-sm">{contacts.map((contact) => <li key={contact.user_id} className="rounded-xl bg-mist p-2">{contact.author_name || "Cliente"}</li>)}</ul>
+                : <p>Nenhum contacto hoje.</p>}
+              <Link href="/vendedor/mensagens" className="mt-3 inline-block text-sm font-semibold underline">Abrir caixa de mensagens</Link>
+            </Panel>}
+            {tab === "tasks" && <Panel title="Tarefas da loja" subtitle="Acções que precisam de atenção">
+              {a ? <ul className="space-y-2 text-sm">
+                <li><Link href="/vendedor/encomendas" className="font-semibold underline">{a.to_ship} encomenda(s) paga(s) por enviar</Link></li>
+                <li><Link href="/vendedor/produtos" className="font-semibold underline">{a.products.out} produto(s) sem stock</Link></li>
+                <li><Link href="/vendedor/avaliacoes" className="font-semibold underline">{a.reviews.unanswered} avaliação(ões) por responder</Link></li>
+              </ul> : analyticsError ? <p>Não foi possível carregar as tarefas.</p> : <Skeleton className="h-20" />}
+            </Panel>}
+            <div hidden={tab !== "overview"} className="space-y-4">
+            <StoreProgress goal={goal} />
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[["Encomendas pagas", results?.won, "Últimos 30 dias"], ["Canceladas ou devolvidas", results?.lost, "Últimos 30 dias"], ["Mensagens de clientes", results?.messages, "Hoje, hora de Angola"]].map(([label, count, period]) => (
                 <Panel key={label} title={label} subtitle={String(period)}>
@@ -113,30 +154,31 @@ export default function SellerHome() {
               ))}
               <Panel title="Meta de vendas" subtitle="Últimos 30 dias">
                 <div className="flex items-center gap-3">
-                  {progress !== null && <div className="grid size-14 shrink-0 place-items-center rounded-full p-1 text-xs font-semibold" style={{ background: `conic-gradient(#b9780a ${Math.min(progress, 100)}%, #e2e8f0 0)` }}><span className="grid size-full place-items-center rounded-full bg-white">{progress}%</span></div>}
+                  <ProgressRing value={progress} label="Progresso da meta" />
                   <div>
                     <p className="text-sm">{goal ? kz(goal) : "Sem meta definida"}</p>
-                    <button type="button" className="text-sm font-semibold underline" onClick={() => dialog.current?.showModal()}>{goal ? "Editar meta" : "Definir meta"}</button>
+                    <button type="button" className="text-sm font-semibold underline" onClick={() => { setGoalError(false); setGoalOpen(true); }}>{goal ? "Editar meta" : "Definir meta"}</button>
                   </div>
                 </div>
               </Panel>
-              <dialog ref={dialog} aria-labelledby="sales-goal-title" className="w-[min(92vw,26rem)] rounded-2xl p-5 backdrop:bg-black/40">
-                <h2 id="sales-goal-title" className="text-lg font-bold">Meta de vendas de {store.name}</h2>
+              <Modal open={goalOpen} onClose={() => setGoalOpen(false)} title={`Meta de vendas de ${store.name}`}>
                 <p className="mt-1 text-sm text-ink/70">A meta fica guardada neste dispositivo.</p>
                 <form className="mt-4 space-y-3" onSubmit={(event) => {
                   event.preventDefault();
                   const value = Number(new FormData(event.currentTarget).get("goal"));
-                  try { localStorage.setItem(goalKey, String(value)); } catch {}
+                  try { localStorage.setItem(goalKey, String(value)); }
+                  catch { setGoalError(true); return; }
                   setGoal(value);
                   setGoalSaved(true);
-                  dialog.current?.close();
+                  setGoalOpen(false);
                 }}>
                   <label className="block text-sm font-semibold">Valor em Kz<input key={goal} name="goal" type="number" min={0} max={1e12} defaultValue={goal || ""} required className="input mt-1" /></label>
-                  <div className="flex justify-end gap-2"><button type="button" className="px-3 text-sm font-semibold" onClick={() => dialog.current?.close()}>Cancelar</button><button className="btn-primary">Guardar meta</button></div>
+                  {goalError && <p role="alert" className="text-sm text-red-700">Não foi possível guardar a meta neste dispositivo.</p>}
+                  <div className="flex justify-end gap-2"><button type="button" className="px-3 text-sm font-semibold" onClick={() => setGoalOpen(false)}>Cancelar</button><button className="btn-primary">Guardar meta</button></div>
                 </form>
-              </dialog>
+              </Modal>
             </div>
-            {goalSaved && <div role="status" className="fixed bottom-24 left-4 z-30 flex max-w-[70vw] items-center gap-3 rounded-xl bg-neutral-950 p-3 text-sm text-white shadow-lg md:bottom-6">Meta actualizada.<button className="underline" type="button" onClick={() => setGoalSaved(false)}>Fechar</button></div>}
+            {goalSaved && <Toast onClose={() => setGoalSaved(false)}>Meta actualizada.</Toast>}
 
             <div className="grid gap-4 lg:grid-cols-[1fr_1.55fr_1fr]">
               <div className="flex flex-col gap-4">
@@ -157,7 +199,7 @@ export default function SellerHome() {
 
               <Panel title={<span className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-full bg-slate-900/10"><TrendingUp className="h-4 w-4" /></span>Receita de vendas</span>}
                 action={<div className="flex items-center gap-2"><div className="flex rounded-full border border-slate-900/10 bg-black/25 p-1 text-[12px] font-medium">{(["week", "month"] as const).map((m) => <button key={m} onClick={() => setMode(m)} className={`rounded-full px-3 py-1.5 transition ${mode === m ? "bg-neutral-950 text-white" : "text-ink/55"}`}>{m === "week" ? "Semanal" : "Mensal"}</button>)}</div><CornerLink href="#estatisticas" label="Estatísticas" /></div>}>
-                {a ? <BarPills data={bars} format={kz} /> : analyticsError ? <p role="status" className="py-6 text-sm text-ink/70">As estatísticas não estão disponíveis.</p> : <div className="skeleton h-56" />}
+                {a ? <BarPills data={bars} format={kz} /> : analyticsError ? <p role="status" className="py-6 text-sm text-ink/70">As estatísticas não estão disponíveis.</p> : <Skeleton className="h-56" />}
               </Panel>
 
               <div className="flex flex-col gap-4">
@@ -177,10 +219,14 @@ export default function SellerHome() {
               </div>
             </div>
 
-            <div id="estatisticas" className="mt-4 grid gap-4 lg:grid-cols-[2.55fr_1fr]">
+            </div>
+            <div hidden={tab !== "overview" && tab !== "pipeline"} id="estatisticas">
+            <div className="mt-4 grid gap-4 lg:grid-cols-[2.55fr_1fr]">
               <Panel title="Histórico de encomendas" subtitle="Encomendas recentes da loja" action={<CornerLink href="/vendedor/encomendas" label="Encomendas" />}>
                 <input type="search" aria-label="Pesquisar nas últimas 25 encomendas" placeholder="Número, cliente ou produto" value={query} onChange={(event) => setQuery(event.target.value)} className="input mb-3" />
-                {recent.length === 0 && <p className="py-6 text-center text-sm text-ink/70">{needle ? "Nenhuma das últimas 25 encomendas corresponde à pesquisa." : "Ainda sem encomendas."}</p>}
+                {orderHistory === "loading" && <Skeleton className="h-28" />}
+                {orderHistory === "error" && <p role="alert" className="py-6 text-center text-sm text-ink/70">Não foi possível carregar as encomendas.</p>}
+                {orderHistory === "ready" && recent.length === 0 && <p className="py-6 text-center text-sm text-ink/70">{needle ? "Nenhuma das últimas 25 encomendas corresponde à pesquisa." : "Ainda sem encomendas."}</p>}
                 {recent.length > 0 && (
                   <div className="-mx-2 overflow-x-auto">
                     <table className="w-full min-w-[520px] text-left text-[13px]">
@@ -203,7 +249,14 @@ export default function SellerHome() {
                   </div>
                 )}
               </Panel>
-              <Panel title="Produtos" subtitle={a ? `${a.products.active} activos · ${a.products.out} esgotados` : "…"} action={<CornerLink href="/vendedor/produtos" label="Produtos" />}>
+              {tab === "pipeline" ? <Panel title="Etapas das encomendas" subtitle="Últimas 25 encomendas" action={<CornerLink href="/vendedor/encomendas" label="Gerir encomendas" />}>
+                <ul className="space-y-2 text-sm">
+                  {Object.entries(ST).map(([key, [label, colour]]) => <li key={key} className="flex items-center gap-2">
+                    <span aria-hidden="true" className={`size-2 rounded-full ${colour}`} />{label}
+                    <span className="ml-auto tabular-nums">{orderHistory === "ready" ? rows.filter((row) => row.status === key).length : "—"}</span>
+                  </li>)}
+                </ul>
+              </Panel> : <Panel title="Produtos" subtitle={a ? `${a.products.active} activos · ${a.products.out} esgotados` : "…"} action={<CornerLink href="/vendedor/produtos" label="Produtos" />}>
                 <p className="text-xs text-ink/50">Mais vistos</p>
                 <div className="mt-2 flex items-center">
                   {(a?.top_viewed.length ? a.top_viewed : a?.top_sold ?? []).slice(0, 4).map((x, i) => (
@@ -214,7 +267,8 @@ export default function SellerHome() {
                 </div>
                 {a && a.low_stock.length > 0 && <p className="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-[12px] text-amber-900">{a.low_stock.length} produto(s) com stock baixo</p>}
                 {a && a.to_ship > 0 && <a href="/vendedor/encomendas" className="mt-2 block rounded-2xl bg-sky-50 px-3 py-2 text-[12px] text-sky-900">{a.to_ship} encomenda(s) por enviar →</a>}
-              </Panel>
+              </Panel>}
+            </div>
             </div>
           </DashShell>
         )}

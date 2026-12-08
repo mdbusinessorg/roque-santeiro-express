@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import { supabaseBrowser, uploadMedia } from "@/lib/supabase/client";
 import { rpcError } from "@/lib/rpc-error";
@@ -8,23 +8,30 @@ import { DELIVERY, PROVINCES } from "@/lib/utils";
 import { useMyStore } from "@/components/seller/use-my-store";
 import { SellerNav } from "@/components/seller/seller-nav";
 import { StoreGate } from "@/components/seller/store-gate";
+import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 
 export default function StoreProfile() {
   const { store, reload } = useMyStore();
-  const [f, setF] = useState({ name: "", description: "", phone: "", whatsapp: "", email: "", province: "Luanda", city: "", address: "", website: "", video_url: "" });
-  const [methods, setMethods] = useState<string[]>([]);
-  const [logo, setLogo] = useState<File | null>(null);
-  const [banner, setBanner] = useState<File | null>(null);
+  const [base, setBase] = useState({ name: "", description: "", phone: "", whatsapp: "", email: "", province: "Luanda", city: "", address: "", website: "", video_url: "" });
+  const [draft, setF, clearProfile] = useDraftState<typeof base | null>(`store.${store.id}`, null);
+  const [draftMethods, setMethods, clearMethods] = useDraftState<string[] | null>(`store.${store.id}.delivery`, null);
+  const logoDraft = useDraftFiles(`store.${store.id}.logo`);
+  const bannerDraft = useDraftFiles(`store.${store.id}.banner`);
+  const [logo] = logoDraft.files;
+  const [banner] = bannerDraft.files;
+  const f = draft ?? base;
+  const methods = draftMethods ?? store.delivery_methods;
+  const lock = useRef(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
     if (!store) return;
-    setF({ name: store.name, description: store.description ?? "", phone: store.phone ?? "", whatsapp: store.whatsapp ?? "", email: store.email ?? "", province: store.province ?? "Luanda", city: store.city ?? "", address: store.address ?? "", website: (store as { website?: string | null }).website ?? "", video_url: (store as { video_url?: string | null }).video_url ?? "" });
-    setMethods(store.delivery_methods);
+    setBase({ name: store.name, description: store.description ?? "", phone: store.phone ?? "", whatsapp: store.whatsapp ?? "", email: store.email ?? "", province: store.province ?? "Luanda", city: store.city ?? "", address: store.address ?? "", website: store.website ?? "", video_url: store.video_url ?? "" });
   }, [store]);
 
   async function save(e: React.FormEvent) {
-    e.preventDefault(); if (!store) return;
+    e.preventDefault(); if (!store || lock.current || !logoDraft.ready || !bannerDraft.ready) return;
+    lock.current = true;
     setBusy(true); setMsg(null);
     try {
       const [logo_url, banner_url] = await Promise.all([logo ? uploadMedia(logo, "lojas") : store.logo_url, banner ? uploadMedia(banner, "lojas") : store.banner_url]);
@@ -36,9 +43,10 @@ export default function StoreProfile() {
         ({ error } = await supabaseBrowser().from("stores").update(legacy).eq("id", store.id));
       }
       if (error) throw error;
-      setMsg("Perfil guardado."); reload();
+      clearProfile(); clearMethods(); await Promise.all([logoDraft.clear(), bannerDraft.clear()]);
+      setMsg("Perfil guardado."); await reload();
     } catch (err) { setMsg(rpcError(err as { message?: string })); }
-    setBusy(false);
+    finally { lock.current = false; setBusy(false); }
   }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
@@ -67,11 +75,14 @@ export default function StoreProfile() {
             ))}
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="btn-ghost cursor-pointer"><Upload className="h-4 w-4" />{logo ? logo.name : "Alterar logo"}<input type="file" accept="image/*" className="hidden" onChange={(e) => setLogo(e.target.files?.[0] ?? null)} /></label>
-            <label className="btn-ghost cursor-pointer"><Upload className="h-4 w-4" />{banner ? banner.name : "Foto de capa"}<input type="file" accept="image/*" className="hidden" onChange={(e) => setBanner(e.target.files?.[0] ?? null)} /></label>
+            <label className="btn-ghost cursor-pointer"><Upload className="h-4 w-4" />{logo ? logo.name : "Alterar logo"}<input disabled={busy} type="file" accept="image/*" className="hidden" onChange={(e) => void logoDraft.replace(Array.from(e.target.files ?? []))} /></label>
+            <label className="btn-ghost cursor-pointer"><Upload className="h-4 w-4" />{banner ? banner.name : "Foto de capa"}<input disabled={busy} type="file" accept="image/*" className="hidden" onChange={(e) => void bannerDraft.replace(Array.from(e.target.files ?? []))} /></label>
+            {logo && <button type="button" disabled={busy} className="text-sm underline" onClick={() => void logoDraft.clear()}>Remover logo novo</button>}
+            {banner && <button type="button" disabled={busy} className="text-sm underline" onClick={() => void bannerDraft.clear()}>Remover capa nova</button>}
           </div>
+          {(logoDraft.error || bannerDraft.error) && <p role="alert" className="text-sm text-red-700">{logoDraft.error || bannerDraft.error}</p>}
           {msg && <p className="rounded-xl bg-brand-50 p-3 text-sm">{msg}</p>}
-          <button disabled={busy} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</button>
+          <button disabled={busy || !logoDraft.ready || !bannerDraft.ready} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</button>
         </form>
       </StoreGate>
     </div>

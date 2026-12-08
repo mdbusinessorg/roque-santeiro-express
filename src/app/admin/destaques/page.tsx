@@ -5,7 +5,8 @@ import { ArrowDown, ArrowUp, Camera, ImagePlus, Plus, Trash2 } from "lucide-reac
 import { AdminShell } from "@/components/admin/admin-shell";
 import { useAuth } from "@/lib/auth";
 import { BANNER_LIMITS, HOME_MERCHANDISING_KEY, parseHomeMerchandising, validBanner, type HomeBanner, type HomeMerchandising } from "@/lib/home-merchandising";
-import { prepareImage } from "@/lib/images/prepare";
+import { useDraftFiles, useDraftState } from "@/lib/form-draft";
+import { Skeleton, Toast } from "@/components/ui/feedback";
 import { isNative, takePhoto } from "@/lib/native";
 import { rpcError } from "@/lib/rpc-error";
 import { supabaseBrowser, uploadMedia } from "@/lib/supabase/client";
@@ -21,7 +22,11 @@ const fields: { key: "title" | "subtitle" | "alt" | "href" | "cta"; label: strin
 ];
 
 function BannerEditor() {
-  const [banners, setBanners] = useState<HomeMerchandising | null>(null);
+  const [base, setBase] = useState<HomeMerchandising | null>(null);
+  const [draft, setBanners, clearBanners] = useDraftState<HomeMerchandising | null>("highlights", null);
+  const [target, setTarget, clearTarget] = useDraftState<{ group: Group; id: string } | null>("highlights.target", null);
+  const pending = useDraftFiles("highlights.photo");
+  const banners = draft ?? base;
   const [message, setMessage] = useState<{ text: string; error?: boolean }>();
   const [working, setWorking] = useState(false);
   const lock = useRef(false);
@@ -31,13 +36,13 @@ function BannerEditor() {
     void supabaseBrowser().from("settings").select("value").eq("key", HOME_MERCHANDISING_KEY).maybeSingle().then(({ data, error }) => {
       if (!active) return;
       if (error) setMessage({ text: rpcError(error), error: true });
-      else setBanners(parseHomeMerchandising(data?.value));
+      else setBase(parseHomeMerchandising(data?.value));
     });
     return () => { active = false; };
   }, []);
 
   function change(group: Group, update: (rows: HomeBanner[]) => HomeBanner[]) {
-    setBanners((state) => state ? { ...state, [group]: update(state[group]) } : state);
+    if (banners) setBanners({ ...banners, [group]: update(banners[group]) });
   }
   function update(group: Group, id: string, value: Partial<HomeBanner>) {
     change(group, (rows) => rows.map((row) => row.id === id ? { ...row, ...value } : row));
@@ -64,13 +69,21 @@ function BannerEditor() {
     void run(async () => {
       const file = await pick();
       if (!file) return;
-      update(group, id, { image: await uploadMedia(await prepareImage(file), "destaques") });
+      if (!file.size || file.size > 8 * 1024 * 1024) throw new Error("Seleccione uma imagem até 8 MB.");
+      setTarget({ group, id });
+      await pending.replace([file]);
+      await sendPicture(group, id, file);
     });
+  }
+
+  async function sendPicture(group: Group, id: string, file: File) {
+    update(group, id, { image: await uploadMedia(file, "destaques") });
+    await pending.clear(); setTarget(null); clearTarget();
   }
 
   function save(event: React.FormEvent) {
     event.preventDefault();
-    if (!banners) return;
+    if (!banners || !pending.ready || pending.files.length) return;
     if (Object.values(banners).flat().some((banner) => !validBanner(banner))) {
       setMessage({ text: "Cada cartão precisa de imagem, título, descrição da imagem, botão e link interno (ex.: /lojas).", error: true });
       return;
@@ -78,14 +91,21 @@ function BannerEditor() {
     void run(async () => {
       const { error } = await supabaseBrowser().from("settings").upsert({ key: HOME_MERCHANDISING_KEY, value: banners });
       if (error) throw error;
+      clearBanners();
       setMessage({ text: "Destaques guardados. A página inicial pode demorar até um minuto a actualizar." });
     });
   }
 
-  if (!banners) return message ? <p role="alert" className="card p-4 text-red-700">{message.text}</p> : <div aria-label="A carregar destaques" className="skeleton h-48" />;
+  if (!banners) return message ? <p role="alert" className="card p-4 text-red-700">{message.text}</p> : <Skeleton className="h-48" />;
   return (
     <form onSubmit={save} className="max-w-4xl space-y-5">
       <p className="text-sm text-ink/65">Personalize os cartões da página inicial. Sem cartões personalizados, a loja destaca automaticamente os produtos do catálogo.</p>
+      {target && pending.files[0] && <div className="card flex flex-wrap items-center gap-2 p-3 text-sm">
+        <span>Imagem por carregar: {pending.files[0].name}</span>
+        <button type="button" disabled={working || !banners[target.group].some((item) => item.id === target.id)} onClick={() => void run(() => sendPicture(target.group, target.id, pending.files[0]))} className="btn-ghost">Retomar</button>
+        <button type="button" disabled={working} onClick={() => void run(async () => { await pending.clear(); setTarget(null); clearTarget(); })} className="btn-ghost">Descartar imagem</button>
+      </div>}
+      {pending.error && <p role="alert" className="text-sm text-red-700">{pending.error}</p>}
       <fieldset disabled={working} className="space-y-5 disabled:opacity-60">
         {groups.map(({ id, label }) => (
           <section key={id} className="space-y-3">
@@ -129,9 +149,9 @@ function BannerEditor() {
             ))}
           </section>
         ))}
-        <button className="btn-primary h-12 w-full sm:w-auto">{working ? "A guardar…" : "Guardar destaques"}</button>
+        <button disabled={!pending.ready || Boolean(pending.files.length)} className="btn-primary h-12 w-full sm:w-auto">{working ? "A guardar…" : "Guardar destaques"}</button>
       </fieldset>
-      {message && <p role={message.error ? "alert" : "status"} className={message.error ? "text-sm text-red-700" : "text-sm text-emerald-800"}>{message.text}</p>}
+      {message && <Toast error={message.error} onClose={() => setMessage(undefined)}>{message.text}</Toast>}
     </form>
   );
 }

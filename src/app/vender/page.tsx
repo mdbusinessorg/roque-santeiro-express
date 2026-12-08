@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 import Link from "@/components/ui/native-link";
 import { useRouter } from "next/navigation";
 import { BadgePercent, Loader2, Package, Store, Upload, Wallet } from "lucide-react";
@@ -25,40 +26,45 @@ export default function SellPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [existing, setExisting] = useState<{ status: string; name: string; admin_note: string | null } | null | undefined>();
-  const [f, setF] = useState({ name: "", responsible: "", phone: "", whatsapp: "", email: "", province: "Luanda", city: "", address: "", description: "" });
-  const [logo, setLogo] = useState<File | null>(null);
-  const [doc, setDoc] = useState<File | null>(null);
-  const [terms, setTerms] = useState(false);
+  const [f, setF, clearFields] = useDraftState("seller.application", { name: "", responsible: "", phone: "", whatsapp: "", email: user?.email ?? "", province: "Luanda", city: "", address: "", description: "" });
+  const logoDraft = useDraftFiles("seller.application.logo");
+  const documentDraft = useDraftFiles("seller.application.document");
+  const [logo] = logoDraft.files;
+  const [doc] = documentDraft.files;
+  const [terms, setTerms, clearTerms] = useDraftState("seller.application.terms", false);
+  const lock = useRef(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [wall, setWall] = useState<DriftItem[]>([]);
   useEffect(() => {
-    supabaseBrowser().from("products").select("slug,name,images").eq("status", "active").limit(16).then(({ data }) =>
+    supabaseBrowser().from("products").select("slug,name,images,stores!inner(id)").eq("status", "active").eq("stores.status", "approved").limit(16).then(({ data }) =>
       setWall((data ?? []).filter((p: { images: string[] }) => p.images?.[0]).map((p: { slug: string; name: string; images: string[] }) => ({ image: p.images[0], title: p.name, href: `/produto/${p.slug}` }))));
   }, []);
 
   useEffect(() => {
     if (!user) { setExisting(null); return; }
-    setF((x) => ({ ...x, email: x.email || user.email || "" }));
     supabaseBrowser().from("stores").select("status,name,admin_note").eq("owner_id", user.id).maybeSingle().then(({ data }) => setExisting(data));
   }, [user]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return router.push("/entrar?next=/vender");
+    if (lock.current || !logoDraft.ready || !documentDraft.ready) return;
+    lock.current = true;
     setBusy(true); setErr(null);
     try {
-      const [logo_url, documents_url] = await Promise.all([logo ? uploadMedia(logo, "lojas") : null, doc ? uploadMedia(doc, "documentos") : null]);
+      const [logo_url, documents_url] = await Promise.all([logo ? uploadMedia(logo, "lojas") : null, doc ? uploadMedia(doc, "documentos", { allowPdf: true }) : null]);
       const { error } = await supabaseBrowser().from("stores").insert({
         slug: `${slugify(f.name)}-${Math.random().toString(36).slice(2, 6)}`, name: f.name.trim(), responsible_name: f.responsible.trim(),
         phone: f.phone.trim(), whatsapp: f.whatsapp.trim(), email: f.email.trim(), province: f.province, city: f.city.trim(), address: f.address.trim(),
         description: f.description.trim(), logo_url, documents_url, terms_accepted_at: new Date().toISOString(), delivery_methods: ["seller", "rse", "pickup"],
       });
       if (error) throw error;
+      clearFields(); clearTerms(); await Promise.all([logoDraft.clear(), documentDraft.clear()]);
       const { data } = await supabaseBrowser().from("stores").select("status,name,admin_note").eq("owner_id", user.id).maybeSingle();
       setExisting(data);
     } catch (e2) { setErr(rpcError(e2 as { message?: string })); }
-    setBusy(false);
+    finally { lock.current = false; setBusy(false); }
   }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
@@ -108,12 +114,14 @@ export default function SellPage() {
             </div>
             <div><label className="label">Descrição da loja</label><textarea required value={f.description} onChange={set("description")} className="input min-h-24" /></div>
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="btn-ghost cursor-pointer"><Upload className="h-4 w-4" />{logo ? logo.name : "Logo da loja"}<input type="file" accept="image/*" className="hidden" onChange={(e) => setLogo(e.target.files?.[0] ?? null)} /></label>
-              <label className="btn-ghost cursor-pointer"><Upload className="h-4 w-4" />{doc ? doc.name : "Documento (NIF / alvará)"}<input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => setDoc(e.target.files?.[0] ?? null)} /></label>
+              <label className="btn-ghost cursor-pointer"><Upload className="h-4 w-4" />{logo ? logo.name : "Logo da loja"}<input disabled={busy} type="file" accept="image/*" className="hidden" onChange={(e) => void logoDraft.replace(Array.from(e.target.files ?? []))} /></label>
+              <label className="btn-ghost cursor-pointer"><Upload className="h-4 w-4" />{doc ? doc.name : "Documento (NIF / alvará)"}<input disabled={busy} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => void documentDraft.replace(Array.from(e.target.files ?? []))} /></label>
+              {logo && <button type="button" disabled={busy} className="text-sm underline" onClick={() => void logoDraft.clear()}>Remover logo</button>}
+              {doc && <button type="button" disabled={busy} className="text-sm underline" onClick={() => void documentDraft.clear()}>Remover documento</button>}
             </div>
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" required checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-1 accent-brand-600" />Aceito os termos de vendedor e a comissão da plataforma.</label>
-            {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-            <button disabled={busy} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Enviar pedido</button>
+            {(err || logoDraft.error || documentDraft.error) && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err || logoDraft.error || documentDraft.error}</p>}
+            <button disabled={busy || !logoDraft.ready || !documentDraft.ready} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Enviar pedido</button>
             <p className="text-center text-xs text-ink/50">A sua loja fica “Pendente de aprovação” até a nossa equipa verificar os dados.</p>
           </form>
         )}

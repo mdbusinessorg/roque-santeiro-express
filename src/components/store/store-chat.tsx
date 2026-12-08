@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle, Send, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { useDraftState } from "@/lib/form-draft";
 
 type Msg = { id: string; sender: "customer" | "seller"; author_name: string | null; body: string; created_at: string };
 
@@ -11,7 +12,7 @@ export function StoreChat({ storeId, storeName }: { storeId: string; storeName: 
   const { user, profile } = useAuth();
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [text, setText] = useState("");
+  const [text, setText, clearText] = useDraftState(`customer.messages.${storeId}`, "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -33,7 +34,7 @@ export function StoreChat({ storeId, storeName }: { storeId: string; storeName: 
     const name = profile?.full_name || user.email?.split("@")[0] || "Cliente";
     const { error } = await sb.from("store_messages").insert({ store_id: storeId, user_id: user.id, sender: "customer", author_name: name, body });
     if (error) setErr("Não foi possível enviar. Tenta novamente.");
-    else { setText(""); load(); }
+      else { setText(""); clearText(); load(); }
     setBusy(false);
   }
 

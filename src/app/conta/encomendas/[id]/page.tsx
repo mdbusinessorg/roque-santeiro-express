@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/native-link";
 import { useSearchParams } from "next/navigation";
 import { Clock, Loader2, Star, Upload } from "lucide-react";
@@ -17,6 +17,7 @@ import { ReviewForm } from "@/components/reviews/review-form";
 import { RecoRail } from "@/components/recs/reco-rail";
 import { sendServerPurchase, track } from "@/lib/tracking";
 import { BankTransfer, TRANSFER_IBAN } from "@/components/store/bank-transfer";
+import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 
 type Order = {
   id: string; number: number; total: number; subtotal: number; shipping_total: number; payment_status: string; payment_method: string;
@@ -30,8 +31,10 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
   const { user, loading } = useAuth();
   const [o, setO] = useState<Order | null | undefined>();
   const [pay, setPay] = useState<Pay>({});
-  const [ref, setRef] = useState("");
-  const [file, setFile] = useState<File | null>(null);
+  const [ref, setRef, clearRef] = useDraftState(`proof.${id}.reference`, "");
+  const proofDraft = useDraftFiles(`proof.${id}.file`);
+  const [file] = proofDraft.files;
+  const proofLock = useRef(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -71,15 +74,18 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
   }, [o]);
 
   async function sendProof(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setMsg(null);
+    e.preventDefault();
+    if (proofLock.current || !proofDraft.ready) return;
+    proofLock.current = true; setBusy(true); setMsg(null);
     try {
-      const url = file ? await uploadMedia(file, "comprovativos") : null;
+      const url = file ? await uploadMedia(file, "comprovativos", { allowPdf: true }) : null;
       track("AddPaymentInfo", { value: Number(o?.total ?? 0), currency: "AOA", payment_type: o?.payment_method });
       const { error } = await supabaseBrowser().rpc("submit_payment_proof", { p_order: id, p_reference: ref.trim(), p_proof_url: url });
       if (error) throw error;
+      setRef(""); clearRef(); await proofDraft.clear();
       setMsg("Comprovativo enviado. Vamos verificar o pagamento."); await load();
     } catch (err) { setMsg(rpcError(err as { message?: string })); }
-    setBusy(false);
+    finally { proofLock.current = false; setBusy(false); }
   }
   async function confirm(sub: string) {
     const { error } = await supabaseBrowser().rpc("confirm_received", { p_sub: sub });
@@ -131,8 +137,10 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
               : <p>Pagamento na entrega: pague ao vendedor no momento da recepção.</p>}
             <form onSubmit={sendProof} className="space-y-2 pt-2">
               <input required value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Referência / n.º da transacção" className="input" />
-              <label className="btn-ghost w-full cursor-pointer"><Upload className="h-4 w-4" />{file ? file.name : "Anexar comprovativo (foto ou PDF)"}<input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-              <button disabled={busy} className="btn-primary w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Enviar comprovativo</button>
+              <label className="btn-ghost w-full cursor-pointer"><Upload className="h-4 w-4" />{file ? file.name : "Anexar comprovativo (foto ou PDF)"}<input disabled={busy} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { void proofDraft.replace(Array.from(e.target.files ?? [])); e.target.value = ""; }} /></label>
+              {file && <button type="button" disabled={busy} className="text-sm underline" onClick={() => void proofDraft.clear()}>Remover comprovativo</button>}
+              {proofDraft.error && <p role="alert" className="text-sm text-red-700">{proofDraft.error}</p>}
+              <button disabled={busy || !proofDraft.ready} className="btn-primary w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Enviar comprovativo</button>
             </form>
           </div>
           <div className="flex flex-col items-center gap-1"><QRCode value={`RSE${o.number}|${o.total}|${o.payment_method === "transfer" ? TRANSFER_IBAN : (pay.iban ?? "")}`} size={140} /><p className="text-[11px] text-ink/50">Ref. RSE{o.number}</p></div>

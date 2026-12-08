@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Camera, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { useAuth } from "@/lib/auth";
 import { BANNER_LIMITS, HOME_MERCHANDISING_KEY, parseHomeMerchandising, validBanner, type HomeBanner, type HomeMerchandising } from "@/lib/home-merchandising";
 import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 import { Skeleton, Toast } from "@/components/ui/feedback";
@@ -157,6 +156,5 @@ function BannerEditor() {
 }
 
 export default function AdminHighlights() {
-  const { profile } = useAuth();
-  return <AdminShell>{profile?.role === "super_admin" ? <BannerEditor /> : <p className="card p-4">A edição de destaques é exclusiva da administração da Roque.</p>}</AdminShell>;
+  return <AdminShell roqueOnly><BannerEditor /></AdminShell>;
 }

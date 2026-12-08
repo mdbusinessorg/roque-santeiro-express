@@ -14,8 +14,7 @@ import { useAuth } from "@/lib/auth";
 const FILTERS = ["pending", "info_requested", "approved", "suspended", "rejected"];
 
 export default function AdminStores() {
-  const { profile } = useAuth();
-  const canManage = profile?.role === "super_admin";
+  const { canManageRoque: canManage } = useAuth();
   const [filter, setFilter] = useState("approved");
   const [rows, setRows] = useState<Store[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { useAuth } from "@/lib/auth";
 import { useDraftFiles, useDraftState, useFormFields } from "@/lib/form-draft";
 import { Skeleton, Toast } from "@/components/ui/feedback";
 import { rpcError } from "@/lib/rpc-error";
@@ -176,6 +175,5 @@ function ServicesEditor() {
 }
 
 export default function AdminServices() {
-  const { profile } = useAuth();
-  return <AdminShell>{profile?.role === "super_admin" ? <ServicesEditor /> : <p className="card p-4">A gestão dos serviços é exclusiva da administração da Roque.</p>}</AdminShell>;
+  return <AdminShell roqueOnly><ServicesEditor /></AdminShell>;
 }

@@ -14,7 +14,7 @@ import { tapFeedback } from "@/lib/native";
 import { isOnRequest } from "@/lib/product-availability";
 
 export function toCartItem(p: Product) {
-  return { product_id: p.id, slug: p.slug, name: p.name, image: p.images?.[0] ?? "", price: Number(p.price), compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null, store_id: p.store_id, store_name: p.stores?.name ?? "", store_slug: p.stores?.slug ?? "", stock: p.stock };
+  return { product_id: p.id, slug: p.slug, name: p.name, image: p.images?.[0] ?? "", price: Number(p.price), compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null, store_id: p.store_id, store_name: p.stores?.name ?? "", store_slug: p.stores?.slug ?? "", stock: p.stock, supplierFulfilled: isOnRequest(p) };
 }
 
 export function ProductCard({ p, compact, className }: { p: Product; compact?: boolean; className?: string }) {
@@ -24,8 +24,7 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
   const [added, setAdded] = useState(false);
   const [fav, setFav] = useState(false);
   const off = discountPct(Number(p.price), p.compare_at_price ? Number(p.compare_at_price) : null);
-  const out = p.stock <= 0;
-  const onRequest = isOnRequest(p);
+  const out = p.stock <= 0 && !isOnRequest(p);
 
   function clickProduct() {
     interact({ kind: "click", product_id: p.id });
@@ -95,9 +94,9 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
         )}
       </Link>
       <div className={cn("px-3 pb-3 pt-2", compact && "px-2.5 pb-2.5")}>
-        {onRequest ? <Link href={`/produto/${p.slug}`} onClick={clickProduct} className="flex h-9 w-full items-center justify-center rounded-full bg-neutral-950 text-[12.5px] font-bold text-white">Sob encomenda</Link> : <button type="button" disabled={out} onClick={buyNow} className="flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[12.5px] font-bold text-white transition hover:bg-neutral-900/90 active:scale-[0.98] disabled:bg-neutral-900/30">
+        <button type="button" disabled={out} onClick={buyNow} className="flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[12.5px] font-bold text-white transition hover:bg-neutral-900/90 active:scale-[0.98] disabled:bg-neutral-900/30">
           {out ? "Esgotado" : "Comprar agora"}
-        </button>}
+        </button>
       </div>
     </div>
   );

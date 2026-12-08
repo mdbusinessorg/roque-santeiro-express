@@ -32,13 +32,15 @@ export function ArcSpotlight({ products, label = "Em destaque", className }: { p
 
   if (!n) return null;
   const p = items[i];
+  const item = toCartItem(p);
+  const out = item.stock <= 0 && !item.supplierFulfilled;
   const off = discountPct(Number(p.price), p.compare_at_price ? Number(p.compare_at_price) : null);
   const rel = (k: number) => { let d = k - i; if (d > n / 2) d -= n; if (d < -n / 2) d += n; return d; };
 
   function cart(buy: boolean) {
-    if (p.stock <= 0) return;
+    if (out) return;
     tapFeedback();
-    add(toCartItem(p));
+    add(item);
     track("AddToCart", { content_ids: [p.id], content_type: "product", value: Number(p.price), currency: "AOA", num_items: 1 });
     interact({ kind: "cart", product_id: p.id });
     if (buy) window.location.href = "/carrinho";
@@ -101,8 +103,8 @@ export function ArcSpotlight({ products, label = "Em destaque", className }: { p
           {off > 0 && <p className="text-[11.5px] text-ink/45 line-through">{kz(p.compare_at_price)}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={() => cart(false)} disabled={p.stock <= 0} aria-label="Adicionar ao carrinho" className="grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-md transition active:scale-90 disabled:opacity-40"><ShoppingCart className="h-[18px] w-[18px]" /></button>
-          <button type="button" onClick={() => cart(true)} disabled={p.stock <= 0} className="flex h-11 items-center gap-1.5 rounded-full bg-neutral-950 px-4 text-[13px] font-bold text-white shadow-lg transition active:scale-95 disabled:bg-neutral-900/30">{p.stock <= 0 ? "Esgotado" : "Comprar agora"}<ArrowRight className="h-4 w-4" /></button>
+          <button type="button" onClick={() => cart(false)} disabled={out} aria-label="Adicionar ao carrinho" className="grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-md transition active:scale-90 disabled:opacity-40"><ShoppingCart className="h-[18px] w-[18px]" /></button>
+          <button type="button" onClick={() => cart(true)} disabled={out} className="flex h-11 items-center gap-1.5 rounded-full bg-neutral-950 px-4 text-[13px] font-bold text-white shadow-lg transition active:scale-95 disabled:bg-neutral-900/30">{out ? "Esgotado" : "Comprar agora"}<ArrowRight className="h-4 w-4" /></button>
         </div>
       </div>
 

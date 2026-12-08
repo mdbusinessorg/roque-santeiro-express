@@ -34,7 +34,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const store = await getStore(p.stores.slug);
   if (!store) notFound();
   const off = discountPct(Number(p.price), p.compare_at_price ? Number(p.compare_at_price) : null);
-  const specs = Object.entries(p.specs ?? {});
+  const specs = Object.entries(p.specs ?? {}).filter(([key, value]) => key !== "Disponibilidade" || value !== "Sob encomenda");
   const engagement = await getProductEngagement(p.id);
   const path = `/produto/${p.slug}`;
   const onRequest = isOnRequest(p);
@@ -92,7 +92,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               <span className="inline-flex items-center gap-1"><MousePointerClick className="h-3.5 w-3.5" />{engagement.clicks} cliques</span>
             </p>
             <div className="mt-4">
-              <ProductActions onRequest={onRequest} item={{ product_id: p.id, slug: p.slug, name: p.name, image: p.images[0], price: Number(p.price), compare_at_price: p.compare_at_price, store_id: store.id, store_name: store.name, store_slug: store.slug, stock: p.stock }} />
+              <ProductActions item={{ product_id: p.id, slug: p.slug, name: p.name, image: p.images[0], price: Number(p.price), compare_at_price: p.compare_at_price, store_id: store.id, store_name: store.name, store_slug: store.slug, stock: p.stock, supplierFulfilled: onRequest }} />
             </div>
           </div>
           {p.description && <div className="card p-4"><h2 className="font-bold">Descrição</h2><p className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-ink/75">{p.description}</p></div>}

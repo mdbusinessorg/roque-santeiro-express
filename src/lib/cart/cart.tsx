@@ -4,8 +4,12 @@ import * as React from "react";
 
 export type CartItem = {
   product_id: string; slug: string; name: string; image: string; price: number; compare_at_price: number | null;
-  store_id: string; store_name: string; store_slug: string; stock: number; quantity: number;
+  store_id: string; store_name: string; store_slug: string; stock: number; quantity: number; supplierFulfilled?: boolean;
 };
+
+export function cartQuantityLimit(item: Pick<CartItem, "stock" | "supplierFulfilled">) {
+  return item.supplierFulfilled ? 2_147_483_647 : item.stock;
+}
 
 type Ctx = {
   items: CartItem[]; count: number; subtotal: number; ready: boolean;
@@ -34,10 +38,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     subtotal: items.reduce((a, i) => a + i.quantity * i.price, 0),
     add: (item, qty = 1) => setItems((prev) => {
       const ex = prev.find((p) => p.product_id === item.product_id);
-      if (ex) return prev.map((p) => p.product_id === item.product_id ? { ...p, ...item, quantity: Math.min(p.quantity + qty, item.stock) } : p);
-      return [...prev, { ...item, quantity: Math.min(qty, item.stock) }];
+      if (ex) return prev.map((p) => p.product_id === item.product_id ? { ...p, ...item, quantity: Math.min(p.quantity + qty, cartQuantityLimit(item)) } : p);
+      return [...prev, { ...item, quantity: Math.min(qty, cartQuantityLimit(item)) }];
     }),
-    setQty: (id, qty) => setItems((prev) => prev.map((p) => p.product_id === id ? { ...p, quantity: Math.max(1, Math.min(qty, p.stock)) } : p)),
+    setQty: (id, qty) => setItems((prev) => prev.map((p) => p.product_id === id ? { ...p, quantity: Math.max(1, Math.min(qty, cartQuantityLimit(p))) } : p)),
     remove: (id) => setItems((prev) => prev.filter((p) => p.product_id !== id)),
     clear: () => { try { localStorage.removeItem(KEY); } catch {} setItems([]); },
   }), [items, ready]);

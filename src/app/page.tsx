@@ -17,7 +17,7 @@ import { kz } from "@/lib/utils";
 import type { Product } from "@/lib/types";
 import { JsonLd } from "@/components/seo/json-ld";
 import { pageMetadata, siteDescription, siteUrl } from "@/lib/seo";
-import { CLASSIC_HERO_CARD_SLUGS, CLASSIC_HERO_ID } from "@/lib/home-merchandising";
+import { CLASSIC_HERO_CARD_SLUGS, heroProductSlug } from "@/lib/home-merchandising";
 
 export const revalidate = 60;
 export const metadata = pageMetadata("Roque Santeiro Express — mercado digital de Angola", siteDescription, "/", "/logo.png");
@@ -33,11 +33,14 @@ export default async function Home() {
     getProducts({ sponsored: true, limit: 10, noServices: true }),
     getHomeMerchandising(),
   ]);
-  const classic = merchandising.hero.find(({ id }) => id === CLASSIC_HERO_ID);
-  const classicSlug = classic?.href.match(/^\/produto\/([a-z0-9-]+)$/)?.[1];
-  const [watch, audio, arrival] = classicSlug
-    ? await Promise.all([getProduct(classicSlug), getProduct(CLASSIC_HERO_CARD_SLUGS.audio), getProduct(CLASSIC_HERO_CARD_SLUGS.arrival)])
-    : [null, null, null];
+  const [audio, arrival, ...bannerProducts] = await Promise.all([
+    getProduct(CLASSIC_HERO_CARD_SLUGS.audio),
+    getProduct(CLASSIC_HERO_CARD_SLUGS.arrival),
+    ...merchandising.hero.map((banner) => {
+      const slug = heroProductSlug(banner);
+      return slug ? getProduct(slug) : null;
+    }),
+  ]);
   // Farmácia, supermercado e comida ficam fora dos feeds gerais; a comida vive nas lojas e categorias próprias.
   const cats = allCats.filter((c) => !["farmacia", "supermercado"].includes(c.slug));
   const partnerSlugs = new Set(["gilberto-aqui-tem", "muralha-de-mortalhas"]);
@@ -60,7 +63,7 @@ export default async function Home() {
           } },
         ],
       }} />
-      <Hero featured={featuredProducts} all={allProducts} deals={dealProducts} fresh={freshProducts} cats={cats} custom={merchandising.hero} classic={classicSlug ? { watch, audio, arrival } : undefined} />
+      <Hero featured={featuredProducts} all={allProducts} deals={dealProducts} fresh={freshProducts} cats={cats} custom={merchandising.hero} bannerProducts={bannerProducts} classic={{ audio, arrival }} />
       <TrustMarquee />
       <CategoryStrip cats={cats} />
       <UniverseEntry />

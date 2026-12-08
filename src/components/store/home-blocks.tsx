@@ -4,8 +4,7 @@ import type { Category, Product } from "@/lib/types";
 import { kz } from "@/lib/utils";
 import { HeroSlider, type HeroSlide } from "@/components/store/hero-slider";
 import { Marquee } from "@/components/effects/marquee";
-import { CLASSIC_HERO_ID, DEVICE_HERO, type HomeBanner } from "@/lib/home-merchandising";
-import { isOnRequest } from "@/lib/product-availability";
+import { DEVICE_HERO, heroProductSlug, type HomeBanner } from "@/lib/home-merchandising";
 
 const trust = [
   { icon: Truck, t: "Entrega em todas as províncias" },
@@ -32,16 +31,16 @@ function PromoCard({ href, image, tag, title, sub, tone }: { href: string; image
   );
 }
 
-export function Hero({ featured, all = [], deals = [], fresh = [], cats = [], custom = [], classic }: { featured: Product[]; all?: Product[]; deals?: Product[]; fresh?: Product[]; cats?: Category[]; custom?: HomeBanner[]; classic?: { watch: Product | null; audio: Product | null; arrival: Product | null } }) {
+export function Hero({ featured, all = [], deals = [], fresh = [], cats = [], custom = [], bannerProducts = [], classic }: { featured: Product[]; all?: Product[]; deals?: Product[]; fresh?: Product[]; cats?: Category[]; custom?: HomeBanner[]; bannerProducts?: (Product | null)[]; classic?: { audio: Product | null; arrival: Product | null } }) {
   const seen = new Set<string>();
   const pool = [...deals, ...featured, ...all].filter((p) => p.images?.[0] && p.stock > 0 && !seen.has(p.id) && !!seen.add(p.id));
-  const banners = custom.filter((banner) => banner.id !== CLASSIC_HERO_ID || !classic || classic.watch);
-  const slides: HeroSlide[] = (banners.length ? banners : [DEVICE_HERO]).map((banner) => {
-    const product = banner.id === CLASSIC_HERO_ID ? classic?.watch : null;
+  const banners = custom.flatMap((banner, index) => {
+    const product = bannerProducts[index];
+    return heroProductSlug(banner) && !product ? [] : [{ banner, product }];
+  });
+  const slides: HeroSlide[] = (banners.length ? banners : [{ banner: DEVICE_HERO, product: null }]).map(({ banner, product }) => {
     if (product) return {
-      ...banner, subtitle: product.name, price: product.price,
-      tag: pct(product) ? `-${pct(product)}% de desconto` : isOnRequest(product) ? "Sob encomenda" : "Em destaque",
-      compare: pct(product) ? product.compare_at_price : null,
+      ...banner, price: product.price, tag: "Em destaque", compare: null, editorial: true, podium: true,
     };
     return { ...banner, tag: banner.id === DEVICE_HERO.id ? "Tecnologia" : "Em destaque", price: null, compare: null, editorial: true };
   });

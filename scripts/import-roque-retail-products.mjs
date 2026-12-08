@@ -18,6 +18,9 @@ const hosts = {
   "www.ncrangola.com": ["ncrangola.vteximg.com.br", "ncrangola.vtexassets.com"],
   "www.angoshop.net": ["www.angoshop.net"],
   "ao.oraimo.com": ["cdn-img.oraimo.com"],
+  "zopo.com": ["cdn.shopify.com"],
+  "www.visar.ao": ["cdn.shopify.com"],
+  "ellau.shop": ["cdn.shopify.com"],
 };
 const escaped = (s) => "'" + s.replaceAll("'", "''") + "'";
 const entries = chosen.map(({ id, name, description }) => {
@@ -31,7 +34,8 @@ const entries = chosen.map(({ id, name, description }) => {
   const hash = createHash("sha256").update(source.href).digest("hex").slice(0, 12);
   const slug = "roque-" + normalized(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 65) + "-" + hash;
   const image = `lojas/roque-santeiro-express/catalogo/${hash}.webp`;
-  return { supplier: row.supplier, photo: photo.href, file: join(folder, `${id}.webp`), image, brand: row.brand, product: {
+  const audience = ["feminino", "masculino"].includes(row.audience) ? row.audience : null;
+  return { supplier: row.supplier, photo: photo.href, file: join(folder, `${id}.webp`), image, brand: row.brand, audience, product: {
     slug, name, description, category: row.category, stock: 0, cost: row.cost, price: roquePrice(Math.ceil(row.cost)), source: source.href,
     images: [`${storage}/public/media/${image}`],
   } };
@@ -74,11 +78,11 @@ if (mode === "--prepare") {
     })));
   }
   const imported = entries.map(({ product }) => product);
-  const values = entries.map(({ product, brand }) => `(${escaped(product.source)},${brand && brand.toLowerCase() !== "genérico" ? escaped(brand) : "null"})`).join(",");
+  const values = entries.map(({ product, brand, audience }) => `(${escaped(product.source)},${brand && brand.toLowerCase() !== "genérico" ? escaped(brand) : "null"},${audience ? escaped(audience) : "null"})`).join(",");
   const query = `begin;
     select set_config('roque.retail_inserted', public.import_roque_products(${escaped(JSON.stringify(imported))}::jsonb)::text, true);
-    update public.products p set status='active', specs=coalesce(p.specs,'{}'::jsonb) || '{"Disponibilidade":"Sob encomenda"}'::jsonb, brand=coalesce(p.brand,v.brand)
-      from public.roque_product_sources s join (values ${values}) v(url,brand) on s.source_url=v.url
+    update public.products p set status='active', specs=coalesce(p.specs,'{}'::jsonb) || '{"Disponibilidade":"Sob encomenda"}'::jsonb, brand=coalesce(p.brand,v.brand), audience=coalesce(v.audience,p.audience)
+      from public.roque_product_sources s join (values ${values}) v(url,brand,audience) on s.source_url=v.url
       where p.id=s.product_id and p.stock=0 and p.status='draft' and s.imported_at=transaction_timestamp();
     select current_setting('roque.retail_inserted') as imported,
       count(*) filter (where p.status='active' and p.stock=0 and p.specs->>'Disponibilidade'='Sob encomenda') as active_on_request

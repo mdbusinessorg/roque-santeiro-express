@@ -3,23 +3,24 @@
 import Link from "@/components/ui/native-link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Pause, Play } from "lucide-react";
 import { kz } from "@/lib/utils";
 
-export type HeroSlide = { href: string; image: string; alt?: string; tag: string; title: string; subtitle: string; price: number | null; compare: number | null; cta: string; editorial?: boolean };
+export type HeroSlide = { href: string; image: string; alt?: string; tag: string; title: string; subtitle: string; price: number | null; compare: number | null; cta: string; editorial?: boolean; podium?: boolean };
 
 export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [manualPause, setManualPause] = useState(false);
   const reduce = useReducedMotion();
   const n = slides.length;
   useEffect(() => {
-    if (reduce || paused || n < 2) return;
+    if (reduce !== false || paused || manualPause || n < 2) return;
     const t = setInterval(() => setI((v) => (v + 1) % n), 5500);
     return () => clearInterval(t);
-  }, [paused, n, reduce]);
+  }, [paused, manualPause, n, reduce]);
   if (!n) return null;
-  const s = slides[i];
+  const s = slides[i % n];
   const go = (d: number) => setI((v) => (v + d + n) % n);
 
   return (
@@ -34,13 +35,13 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
           key={i}
           drag={n > 1 ? "x" : false}
           dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.18}
+          dragElastic={reduce ? 0 : 0.18}
           onDragEnd={(_, info) => { if (info.offset.x < -50) go(1); else if (info.offset.x > 50) go(-1); }}
           initial={reduce ? false : { opacity: 0, x: 36 }}
           animate={{ opacity: 1, x: 0 }}
           exit={reduce ? undefined : { opacity: 0, x: -36 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className={`relative grid min-h-[290px] items-center sm:min-h-[340px] lg:min-h-[400px] ${s.editorial ? "grid-cols-[1fr_1.08fr]" : "grid-cols-[1.08fr_1fr]"}`}
+          className={`relative grid min-h-[290px] touch-pan-y items-center sm:min-h-[340px] lg:min-h-[400px] ${s.editorial ? "grid-cols-[1fr_1.08fr]" : "grid-cols-[1.08fr_1fr]"}`}
         >
           <div className="z-10 py-10 pl-4 pr-1 sm:pl-8">
             <span className="inline-block rounded-full bg-promo/10 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wide text-promo sm:text-xs">{s.tag}</span>
@@ -55,24 +56,30 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
             </Link>
           </div>
           <Link href={s.href} draggable={false} aria-label={s.subtitle || s.title} className="relative flex h-full min-w-0 items-center justify-center pr-2 sm:pr-4">
+            {s.podium && <div aria-hidden className="pointer-events-none absolute inset-x-[7%] bottom-[17%] h-[10%] rounded-[50%] bg-gradient-to-b from-white to-neutral-200 shadow-[0_16px_25px_-12px_rgba(45,39,34,0.5)] before:absolute before:inset-x-0 before:top-0 before:h-[62%] before:rounded-[50%] before:border before:border-white before:bg-[radial-gradient(ellipse_at_top,#fff_40%,#f1eeea_100%)]" />}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <motion.img
               src={s.image}
               alt={s.alt ?? s.subtitle}
               draggable={false}
-              initial={reduce ? false : { y: 22, scale: 0.94 }}
-              animate={s.editorial && !reduce ? { y: [0, -7, 0], scale: 1 } : { y: 0, scale: 1 }}
-              transition={s.editorial && !reduce ? { y: { duration: 5, repeat: Infinity, ease: "easeInOut" } } : { delay: 0.12, type: "spring", stiffness: 170, damping: 17 }}
-              className={`relative z-10 w-full max-h-[300px] object-contain ${s.editorial ? "drop-shadow-[0_16px_12px_rgba(65,29,24,0.23)]" : "mix-blend-multiply"}`}
+              initial={reduce ? false : { y: 14, scale: 0.96 }}
+              animate={s.editorial && !s.podium && !reduce ? { y: [0, -7, 0], scale: 1 } : { y: 0, scale: 1 }}
+              transition={s.editorial && !s.podium && !reduce ? { y: { duration: 5, repeat: Infinity, ease: "easeInOut" } } : { duration: reduce ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className={`z-10 object-contain ${s.podium ? "absolute bottom-[22%] left-[4%] h-[55%] w-[92%] object-bottom drop-shadow-[0_9px_7px_rgba(36,28,23,0.24)]" : s.editorial ? "relative max-h-[300px] w-full drop-shadow-[0_16px_12px_rgba(65,29,24,0.23)]" : "relative max-h-[300px] w-full mix-blend-multiply"}`}
             />
           </Link>
         </motion.div>
       </AnimatePresence>
       {n > 1 && (
-        <div className="absolute bottom-3 right-4 z-20 flex gap-1.5 sm:bottom-5 sm:left-10 sm:right-auto lg:left-12">
+        <div className="absolute bottom-2 right-4 z-20 flex items-center gap-1 sm:bottom-3 sm:left-10 sm:right-auto lg:left-12">
           {slides.map((_, k) => (
-            <button key={k} type="button" aria-label={`Destaque ${k + 1}`} onClick={() => setI(k)} className={`h-1.5 rounded-full transition-all ${k === i ? "w-5 bg-promo" : "w-1.5 bg-neutral-900/20"}`} />
+            <button key={k} type="button" aria-label={`Destaque ${k + 1}`} aria-current={k === i % n ? "true" : undefined} onClick={() => setI(k)} className="grid size-7 place-items-center">
+              <span className={`h-1.5 rounded-full motion-safe:transition-all ${k === i % n ? "w-5 bg-promo" : "w-1.5 bg-neutral-900/20"}`} />
+            </button>
           ))}
+          <button type="button" aria-label={manualPause ? "Retomar destaques" : "Pausar destaques"} onClick={() => setManualPause(!manualPause)} className="grid size-7 place-items-center rounded-full text-ink/70 hover:bg-mist motion-reduce:hidden">
+            {manualPause ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+          </button>
         </div>
       )}
     </div>

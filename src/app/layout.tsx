@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   title: { default: "Roque Santeiro Express — o grande mercado digital de Angola", template: "%s · Roque Santeiro Express" },
   description: siteDescription,
   metadataBase: new URL(siteUrl("/")),
+  verification: { google: "5yrihOSUa5cv8c-pT1hS-zgZ3Kks9ZK7JYx-A8DUW0c" },
 };
 
 export const viewport: Viewport = { themeColor: "#111113", width: "device-width", initialScale: 1, viewportFit: "cover" };

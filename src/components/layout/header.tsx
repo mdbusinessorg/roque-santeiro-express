@@ -3,7 +3,7 @@
 import Link from "@/components/ui/native-link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { CalendarDays, Camera, Heart, Loader2, MapPin, Mic, Search, ShoppingCart, User, Store } from "lucide-react";
+import { Camera, Heart, Loader2, MapPin, Mic, Search, ShoppingCart, User, Store } from "lucide-react";
 import { useCart } from "@/lib/cart/cart";
 import { useAuth, isStaff } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -163,7 +163,6 @@ export function Header() {
       <div className="glass border-x-0 border-t-0">
         <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-3 py-2 text-[13px] font-medium text-ink sm:px-5">
           <span className="flex shrink-0 items-center gap-1 pr-2 text-brand-600"><MapPin className="h-4 w-4" />Entregar em Luanda</span>
-          <Link href="/servicos" className="flex shrink-0 items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 font-bold text-brand-900 hover:bg-gold/25"><CalendarDays className="size-4" aria-hidden="true" />Serviços</Link>
           {[["Ofertas", "/pesquisa?ofertas=1"], ["Mais vendidos", "/pesquisa?ordem=vendidos"], ["Novidades", "/pesquisa?ordem=novos"], ["Electrónica", "/categoria/electronica"], ["Telemóveis", "/categoria/telemoveis"], ["Moda", "/categoria/moda"], ["Casa", "/categoria/casa-cozinha"], ["Beleza", "/categoria/beleza"], ["Lojas", "/lojas"], ["Vender", "/vender"]].map(([l, h]) => (
             <Link key={h} href={h} className="shrink-0 rounded-full px-3 py-1.5 hover:bg-brand-50 hover:text-brand-600">{l}</Link>
           ))}

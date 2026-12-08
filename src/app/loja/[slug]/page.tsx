@@ -10,11 +10,14 @@ import { ProductGrid } from "@/components/store/product-card";
 import { StoreAvatar } from "@/components/store/store-avatar";
 import { FollowButton } from "@/components/store/follow-button";
 import { StoreChat } from "@/components/store/store-chat";
+import { ServiceList } from "@/components/store/service-list";
 import { AnimatedGradient } from "@/components/effects/animated-gradient";
 import { BlurReveal } from "@/components/effects/blur-reveal";
 import { QRCode } from "@/components/effects/qr-code";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumb, pageMetadata } from "@/lib/seo";
+import { SERVICE_SELECT, type Service } from "@/lib/services";
+import { supabasePublic } from "@/lib/supabase/server";
 
 export const revalidate = 60;
 
@@ -32,11 +35,13 @@ export default async function StorePage({ params, searchParams }: { params: Prom
   const sp = await searchParams;
   const store = await getStore(slug);
   if (!store) notFound();
-  const [cats, { products, total }, all] = await Promise.all([
+  const [cats, { products, total }, all, { data: servicesData }] = await Promise.all([
     getCategories(),
     getProducts({ store: store.id, category: sp.cat, sort: sp.ordem, limit: 40 }),
     getProducts({ store: store.id, limit: 200 }),
+    supabasePublic().from("services").select(SERVICE_SELECT).eq("store_id", store.id).eq("active", true).order("name"),
   ]);
+  const services = (servicesData ?? []) as unknown as Service[];
   const storeCats = cats.filter((c) => all.products.some((p) => p.category_id === c.id));
   const url = `${SITE_URL}/loja/${store.slug}`;
   const sold = all.products.reduce((a, p) => a + (p.sold_count ?? 0), 0);
@@ -77,6 +82,7 @@ export default async function StorePage({ params, searchParams }: { params: Prom
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:px-6">
           {store.description && <p className="flex-1 text-sm text-ink/75">{store.description}</p>}
           <div className="flex flex-wrap gap-2">
+            {services.length > 0 && <a href="#servicos" className="btn-ghost"><CalendarDays className="size-4" aria-hidden="true" />Serviços</a>}
             <FollowButton storeId={store.id} storeSlug={store.slug} />
             {store.phone && <a href={`tel:${store.phone.replace(/\s/g, "")}`} className="btn-ghost"><Phone className="h-4 w-4" />Ligar</a>}
             <ShareButton title={store.name} url={url} />
@@ -84,6 +90,11 @@ export default async function StorePage({ params, searchParams }: { params: Prom
         </div>
         <div className="px-4 pb-4 sm:px-6"><StoreChat storeId={store.id} storeName={store.name} /></div>
       </section>
+
+      {services.length > 0 && <section id="servicos" aria-labelledby="store-services-title" className="mt-5 scroll-mt-48">
+        <h2 id="store-services-title" className="mb-2 px-1 text-lg font-extrabold">Serviços da loja</h2>
+        <ServiceList services={services} />
+      </section>}
 
       {store.video_url && (
         <section className="card mt-4 overflow-hidden p-0">

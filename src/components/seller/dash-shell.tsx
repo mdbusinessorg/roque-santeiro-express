@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { BarChart3, ExternalLink, LayoutGrid, LogOut, MessageSquare, Package, Settings, ShoppingBag, Wallet } from "lucide-react";
+import { BarChart3, CalendarDays, ExternalLink, LayoutGrid, LogOut, MessageSquare, Package, Settings, ShoppingBag, Wallet } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/feedback";
@@ -23,10 +23,12 @@ export function DashShell({ children, storeSlug, pendingOrders }: { children: Re
             <a key={h} href={h} className={cn("shrink-0 rounded-full px-3.5 py-2 text-[13px] font-medium transition", path === h ? "bg-neutral-900 font-semibold text-white shadow-sm" : "text-ink/60 hover:text-ink")}>{l}</a>
           ))}
         </nav>
+        <a href="/admin/servicos" className="flex shrink-0 items-center gap-1.5 rounded-full bg-gold/20 px-3 py-2 text-sm font-semibold text-brand-900 lg:hidden"><CalendarDays className="size-4" aria-hidden="true" />Serviços</a>
         {storeSlug && <a href={`/loja/${storeSlug}`} aria-label="Ver loja" className="hidden h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-900/10 text-ink/80 transition hover:bg-slate-900/15 sm:grid"><ExternalLink className="h-4 w-4" /></a>}
       </div>
       <div className="flex gap-4">
         <aside className="hidden w-14 shrink-0 flex-col gap-3 lg:flex">
+          <Tooltip text="Serviços e marcações"><a href="/admin/servicos" aria-label="Serviços e marcações" className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border border-gold/50 bg-gold/20 text-brand-900 hover:bg-gold/35"><CalendarDays className="size-5" aria-hidden="true" /><span className="text-[9px] font-bold">Serviços</span></a></Tooltip>
           {SIDE.map((group, gi) => (
             <div key={gi} className="flex flex-col items-center gap-2 rounded-full border border-slate-900/10 bg-white/80 p-1.5 shadow-lg shadow-black/30 backdrop-blur-xl">
               {group.map(([h, I, l]) => {

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470">
+  <defs>
+    <linearGradient id="metal" x2="0" y2="1">
+      <stop stop-color="#f5f0e9"/><stop offset=".45" stop-color="#b9aa9f"/><stop offset="1" stop-color="#65564e"/>
+    </linearGradient>
+    <linearGradient id="screen" x2="1" y2="1">
+      <stop stop-color="#251124"/><stop offset=".5" stop-color="#792c39"/><stop offset="1" stop-color="#f5a353"/>
+    </linearGradient>
+    <linearGradient id="phone" x2="1" y2="1">
+      <stop stop-color="#271125"/><stop offset=".56" stop-color="#a23c48"/><stop offset="1" stop-color="#ffb96a"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="1" y2="1">
+      <stop stop-color="#f1c8a6"/><stop offset=".46" stop-color="#7a5346"/><stop offset="1" stop-color="#d6aa89"/>
+    </linearGradient>
+    <clipPath id="laptop-display"><rect x="92" y="56" width="544" height="319" rx="13"/></clipPath>
+    <clipPath id="phone-display"><rect x="525" y="157" width="136" height="283" rx="25"/></clipPath>
+  </defs>
+  <rect x="76" y="40" width="576" height="351" rx="26" fill="#221d22" stroke="url(#metal)" stroke-width="5"/>
+  <g clip-path="url(#laptop-display)">
+    <rect x="92" y="56" width="544" height="319" fill="url(#screen)"/>
+    <path d="M77 340C206 340 238 156 407 125c106-19 181 20 242 90v160H77z" fill="#eb814e"/>
+    <path d="M76 372C219 367 287 176 466 154c92-11 138 18 186 60v165H76z" fill="#b34e54"/>
+    <path d="M210 377C361 350 401 201 559 209c46 2 77 16 103 36v132z" fill="#59243e"/>
+    <path d="M85 271C234 258 232 102 404 68c111-22 187 25 241 66" fill="none" stroke="#ffc584" stroke-opacity=".46" stroke-width="3"/>
+    <path d="M344 55h40v8c0 4-3 7-7 7h-26c-4 0-7-3-7-7z" fill="#221d22"/>
+  </g>
+  <path d="M25 384h678v9c-5 9-24 15-46 16H71c-23-1-41-7-46-16z" fill="url(#metal)" stroke="#8c7a6f" stroke-width="2"/>
+  <path d="M303 385h122c-3 6-8 9-15 9h-92c-7 0-12-3-15-9" fill="#8d7d73"/>
+  <g transform="rotate(10 594 300)">
+    <rect x="515" y="146" width="156" height="305" rx="34" fill="#211b22" stroke="url(#edge)" stroke-width="5"/>
+    <path d="M513 205v24m0 8v22m160-42v36" stroke="#795649" stroke-width="5" stroke-linecap="round"/>
+    <g clip-path="url(#phone-display)">
+      <rect x="525" y="157" width="136" height="283" fill="url(#phone)"/>
+      <ellipse cx="627" cy="347" rx="83" ry="122" fill="#f5985d" transform="rotate(24 627 347)"/>
+      <ellipse cx="644" cy="371" rx="79" ry="106" fill="#a84450" transform="rotate(24 644 371)"/>
+      <path d="M525 342c24-57 66-110 138-102" fill="none" stroke="#ffce9c" stroke-opacity=".7" stroke-width="2"/>
+      <rect x="565" y="167" width="55" height="16" rx="8" fill="#1d1720"/>
+      <circle cx="611" cy="175" r="3" fill="#403345"/>
+      <rect x="567" y="425" width="52" height="3" rx="1.5" fill="#ffe4cf"/>
+    </g>
+  </g>
+</svg>

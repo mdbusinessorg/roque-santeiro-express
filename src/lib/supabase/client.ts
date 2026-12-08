@@ -13,20 +13,20 @@ export function supabaseBrowser(): SupabaseClient {
   return client;
 }
 
-export async function uploadMedia(file: File, folder: string, { allowPdf = false }: { allowPdf?: boolean } = {}): Promise<string> {
+export async function uploadMedia(file: File, folder: string, { allowPdf = false, preserveTransparency = false }: { allowPdf?: boolean; preserveTransparency?: boolean } = {}): Promise<string> {
   const sb = supabaseBrowser();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) throw new Error("Precisa de iniciar sessão");
   if (!file.size || file.size > 8 * 1024 * 1024) throw new Error("Seleccione um ficheiro até 8 MB.");
   const isPdf = allowPdf && await file.slice(0, 5).text() === "%PDF-";
-  const prepared = isPdf ? file : await prepareImage(file);
+  const prepared = isPdf ? file : await prepareImage(file, undefined, preserveTransparency);
+  const contentType = isPdf ? "application/pdf" : prepared.type;
   const digest = await crypto.subtle.digest("SHA-256", await prepared.arrayBuffer());
   const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  const path = `${u.user.id}/${folder}/${hash}.${isPdf ? "pdf" : "jpg"}`;
+  const path = `${u.user.id}/${folder}/${hash}.${isPdf ? "pdf" : contentType === "image/png" ? "png" : "jpg"}`;
   const current = activeUploads.get(path);
   if (current) return current;
   const send = (async () => {
-    const contentType = isPdf ? "application/pdf" : "image/jpeg";
     const { data } = await sb.auth.getSession();
     const session = data.session;
     if (!session || session.user.id !== u.user.id) throw new Error("Precisa de iniciar sessão");

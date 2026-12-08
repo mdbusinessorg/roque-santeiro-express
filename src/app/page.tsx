@@ -1,5 +1,6 @@
 import { RecoRail } from "@/components/recs/reco-rail";
-import { Zap } from "lucide-react";
+import { ArrowRight, CalendarDays, Zap } from "lucide-react";
+import Link from "@/components/ui/native-link";
 import { getCategories, getHomeMerchandising, getProducts } from "@/lib/data/queries";
 import { ProductCard, ProductGrid, Section } from "@/components/store/product-card";
 import { CategoryStrip, Hero, HomeHighlights, QuadCards, TrustMarquee } from "@/components/store/home-blocks";
@@ -55,6 +56,14 @@ export default async function Home() {
         ],
       }} />
       <Hero featured={featuredProducts} all={allProducts} deals={dealProducts} fresh={freshProducts} cats={cats} custom={merchandising.hero} />
+      <Link href="/servicos" className="group card mt-3 flex items-center gap-3 border-brand-200 bg-brand-50/40 p-3 transition hover:border-brand-600 sm:gap-4 sm:px-5">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gold/20 text-brand-900"><CalendarDays className="size-5" aria-hidden="true" /></span>
+        <span className="flex-1">
+          <span className="block font-extrabold text-ink">Serviços e marcações</span>
+          <span className="block text-sm text-ink/70">Explore os serviços da Roque e agende o seu horário.</span>
+        </span>
+        <ArrowRight className="size-5 shrink-0 text-brand-900 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+      </Link>
       <TrustMarquee />
       <CategoryStrip cats={cats} />
       <UniverseEntry />

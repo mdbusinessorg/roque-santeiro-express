@@ -2,7 +2,7 @@ function matches(header: Uint8Array, bytes: number[], offset = 0) {
   return bytes.every((byte, i) => header[offset + i] === byte);
 }
 
-export async function prepareImage(file: File, maxSide = 1600): Promise<File> {
+export async function prepareImage(file: File, maxSide = 1600, preserveTransparency = false): Promise<File> {
   if (!file.size || file.size > 8 * 1024 * 1024) throw new Error("Seleccione uma imagem até 8 MB.");
   const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   const jpeg = matches(header, [255, 216, 255]);
@@ -24,12 +24,15 @@ export async function prepareImage(file: File, maxSide = 1600): Promise<File> {
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Não foi possível preparar a imagem.");
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const format = preserveTransparency && !jpeg ? "image/png" : "image/jpeg";
+    if (format === "image/jpeg") {
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, format, 0.86));
     if (!blob) throw new Error("Não foi possível guardar a imagem.");
-    return new File([blob], "imagem.jpg", { type: "image/jpeg" });
+    return new File([blob], format === "image/png" ? "imagem.png" : "imagem.jpg", { type: format });
   } finally {
     URL.revokeObjectURL(url);
   }

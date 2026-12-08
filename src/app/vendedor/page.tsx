@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Plus, Star, TrendingUp, Users } from "lucide-react";
+import { CalendarDays, Eye, MessageCircle, Plus, ShoppingBag, Star, TrendingUp, Users, Wallet, XCircle } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { kz } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
@@ -30,6 +31,7 @@ type Contact = { user_id: string; author_name: string | null };
 const ST: Record<string, [string, string]> = { new: ["Nova", "bg-sky-500"], confirmed: ["Confirmada", "bg-sky-500"], preparing: ["Em preparação", "bg-amber-500"], ready: ["Pronta", "bg-amber-500"], shipped: ["Enviada", "bg-violet-500"], in_transit: ["Em trânsito", "bg-violet-500"], delivered: ["Entregue", "bg-emerald-500"], cancelled: ["Cancelada", "bg-red-500"], returned: ["Devolvida", "bg-red-500"] };
 const MONTHS = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
 const DAYS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+const HISTORY_DAYS = 186;
 
 function pct(cur: number, prev: number) { return prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null; }
 function Badge({ v }: { v: number | null }) {
@@ -48,6 +50,7 @@ const tabs = [["overview", "Visão geral"], ["pipeline", "Pipeline"], ["contacts
 function SellerOverview({ tab, setTab }: { tab: string; setTab: (tab: string) => void }) {
   const { profile } = useAuth();
   const { store } = useMyStore();
+  const reduce = useReducedMotion();
   const [mode, setMode] = useState<"month" | "week">("month");
   const [a, setA] = useState<A | null>(null);
   const [bal, setBal] = useState<Bal | null>(null);
@@ -69,7 +72,7 @@ function SellerOverview({ tab, setTab }: { tab: string; setTab: (tab: string) =>
   useEffect(() => {
     if (!store) return;
     const sb = supabaseBrowser();
-    sb.rpc("store_analytics", { p_store: store.id, p_days: 180 }).then(({ data, error }) => {
+    sb.rpc("store_analytics", { p_store: store.id, p_days: HISTORY_DAYS }).then(({ data, error }) => {
       setA(data as A);
       setAnalyticsError(Boolean(error));
     });
@@ -108,11 +111,17 @@ function SellerOverview({ tab, setTab }: { tab: string; setTab: (tab: string) =>
   const s14 = (a?.series ?? []).slice(-14);
   const week = s14.slice(-7).reduce((x, p) => x + Number(p.revenue), 0);
   const prevWeek = s14.slice(0, 7).reduce((x, p) => x + Number(p.revenue), 0);
-  const conv = a && a.visitors > 0 ? (a.paid_orders / a.visitors) * 100 : 0;
+  const conv = a && a.visitors > 0 ? (a.paid_orders / a.visitors) * 100 : null;
   const first = (profile?.full_name ?? "").split(" ")[0];
-  const today = new Date();
-  const from = new Date(Date.now() - (mode === "month" ? 179 : 6) * 864e5);
-  const fmt = (d: Date) => d.toLocaleDateString("pt-AO", { day: "2-digit", month: "short", year: "numeric" });
+  const today = a?.series.at(-1);
+  const isToday = today?.d === new Date().toISOString().slice(0, 10);
+  const indicators = [
+    { label: "Receita paga", value: a ? kz(revenue) : null, period: "Últimos 30 dias", Icon: Wallet, loading: !a && !analyticsError },
+    { label: "Encomendas pagas", value: results?.won, period: "Últimos 30 dias", Icon: ShoppingBag, loading: !results },
+    { label: "Canceladas ou devolvidas", value: results?.lost, period: "Últimos 30 dias", Icon: XCircle, loading: !results },
+    { label: "Visualizações de produtos", value: isToday ? today?.views : null, period: "Hoje · UTC", Icon: Eye, loading: !a && !analyticsError },
+    { label: "Mensagens de clientes", value: results?.messages, period: "Hoje · hora de Angola", Icon: MessageCircle, loading: !results },
+  ];
 
   return (
     <div className="pt-2">
@@ -122,7 +131,7 @@ function SellerOverview({ tab, setTab }: { tab: string; setTab: (tab: string) =>
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <h1 className="text-[26px] font-medium leading-tight tracking-tight text-ink sm:text-4xl">Bem-vindo de volta, <span className="text-ink/60">{first || "Roque"}</span></h1>
               <div className="flex flex-wrap gap-2">
-                <span className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-900/10 bg-white px-4 text-[13px] font-medium text-ink"><CalendarDays className="h-4 w-4" />{fmt(from)} - {fmt(today)}</span>
+                <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-900/10 bg-white px-4 text-[13px] font-medium text-ink"><CalendarDays className="h-4 w-4" />{new Date().toLocaleDateString("pt-AO", { dateStyle: "medium", timeZone: "Africa/Luanda" })}</span>
                 <Link href="/vendedor/produtos/novo" aria-label="Adicionar produto" className="fixed bottom-24 right-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-neutral-950 text-white shadow-lg md:static md:inline-flex md:h-10 md:w-auto md:gap-1.5 md:px-4 md:text-[13px] md:font-semibold"><Plus className="h-5 w-5" /><span className="hidden md:inline">Adicionar produto</span></Link>
               </div>
             </div>
@@ -146,11 +155,13 @@ function SellerOverview({ tab, setTab }: { tab: string; setTab: (tab: string) =>
             </Panel>}
             <div hidden={tab !== "overview"} className="space-y-4">
             <StoreProgress goal={goal} />
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {[["Encomendas pagas", results?.won, "Últimos 30 dias"], ["Canceladas ou devolvidas", results?.lost, "Últimos 30 dias"], ["Mensagens de clientes", results?.messages, "Hoje, hora de Angola"]].map(([label, count, period]) => (
-                <Panel key={label} title={label} subtitle={String(period)}>
-                  {results ? <p className="text-2xl font-semibold tabular-nums">{count ?? "—"}</p> : <div className="skeleton h-8 w-12" />}
-                </Panel>
+            <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+              {indicators.map(({ label, value, period, Icon, loading }) => (
+                <motion.div key={label} whileHover={reduce ? undefined : { y: -4 }}>
+                  <Panel title={label} subtitle={period} action={<span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold/20"><Icon className="size-4" aria-hidden="true" /></span>}>
+                    {loading ? <Skeleton className="h-8 w-16" /> : <p className="text-2xl font-semibold tabular-nums">{value ?? "—"}</p>}
+                  </Panel>
+                </motion.div>
               ))}
               <Panel title="Meta de vendas" subtitle="Últimos 30 dias">
                 <div className="flex items-center gap-3">
@@ -208,8 +219,8 @@ function SellerOverview({ tab, setTab }: { tab: string; setTab: (tab: string) =>
                   <p className="text-center text-[28px] font-semibold tracking-tight">{a ? kz(revenue) : "—"}</p>
                   <div className="-mx-5 -mb-5 mt-2">{a ? <MiniChart data={rev} color="#b9780a" fill="rgba(242,178,27,0.18)" height={120} /> : !analyticsError && <div className="skeleton h-28" />}</div>
                 </Panel>
-                <Panel title="Conversão" subtitle="Encomendas pagas por visitante" action={<span className="grid h-10 w-10 place-items-center rounded-full bg-slate-900/10"><Users className="h-4 w-4" /></span>}>
-                  <div className="flex items-center gap-2"><p className="text-[30px] font-semibold tracking-tight">{conv.toFixed(1)}<span className="text-ink/40">%</span></p></div>
+                <Panel title="Conversão" subtitle={`Encomendas pagas por visitante · últimos ${HISTORY_DAYS} dias`} action={<span className="grid h-10 w-10 place-items-center rounded-full bg-slate-900/10"><Users className="h-4 w-4" /></span>}>
+                  <div className="flex items-center gap-2"><p className="text-[30px] font-semibold tracking-tight">{conv === null ? "—" : <>{conv.toFixed(1)}<span className="text-ink/40">%</span></>}</p></div>
                   <div className="mt-3 grid grid-cols-3 gap-2 rounded-[20px] bg-slate-50 p-3 text-center text-[11px] text-ink/55">
                     <div><b className="block text-base text-ink">{a?.visitors ?? "…"}</b>visitantes</div>
                     <div><b className="block text-base text-ink">{a?.orders ?? "…"}</b>encomendas</div>

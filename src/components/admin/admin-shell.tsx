@@ -7,7 +7,7 @@ import { useAuth, isStaff } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/feedback";
 
-const tabs = [["/admin", "Lojas"], ["/vendedor", "Gestão por loja"], ["/admin/destaques", "Destaques"], ["/admin/servicos", "Serviços"], ["/admin/pagamentos", "Pagamentos e encomendas"], ["/admin/financas", "Central financeira"], ["/admin/partners", "Roque Partners"], ["/admin/consignacao", "AMARROS"], ["/admin/avaliacoes", "Avaliações"], ["/admin/tracking", "Tracking"], ["/admin/config", "Configuração"]];
+const tabs = [["/admin", "Lojas"], ["/vendedor", "Gestão por loja"], ["/admin/servicos", "Serviços e marcações"], ["/admin/destaques", "Destaques"], ["/admin/pagamentos", "Pagamentos e encomendas"], ["/admin/financas", "Central financeira"], ["/admin/partners", "Roque Partners"], ["/admin/consignacao", "AMARROS"], ["/admin/avaliacoes", "Avaliações"], ["/admin/tracking", "Tracking"], ["/admin/config", "Configuração"]];
 const roqueTabs = new Set(["/vendedor", "/admin/destaques", "/admin/servicos"]);
 const teamRoute = "/admin/equipa";
 

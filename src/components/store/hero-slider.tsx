@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { kz } from "@/lib/utils";
 
-export type HeroSlide = { href: string; image: string; alt?: string; tag: string; title: string; subtitle: string; price: number | null; compare: number | null; cta: string };
+export type HeroSlide = { href: string; image: string; alt?: string; tag: string; title: string; subtitle: string; price: number | null; compare: number | null; cta: string; editorial?: boolean };
 
 export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const [i, setI] = useState(0);
@@ -14,21 +14,21 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const reduce = useReducedMotion();
   const n = slides.length;
   useEffect(() => {
-    if (paused || n < 2) return;
+    if (reduce || paused || n < 2) return;
     const t = setInterval(() => setI((v) => (v + 1) % n), 5500);
     return () => clearInterval(t);
-  }, [paused, n]);
+  }, [paused, n, reduce]);
   if (!n) return null;
   const s = slides[i];
   const go = (d: number) => setI((v) => (v + d + n) % n);
 
   return (
     <div
-      className="relative overflow-hidden rounded-[1.6rem] border border-line bg-[linear-gradient(118deg,#fff2f1_0%,#fbf8f7_48%,#eef0f5_100%)] shadow-[0_24px_60px_-44px_rgba(24,24,27,0.5)]"
+      className="relative overflow-hidden rounded-[1.6rem] border border-line bg-white shadow-[0_24px_60px_-44px_rgba(24,24,27,0.5)]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <span className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/70 blur-2xl" aria-hidden />
+      <span className="pointer-events-none absolute -right-16 top-0 h-72 w-72 rounded-full bg-amber-100/55 blur-3xl" aria-hidden />
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={i}
@@ -40,11 +40,11 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
           animate={{ opacity: 1, x: 0 }}
           exit={reduce ? undefined : { opacity: 0, x: -36 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="relative grid h-[270px] grid-cols-[1.08fr_1fr] items-center sm:h-[340px] lg:h-[400px]"
+          className={`relative grid min-h-[290px] items-center sm:min-h-[340px] lg:min-h-[400px] ${s.editorial ? "grid-cols-[1fr_1.08fr]" : "grid-cols-[1.08fr_1fr]"}`}
         >
-          <div className="z-10 pl-5 pr-1 sm:pl-10 lg:pl-12">
+          <div className="z-10 py-10 pl-4 pr-1 sm:pl-8">
             <span className="inline-block rounded-full bg-promo/10 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wide text-promo sm:text-xs">{s.tag}</span>
-            <h2 className="mt-3 text-[25px] font-black uppercase leading-[0.95] tracking-[-0.02em] text-ink sm:text-5xl lg:text-[60px]">{s.title}</h2>
+            <h2 className={`mt-3 break-words font-black tracking-tight text-ink ${s.editorial ? "text-[clamp(1.3rem,3.5vw,3.1rem)] leading-[1.02]" : "text-[25px] uppercase leading-[0.95] sm:text-4xl xl:text-5xl"}`}>{s.title}</h2>
             <p className="mt-2 line-clamp-2 max-w-xs text-[12.5px] leading-snug text-ink/60 sm:mt-4 sm:text-base">{s.subtitle}</p>
             {s.price !== null && <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
               <b className="text-base font-extrabold text-ink sm:text-2xl">{kz(s.price)}</b>
@@ -54,17 +54,16 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               {s.cta}<ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <Link href={s.href} draggable={false} aria-label={s.subtitle || s.title} className="relative flex h-full items-end justify-center">
-            <span className="absolute bottom-[9%] left-1/2 h-[15%] w-[80%] -translate-x-1/2 rounded-[50%] bg-white shadow-[0_22px_30px_-14px_rgba(24,24,27,0.35),inset_0_-8px_14px_rgba(24,24,27,0.06)]" aria-hidden />
+          <Link href={s.href} draggable={false} aria-label={s.subtitle || s.title} className="relative flex h-full min-w-0 items-center justify-center pr-2 sm:pr-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <motion.img
               src={s.image}
               alt={s.alt ?? s.subtitle}
               draggable={false}
               initial={reduce ? false : { y: 22, scale: 0.94 }}
-              animate={{ y: 0, scale: 1 }}
-              transition={{ delay: 0.12, type: "spring", stiffness: 170, damping: 17 }}
-              className="relative z-10 mb-[12%] h-[70%] w-auto max-w-[92%] object-contain mix-blend-multiply"
+              animate={s.editorial && !reduce ? { y: [0, -7, 0], scale: 1 } : { y: 0, scale: 1 }}
+              transition={s.editorial && !reduce ? { y: { duration: 5, repeat: Infinity, ease: "easeInOut" } } : { delay: 0.12, type: "spring", stiffness: 170, damping: 17 }}
+              className={`relative z-10 w-full max-h-[300px] object-contain ${s.editorial ? "drop-shadow-[0_16px_12px_rgba(65,29,24,0.23)]" : "mix-blend-multiply"}`}
             />
           </Link>
         </motion.div>

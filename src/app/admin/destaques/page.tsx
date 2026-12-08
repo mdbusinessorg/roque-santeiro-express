@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Camera, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { BANNER_LIMITS, HOME_MERCHANDISING_KEY, parseHomeMerchandising, validBanner, type HomeBanner, type HomeMerchandising } from "@/lib/home-merchandising";
+import { BANNER_LIMITS, DEVICE_HERO, HOME_MERCHANDISING_KEY, parseHomeMerchandising, validBanner, type HomeBanner, type HomeMerchandising } from "@/lib/home-merchandising";
 import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 import { Skeleton, Toast } from "@/components/ui/feedback";
 import { isNative, takePhoto } from "@/lib/native";
@@ -76,7 +76,7 @@ function BannerEditor() {
   }
 
   async function sendPicture(group: Group, id: string, file: File) {
-    update(group, id, { image: await uploadMedia(file, "destaques") });
+    update(group, id, { image: await uploadMedia(file, "destaques", { preserveTransparency: group === "hero" }) });
     await pending.clear(); setTarget(null); clearTarget();
   }
 
@@ -90,6 +90,7 @@ function BannerEditor() {
     void run(async () => {
       const { error } = await supabaseBrowser().from("settings").upsert({ key: HOME_MERCHANDISING_KEY, value: banners });
       if (error) throw error;
+      setBase(banners);
       clearBanners();
       setMessage({ text: "Destaques guardados. A página inicial pode demorar até um minuto a actualizar." });
     });
@@ -98,7 +99,7 @@ function BannerEditor() {
   if (!banners) return message ? <p role="alert" className="card p-4 text-red-700">{message.text}</p> : <Skeleton className="h-48" />;
   return (
     <form onSubmit={save} className="max-w-4xl space-y-5">
-      <p className="text-sm text-ink/65">Personalize os cartões da página inicial. Sem cartões personalizados, a loja destaca automaticamente os produtos do catálogo.</p>
+      <p className="text-sm text-ink/65">Personalize os cartões da página inicial. Sem cartões personalizados, o hero mostra a composição de tecnologia e os produtos do catálogo.</p>
       {target && pending.files[0] && <div className="card flex flex-wrap items-center gap-2 p-3 text-sm">
         <span>Imagem por carregar: {pending.files[0].name}</span>
         <button type="button" disabled={working || !banners[target.group].some((item) => item.id === target.id)} onClick={() => void run(() => sendPicture(target.group, target.id, pending.files[0]))} className="btn-ghost">Retomar</button>
@@ -110,6 +111,7 @@ function BannerEditor() {
           <section key={id} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold">{label}</h2>
+              {id === "hero" && !banners.hero.length && <button type="button" className="btn-ghost min-h-11" onClick={() => change("hero", () => [DEVICE_HERO])}>Editar hero de tecnologia</button>}
               <button type="button" disabled={banners[id].length >= BANNER_LIMITS[id]} className="btn-ghost min-h-11"
                 onClick={() => change(id, (rows) => [...rows, { id: crypto.randomUUID(), title: "", subtitle: "", href: "", image: "", alt: "", cta: "Ver produtos" }])}>
                 <Plus className="h-4 w-4" /> Adicionar cartão

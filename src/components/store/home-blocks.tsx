@@ -4,7 +4,7 @@ import type { Category, Product } from "@/lib/types";
 import { kz } from "@/lib/utils";
 import { HeroSlider, type HeroSlide } from "@/components/store/hero-slider";
 import { Marquee } from "@/components/effects/marquee";
-import type { HomeBanner } from "@/lib/home-merchandising";
+import { DEVICE_HERO, type HomeBanner } from "@/lib/home-merchandising";
 
 const trust = [
   { icon: Truck, t: "Entrega em todas as províncias" },
@@ -34,7 +34,10 @@ function PromoCard({ href, image, tag, title, sub, tone }: { href: string; image
 export function Hero({ featured, all = [], deals = [], fresh = [], cats = [], custom = [] }: { featured: Product[]; all?: Product[]; deals?: Product[]; fresh?: Product[]; cats?: Category[]; custom?: HomeBanner[] }) {
   const seen = new Set<string>();
   const pool = [...deals, ...featured, ...all].filter((p) => p.images?.[0] && p.stock > 0 && !seen.has(p.id) && !!seen.add(p.id));
-  const slides: HeroSlide[] = custom.length ? custom.map((banner) => ({ ...banner, tag: "Em destaque", price: null, compare: null })) : pool.slice(0, 4).map((p, k) => ({
+  const slides: HeroSlide[] = (custom.length ? custom : [DEVICE_HERO]).map((banner) => ({
+    ...banner, tag: banner.id === DEVICE_HERO.id ? "Tecnologia" : "Em destaque", price: null, compare: null, editorial: true,
+  }));
+  if (!custom.length) slides.push(...pool.slice(0, 3).map((p, k) => ({
     href: `/produto/${p.slug}`,
     image: p.images[0],
     tag: pct(p) ? `-${pct(p)}% de desconto` : "Em destaque",
@@ -43,7 +46,7 @@ export function Hero({ featured, all = [], deals = [], fresh = [], cats = [], cu
     price: p.price,
     compare: pct(p) ? p.compare_at_price : null,
     cta: p.brand ? `Comprar ${p.brand}` : "Comprar agora",
-  }));
+  })));
   const shown = new Set(slides.map((s) => s.href));
   const best = [...deals].filter((p) => p.images?.[0] && pct(p)).sort((a, b) => pct(b) - pct(a))[0];
   const nova = [...fresh, ...all].find((p) => p.images?.[0] && p.stock > 0 && !shown.has(`/produto/${p.slug}`) && p.id !== best?.id && p.category_id !== best?.category_id);

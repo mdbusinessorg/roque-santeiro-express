@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/native-link";
-import { motion } from "motion/react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { anonId, interact } from "@/lib/tracking";
 import { PRODUCT_SELECT, type Product } from "@/lib/types";
@@ -31,12 +30,11 @@ export function RecoRail({ kind, title, subtitle, productId, exclude = [], limit
         <div><h2 className="text-lg font-extrabold tracking-tight">{title}</h2>{subtitle && <p className="text-xs text-ink/55">{subtitle}</p>}</div>
         {href && <Link href={href} className="text-sm font-semibold text-brand-600">Ver mais</Link>}
       </div>
-      <div className="no-scrollbar -mx-3 mt-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2">
-        {items.map((p, i) => (
-          <motion.div key={p.id} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: Math.min(i, 6) * 0.05 }}
-            className="w-[44%] shrink-0 snap-start sm:w-48" onClickCapture={() => interact({ kind: "rec_click", product_id: p.id, context: kind })}>
+      <div className="no-scrollbar -mx-3 mt-3 flex snap-x items-stretch gap-3 overflow-x-auto px-3 pb-2">
+        {items.map((p) => (
+          <div key={p.id} className="w-[44%] shrink-0 snap-start sm:w-48" onClickCapture={() => interact({ kind: "rec_click", product_id: p.id, context: kind })}>
             <ProductCard p={p} />
-          </motion.div>
+          </div>
         ))}
       </div>
     </section>

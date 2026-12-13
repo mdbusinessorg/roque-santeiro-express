@@ -1,10 +1,9 @@
 import { RecoRail } from "@/components/recs/reco-rail";
-import { Zap } from "lucide-react";
+import { ArrowRight, ShieldCheck, Store, Truck, Zap } from "lucide-react";
 import { getCategories, getHomeMerchandising, getProduct, getProducts } from "@/lib/data/queries";
 import { ProductCard, ProductGrid, Section } from "@/components/store/product-card";
 import { CategoryStrip, Hero, HomeHighlights, QuadCards, TrustMarquee } from "@/components/store/home-blocks";
-import { FlowButton } from "@/components/effects/flow-button";
-import { WordsStagger } from "@/components/effects/words-stagger";
+import Link from "@/components/ui/native-link";
 import { ArcSpotlight } from "@/components/store/arc-spotlight";
 import { RevealGrid } from "@/components/store/reveal-grid";
 import { UniverseEntry } from "@/components/universe/entry";
@@ -108,11 +107,22 @@ export default async function Home() {
       <RecoRail kind="popular_week" title="Populares esta semana" subtitle="Mais procurados nos últimos 7 dias" />
       <RecoRail kind="top_rated" title="Mais bem avaliados" subtitle="Ranking por avaliações verificadas" href="/pesquisa?ordem=avaliacao" />
 
-      <section className="card mt-8 overflow-hidden p-6 sm:p-10">
-        <WordsStagger className="text-[22px] font-bold leading-snug tracking-tight text-ink sm:text-3xl">
-          Tem uma loja? Venda para toda Angola no Roque Santeiro Express. Abra a sua loja grátis, publique produtos e receba as suas vendas.
-        </WordsStagger>
-        <div className="mt-5"><FlowButton href="/vender">Tornar-se vendedor</FlowButton></div>
+      <section aria-labelledby="seller-heading" className="mt-8 overflow-hidden rounded-[1.4rem] bg-neutral-950 p-5 text-white sm:p-8 lg:p-10">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-12">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-amber-300">Para vendedores</p>
+            <h2 id="seller-heading" className="mt-2 max-w-[20ch] text-balance text-3xl font-black leading-tight tracking-tight sm:text-4xl">Leve os seus produtos a toda Angola.</h2>
+            <p className="mt-3 max-w-[50ch] text-sm leading-relaxed text-white/80 sm:text-base">Ganhe uma montra online no Roque Santeiro Express. A nossa equipa ajuda a gerir os produtos, o stock e as encomendas.</p>
+            <Link href="/vender" className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-amber-300 px-5 text-center text-sm font-bold text-neutral-950 transition-colors hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300 sm:w-auto">
+              Abrir a minha loja grátis <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+            </Link>
+          </div>
+          <ul className="grid gap-3 border-t border-white/20 pt-4 text-sm font-medium lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+            <li className="flex items-center gap-3"><Store aria-hidden="true" className="size-5 shrink-0 text-amber-300" /> <span>Sem custo de abertura. Só paga comissão quando vende.</span></li>
+            <li className="flex items-center gap-3"><Truck aria-hidden="true" className="size-5 shrink-0 text-amber-300" /> <span>Entregas em todas as províncias.</span></li>
+            <li className="flex items-center gap-3"><ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-amber-300" /> <span>Pagamentos verificados pela nossa equipa antes do envio.</span></li>
+          </ul>
+        </div>
       </section>
       <Newsletter />
     </div>

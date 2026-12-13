@@ -82,7 +82,7 @@ export function ArcSpotlight({ products, label = "Em destaque", className }: { p
             return (
               <motion.div key={it.id} className="pointer-events-none absolute bottom-0 left-1/2 h-[90%] w-[58%] max-w-[330px] overflow-hidden rounded-t-full bg-white shadow-[0_-18px_50px_-30px_rgba(24,24,27,.45)] ring-1 ring-white/80" style={{ x: "-50%", zIndex: d === 0 ? 3 : 1, transformOrigin: "50% 100%" }}
                 initial={false}
-                animate={{ translateX: `${d * 86}%`, scale: d === 0 ? 1 : 0.5, opacity: far ? 0 : d === 0 ? 1 : 0.5, rotate: d * 7, filter: d === 0 ? "blur(0px)" : "blur(2px)" }}
+                animate={{ translateX: `${d * 86}%`, scale: d === 0 ? 1 : 0.5, opacity: far ? 0 : d === 0 ? 1 : 0.5, rotate: d * 7 }}
                 transition={reduce ? { duration: 0 } : SPRING}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={it.images[0]} alt={d === 0 ? it.name : ""} draggable={false} loading={Math.abs(d) <= 1 ? "eager" : "lazy"} className="h-full w-full object-cover" />

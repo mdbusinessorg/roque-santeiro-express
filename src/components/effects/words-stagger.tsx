@@ -17,7 +17,7 @@ export function WordsStagger({ children, className, stagger = 0.06, delay = 0 }:
         <motion.span
           key={i}
           className="inline-block"
-          variants={{ hidden: { opacity: 0.12, y: 6, filter: "blur(4px)" }, visible: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.45 } } }}
+          variants={{ hidden: { opacity: 0.12, y: 6 }, visible: { opacity: 1, y: 0, transition: { duration: 0.45 } } }}
         >
           {w}
         </motion.span>

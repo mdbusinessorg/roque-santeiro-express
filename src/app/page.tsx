@@ -9,7 +9,6 @@ import { RevealGrid } from "@/components/store/reveal-grid";
 import { UniverseEntry } from "@/components/universe/entry";
 import { mixByStore } from "@/lib/data/mix";
 import { RecentlyViewed } from "@/components/store/recently-viewed";
-import { Newsletter } from "@/components/store/newsletter";
 import { FlexCarousel } from "@/components/effects/flex-carousel";
 import { SnapShowcase } from "@/components/effects/snap-showcase";
 import { kz } from "@/lib/utils";
@@ -124,7 +123,6 @@ export default async function Home() {
           </ul>
         </div>
       </section>
-      <Newsletter />
     </div>
   );
 }

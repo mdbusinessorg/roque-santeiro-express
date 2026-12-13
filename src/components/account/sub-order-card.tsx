@@ -2,7 +2,7 @@
 
 import Link from "@/components/ui/native-link";
 import { motion } from "motion/react";
-import { AlertTriangle, Check, Package, Store, Truck } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Package, Store, Truck } from "lucide-react";
 import { DELIVERY, SUB_STATUS, kz } from "@/lib/utils";
 
 export type SubEvent = { id?: number; status: string; note: string | null; created_at: string };
@@ -32,17 +32,17 @@ export function Timeline({ status, events, createdAt }: { status: string; events
       {steps.map((s, i) => {
         const e = reached.get(s); const done = !!e || FLOW.indexOf(s) <= lastIdx; const active = s === cur && !bad;
         return (
-          <motion.li key={s} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className="relative flex gap-3 pb-4 last:pb-0">
-            {i < steps.length - 1 && <span className="absolute left-[11px] top-6 h-full w-0.5 bg-line"><motion.span className="block w-full bg-neutral-900" initial={{ height: 0 }} animate={{ height: done && FLOW.indexOf(steps[i + 1]) <= lastIdx ? "100%" : 0 }} transition={{ duration: 0.5, delay: i * 0.08 }} /></span>}
-            <span className={`relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${done ? "border-neutral-900 bg-neutral-900 text-white" : "border-slate-900/15 bg-slate-900/10"}`}>
+          <li key={s} aria-current={active ? "step" : undefined} className="relative flex gap-3 pb-3">
+            {i < steps.length - 1 && <span aria-hidden="true" className={`absolute bottom-0 left-[11px] top-6 w-0.5 ${done && FLOW.indexOf(steps[i + 1]) <= lastIdx ? "bg-neutral-900" : "bg-line"}`} />}
+            <span aria-hidden="true" className={`relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full border ${done ? "border-neutral-900 bg-neutral-900 text-white" : "border-transparent"}`}>
               {done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-              {active && <span className="absolute inset-0 animate-ping rounded-full bg-neutral-900/30 motion-reduce:hidden" />}
+              {!done && <span className="size-2.5 rounded-full border border-neutral-400 bg-white" />}
             </span>
             <div className="min-w-0 pt-0.5">
-              <p className={`text-sm ${done ? "font-semibold text-ink" : "text-ink/45"}`}>{SUB_STATUS[s]}</p>
+              <p className={`text-sm ${done ? "font-semibold text-ink" : "text-ink/65"}`}>{SUB_STATUS[s]}</p>
               {e && <p className="text-[11.5px] text-ink/50">{fmt(e.created_at)}{e.note ? ` · ${e.note}` : ""}</p>}
             </div>
-          </motion.li>
+          </li>
         );
       })}
       {bad && (
@@ -50,11 +50,13 @@ export function Timeline({ status, events, createdAt }: { status: string; events
       )}
       {evs.length > 0 && (
         <li className="mt-3 list-none">
-          <details className="rounded-2xl bg-mist p-3 text-xs">
-            <summary className="cursor-pointer font-semibold text-ink/70">Histórico completo ({evs.length})</summary>
-            <ul className="mt-2 space-y-1.5">
+          <details className="group rounded-2xl bg-mist text-xs">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              Histórico completo ({evs.length}) <ChevronDown aria-hidden="true" className="size-4 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
+            </summary>
+            <ul className="space-y-1.5 border-t border-line px-3 py-3">
               {[...evs].reverse().map((e, i) => (
-                <li key={e.id ?? i} className="flex justify-between gap-3"><span className="font-medium">{SUB_STATUS[e.status] ?? e.status}{e.note ? <span className="font-normal text-ink/55"> · {e.note}</span> : null}</span><span className="shrink-0 text-ink/45">{fmt(e.created_at)}</span></li>
+                <li key={e.id ?? i} className="flex flex-wrap justify-between gap-x-3 gap-y-1"><span className="min-w-0 font-medium break-words">{SUB_STATUS[e.status] ?? e.status}{e.note ? <span className="font-normal text-ink/65"> · {e.note}</span> : null}</span><span className="text-ink/65">{fmt(e.created_at)}</span></li>
               ))}
             </ul>
           </details>
@@ -67,28 +69,35 @@ export function Timeline({ status, events, createdAt }: { status: string; events
 export function SubOrderCard({ s, onConfirm, createdAt }: { s: SubOrder; onConfirm?: (id: string) => void; createdAt?: string }) {
   const events = s.sub_order_events ?? [];
   return (
-    <div className="card p-4">
-      <div className="flex items-center justify-between gap-2">
-        <Link href={`/loja/${s.stores.slug}`} className="flex items-center gap-2 font-bold text-ink hover:text-brand-600"><Store className="h-4 w-4 text-brand-600" />{s.stores.name}</Link>
-        <motion.span key={s.status} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-600">{SUB_STATUS[s.status]}</motion.span>
+    <article className="card p-4 sm:p-5">
+      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <h3 className="max-w-full min-w-0"><Link href={`/loja/${s.stores.slug}`} title={s.stores.name} className="flex min-w-0 items-center gap-2 font-bold text-ink hover:text-brand-600"><Store aria-hidden="true" className="size-4 shrink-0" /><span className="truncate">{s.stores.name}</span></Link></h3>
+        <motion.span key={s.status} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="shrink-0 rounded-full bg-mist px-2.5 py-1 text-xs font-bold text-ink">{SUB_STATUS[s.status]}</motion.span>
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink/60">
+      <ul className="my-4 divide-y divide-line rounded-xl bg-mist/60 px-3">
+        {s.order_items.map((i) => (
+          <li key={i.id} className="flex items-center gap-3 py-3">
+            {i.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={i.image} alt="" className="size-12 shrink-0 rounded-lg bg-white object-contain p-1" />
+            ) : <Package aria-hidden="true" className="size-12 shrink-0 rounded-lg bg-white p-3 text-ink/60" />}
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-sm font-semibold">{i.name}</p>
+              <p className="mt-0.5 text-xs text-ink/65">Qtd. {i.quantity}</p>
+            </div>
+            <p className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{kz(i.line_total)}</p>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-x-4 gap-y-2 border-b border-line pb-4 text-xs text-ink/65">
         <span className="flex items-center gap-1"><Truck className="h-3.5 w-3.5" />{DELIVERY[s.delivery_method]} · {kz(s.shipping_fee)}</span>
         {s.carrier && <span>Transportador: <b className="text-ink">{s.carrier}</b></span>}
         {s.tracking_code && <span>Código: <b className="font-mono text-ink">{s.tracking_code}</b></span>}
         {s.estimated_delivery && s.status !== "delivered" && <span>Previsão: <b className="text-ink">{new Date(s.estimated_delivery).toLocaleDateString("pt-AO")}</b></span>}
       </div>
       <Timeline status={s.status} events={events} createdAt={createdAt} />
-      {s.order_items.map((i) => (
-        <div key={i.id} className="mt-3 flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={i.image} alt="" className="h-14 w-14 rounded-xl bg-mist object-contain p-1" />
-          <p className="line-clamp-2 flex-1 text-sm">{i.name} <span className="text-ink/50">× {i.quantity}</span></p>
-          <p className="text-sm font-semibold">{kz(i.line_total)}</p>
-        </div>
-      ))}
       {onConfirm && s.status === "delivered" && !s.received_confirmed_at && <button onClick={() => onConfirm(s.id)} className="btn-primary mt-3 w-full"><Package className="h-4 w-4" />Confirmar que recebi</button>}
       {s.received_confirmed_at && <p className="mt-3 text-xs font-semibold text-emerald-600">Recepção confirmada em {new Date(s.received_confirmed_at).toLocaleDateString("pt-AO")}</p>}
-    </div>
+    </article>
   );
 }

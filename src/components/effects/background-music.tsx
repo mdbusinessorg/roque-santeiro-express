@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Volume2, VolumeX } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { DEFAULT_MUSIC, MUSIC_KEY, musicUrl } from "@/lib/music";
+import { isTransactionalRoute } from "@/lib/transactional-route";
 
 const STATE = "rs-music";
 type Saved = { src?: string; t?: number; muted?: boolean };
@@ -16,12 +18,14 @@ function save(value: Saved) { try { localStorage.setItem(STATE, JSON.stringify({
  *  assistente e mostra o estado real. Depois de silenciar, a música
  *  só volta a tocar clicando outra vez no botão. */
 export function BackgroundMusic() {
+  const hidden = isTransactionalRoute(usePathname());
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const mutedRef = useRef(false);
   const suppressRef = useRef(0);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
+    if (hidden) return;
     // Cada página é um carregamento novo: retoma-se do ponto onde a música ia.
     const last = saved();
     mutedRef.current = Boolean(last.muted);
@@ -75,7 +79,7 @@ export function BackgroundMusic() {
       a.pause();
       audioRef.current = null;
     };
-  }, []);
+  }, [hidden]);
 
   function toggle() {
     const a = audioRef.current;
@@ -85,6 +89,8 @@ export function BackgroundMusic() {
     if (mutedRef.current) a.pause();
     else if (!document.hidden && suppressRef.current === 0) void a.play().catch(() => {});
   }
+
+  if (hidden) return null;
 
   return (
     <button

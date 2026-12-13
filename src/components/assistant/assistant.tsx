@@ -8,16 +8,18 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { useCart } from "@/lib/cart/cart";
 import { anonId, interact } from "@/lib/tracking";
 import { cn, kz } from "@/lib/utils";
+import { isTransactionalRoute } from "@/lib/transactional-route";
 
 type Pick = { id: string; store_id: string; demo?: boolean; slug: string; name: string; price: number; compare_at_price: number | null; image: string | null; store: string; store_slug: string; stock: number };
 type Turn = { role: "user" | "assistant"; content: string; products?: Pick[]; error?: boolean };
 
 const KEY = "rs-assistant";
 const IDEAS = ["O que me recomendas hoje?", "Quero comer algo até 5 000 Kz", "Um presente até 20 000 Kz", "Ofertas que valem a pena"];
-const HIDE = /^\/(admin|vendedor|checkout|entrar|registar)/;
+const HIDE = /^\/(admin|vendedor|entrar|registar)/;
 
 export function Assistant() {
   const path = usePathname();
+  const hidden = HIDE.test(path) || isTransactionalRoute(path);
   const { add } = useCart();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -29,13 +31,13 @@ export function Assistant() {
   useEffect(() => { try { setTurns(JSON.parse(sessionStorage.getItem(KEY) || "[]")); } catch {} }, []);
   useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify(turns.slice(-20))); } catch {} end.current?.scrollIntoView({ block: "end" }); }, [turns, busy]);
   useEffect(() => {
-    if (!open) return;
+    if (!open || hidden) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", esc);
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", esc); };
-  }, [open]);
+  }, [open, hidden]);
 
   async function ask(q: string) {
     const question = q.trim();
@@ -70,7 +72,7 @@ export function Assistant() {
     setTimeout(() => void ask(last.content), 0);
   }
 
-  if (HIDE.test(path)) return null;
+  if (hidden) return null;
 
   return (
     <>

@@ -41,7 +41,8 @@
   --foreground: #0f172a;
 }
 
-html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; overflow-x: clip; max-width: 100%; }
+.overflow-x-auto { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 body {
   background:
     radial-gradient(1100px 520px at 85% -10%, rgba(0, 0, 0, 0.035) 0%, transparent 62%),
@@ -50,7 +51,9 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
+  overscroll-behavior-x: none;
 }
 
 @utility glass {

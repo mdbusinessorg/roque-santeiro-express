@@ -2,14 +2,14 @@
 
 import Link from "@/components/ui/native-link";
 import { usePathname } from "next/navigation";
-import { Home, LayoutGrid, ShoppingCart, Store, User } from "lucide-react";
+import { CalendarCheck, Home, LayoutGrid, ShoppingCart, User } from "lucide-react";
 import { useCart } from "@/lib/cart/cart";
 import { cn } from "@/lib/utils";
 
 const tabs = [
   { href: "/", label: "Início", icon: Home },
   { href: "/categorias", label: "Categorias", icon: LayoutGrid },
-  { href: "/lojas", label: "Lojas", icon: Store },
+  { href: "/servicos", label: "Serviços", icon: CalendarCheck },
   { href: "/carrinho", label: "Carrinho", icon: ShoppingCart },
   { href: "/conta", label: "Conta", icon: User },
 ];

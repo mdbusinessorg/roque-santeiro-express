@@ -11,6 +11,7 @@ import type { Category } from "@/lib/types";
 import { useMyStore } from "@/components/seller/use-my-store";
 import { StoreGate } from "@/components/seller/store-gate";
 import { useDraftFiles, useDraftState } from "@/lib/form-draft";
+import { cutoutWhiteBackground } from "@/lib/images/cutout";
 
 export default function ProductForm({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -18,7 +19,7 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
   const router = useRouter();
   const { store } = useMyStore();
   const [cats, setCats] = useState<Category[]>([]);
-  const [base, setBase] = useState({ name: "", brand: "", sku: "", price: "", compare_at_price: "", stock: "1", category_id: "", description: "", status: "active", specs: "", shipping_fee: "", delivery_time: "", video_url: "", sponsored: false, featured: false });
+  const [base, setBase] = useState({ name: "", brand: "", sku: "", price: "", compare_at_price: "", stock: "1", category_id: "", description: "", status: "active", specs: "", shipping_fee: "", delivery_time: "", video_url: "", sponsored: false, featured: false, audience: "unissexo", cutout: true });
   const [baseImages, setBaseImages] = useState<string[]>([]);
   const scope = `product.${store.id}.${id}`;
   const [draft, setF, clearFields] = useDraftState<typeof base | null>(scope, null);
@@ -40,7 +41,7 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
       if (!p) { setErr("Produto não encontrado na loja seleccionada."); return; }
       setBase({ name: p.name, brand: p.brand ?? "", sku: p.sku ?? "", price: String(p.price), compare_at_price: p.compare_at_price ? String(p.compare_at_price) : "", stock: String(p.stock),
         category_id: p.category_id ?? "", description: p.description ?? "", status: p.status, specs: Object.entries(p.specs ?? {}).map(([k, v]) => `${k}: ${v}`).join("\n"),
-        shipping_fee: p.shipping_fee != null ? String(p.shipping_fee) : "", delivery_time: p.delivery_time ?? "", video_url: p.video_url ?? "", sponsored: !!p.sponsored, featured: !!p.featured });
+        shipping_fee: p.shipping_fee != null ? String(p.shipping_fee) : "", delivery_time: p.delivery_time ?? "", video_url: p.video_url ?? "", sponsored: !!p.sponsored, featured: !!p.featured, audience: p.audience ?? "unissexo", cutout: true });
       setBaseImages(p.images ?? []);
       setProductReady(true);
     });
@@ -64,14 +65,17 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
     lock.current = true;
     setBusy(true); setErr(null);
     try {
-    const submittedImages = [...new Set([...images, ...await Promise.all(attachments.files.map((file) => uploadMedia(file, "produtos")))])].slice(0, 8);
+    const submittedImages = [...new Set([...images, ...await Promise.all(attachments.files.map(async (file) => {
+      const cut = f.cutout ? await cutoutWhiteBackground(file) : file;
+      return uploadMedia(cut, "produtos", { preserveTransparency: cut !== file });
+    }))])].slice(0, 8);
     const productId = isNew ? draftId || crypto.randomUUID() : id;
     if (isNew) setDraftId(productId);
     const specs = Object.fromEntries(f.specs.split("\n").map((l) => l.split(":")).filter((x) => x.length >= 2 && x[0].trim()).map(([k, ...v]) => [k.trim(), v.join(":").trim()]));
     const row = {
       name: f.name.trim(), brand: f.brand.trim() || null, sku: f.sku.trim() || null, price: Number(f.price), stock: Math.max(0, Number(f.stock) || 0),
       compare_at_price: f.compare_at_price ? Number(f.compare_at_price) : null, category_id: f.category_id || null, description: f.description.trim(), status: f.status, specs, images: submittedImages,
-      shipping_fee: f.shipping_fee ? Number(f.shipping_fee) : null, delivery_time: f.delivery_time.trim() || null, video_url: f.video_url.trim() || null, sponsored: f.sponsored, featured: f.featured,
+      shipping_fee: f.shipping_fee ? Number(f.shipping_fee) : null, delivery_time: f.delivery_time.trim() || null, video_url: f.video_url.trim() || null, sponsored: f.sponsored, featured: f.featured, audience: f.audience,
     };
     const sb = supabaseBrowser();
     const write = (r: Record<string, unknown>) =>
@@ -116,6 +120,16 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
               )}
             </div>
           </div>
+          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-brand-100 p-3 text-sm"><input type="checkbox" className="accent-brand-600" checked={f.cutout} onChange={(e) => setF({ ...f, cutout: e.target.checked })} /><span>Remover o fundo branco das fotos novas<span className="block text-xs text-ink/55">O produto fica recortado em cima da base. Fotos PNG já sem fundo mantêm a transparência.</span></span></label>
+          <fieldset>
+            <legend className="label">Universo</legend>
+            <div className="grid grid-cols-3 rounded-full bg-neutral-900/[0.06] p-1 text-sm font-semibold">
+              {([["masculino", "Masculino"], ["feminino", "Feminino"], ["unissexo", "Ambos"]] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={f.audience === value} onClick={() => setF({ ...f, audience: value })} className={`min-h-11 rounded-full transition ${f.audience === value ? "bg-white text-ink shadow-sm" : "text-ink/60"}`}>{label}</button>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-ink/55">O produto é agrupado automaticamente no Universo escolhido; «Ambos» aparece nos dois.</p>
+          </fieldset>
           <div><label className="label">Nome</label><input required value={f.name} onChange={set("name")} className="input" /></div>
           <div className="grid grid-cols-2 gap-3">
             <div><label className="label">Preço (Kz)</label><input required inputMode="numeric" value={f.price} onChange={set("price")} className="input" /></div>

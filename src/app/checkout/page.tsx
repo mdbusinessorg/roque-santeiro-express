@@ -9,7 +9,7 @@ import { WhatsAppPurchase } from "@/components/store/whatsapp-purchase";
 import { BankTransfer } from "@/components/store/bank-transfer";
 import { attributeOrder } from "@/components/partners/ref-capture";
 import { useRouter } from "next/navigation";
-import { Landmark, Loader2, Lock, Store } from "lucide-react";
+import { Check, Landmark, Loader2, Lock, ShieldCheck, Store } from "lucide-react";
 import { useCart } from "@/lib/cart/cart";
 import { useAuth } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -119,9 +119,16 @@ export default function CheckoutPage() {
   return (
     <form id="checkout-form" onSubmit={(event) => { event.preventDefault(); void placeOrder(); }} className="pt-5 lg:grid lg:grid-cols-[1fr_360px] lg:gap-5">
       <div className="space-y-4">
-        <h1 className="px-1 text-2xl font-extrabold tracking-tight">Finalizar compra</h1>
-        <section className="card space-y-3 p-4">
-          <h2 className="font-bold">1. Contacto e endereço</h2>
+        <div className="px-1">
+          <h1 className="text-2xl font-extrabold tracking-tight">Finalizar compra</h1>
+          <ol className="mt-2 flex items-center gap-2 text-[11.5px] font-semibold text-ink/45">
+            <li className="text-ink/70">Carrinho</li><li aria-hidden className="h-px w-5 bg-neutral-900/20" />
+            <li className="rounded-full bg-neutral-950 px-2.5 py-1 text-white">Dados e pagamento</li><li aria-hidden className="h-px w-5 bg-neutral-900/20" />
+            <li>Confirmação</li>
+          </ol>
+        </div>
+        <section className="card space-y-4 p-4 sm:p-5">
+          <h2 className="flex items-center gap-2.5 text-[15px] font-extrabold tracking-tight"><span className="grid size-7 place-items-center rounded-full bg-neutral-950 text-xs font-bold text-white">1</span>Contacto e endereço</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className="label">Nome</label><input required value={f.name} onChange={set("name")} className="input" /></div>
             <div><label className="label">Telefone</label><input required value={f.phone} onChange={set("phone")} inputMode="tel" className="input" /></div>
@@ -132,15 +139,15 @@ export default function CheckoutPage() {
           </div>
         </section>
         <section className="card space-y-3 p-4">
-          <h2 className="font-bold">2. Entrega</h2>
+          <h2 className="flex items-center gap-2.5 text-[15px] font-extrabold tracking-tight"><span className="grid size-7 place-items-center rounded-full bg-neutral-950 text-xs font-bold text-white">2</span>Entrega</h2>
           <p className="text-xs text-ink/55">O envio é calculado pela distância até à província de entrega ({f.province}).</p>
           {Object.entries(groups).map(([sid, g]) => (
-            <div key={sid} className="rounded-2xl border border-brand-100 p-3">
-              <p className="flex items-center gap-2 text-sm font-bold text-brand-800"><Store className="h-4 w-4" />{g[0].store_name} <span className="font-normal text-ink/50">· {g.length} {g.length === 1 ? "artigo" : "artigos"}</span></p>
+            <div key={sid} className="rounded-2xl bg-mist p-3">
+              <p className="flex items-center gap-2 text-sm font-bold text-ink"><Store className="h-4 w-4" />{g[0].store_name} <span className="font-normal text-ink/50">· {g.length} {g.length === 1 ? "artigo" : "artigos"}</span></p>
               <div className="mt-2 grid gap-2">
                 {(stores[sid]?.delivery_methods ?? ["rse"]).map((m) => (
-                  <label key={m} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm ${delivery[sid] === m ? "border-brand-500 bg-brand-50" : "border-brand-100"}`}>
-                    <input type="radio" name={`d-${sid}`} checked={delivery[sid] === m} onChange={() => setDelivery({ ...delivery, [sid]: m })} className="accent-brand-600" />
+                  <label key={m} className={`flex cursor-pointer items-center gap-3 rounded-2xl border bg-white p-3.5 text-sm transition ${delivery[sid] === m ? "border-neutral-950 ring-1 ring-neutral-950" : "border-neutral-900/10"}`}>
+                    <input type="radio" name={`d-${sid}`} checked={delivery[sid] === m} onChange={() => setDelivery({ ...delivery, [sid]: m })} className="size-4 accent-neutral-950" />
                     <span className="flex-1">{DELIVERY[m]}<span className="block text-xs text-ink/55">{DELIVERY_HINT[m]}</span></span><span className="font-semibold">{feeFor(m) ? kz(feeFor(m)) : "Grátis"}</span>
                   </label>
                 ))}
@@ -149,37 +156,37 @@ export default function CheckoutPage() {
           ))}
         </section>
         <section className="card space-y-3 p-4">
-          <h2 className="font-bold">3. Pagamento</h2>
+          <h2 className="flex items-center gap-2.5 text-[15px] font-extrabold tracking-tight"><span className="grid size-7 place-items-center rounded-full bg-neutral-950 text-xs font-bold text-white">3</span>Pagamento</h2>
           <p className="text-xs text-ink/55">Escolha como quer pagar. A encomenda fica <b>Pendente de confirmação</b> até a nossa equipa verificar o pagamento.</p>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
             {(["multicaixa_express", "paypay", "unitel_money", "transfer", "cash_on_delivery"] as const).map((k) => {
               const info = PAYMENT_INFO[k];
               const on = pay === k;
               return (
-                <label key={k} className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border p-3 text-center transition ${on ? "border-beige/60 bg-beige/10 ring-2 ring-beige/20" : "border-slate-900/10 bg-slate-50 hover:border-slate-900/25"}`}>
+                <label key={k} className={`relative flex min-h-[92px] cursor-pointer justify-center flex-col items-center gap-2 rounded-2xl border p-3 text-center transition active:scale-[0.98] ${on ? "border-neutral-950 bg-white ring-1 ring-neutral-950" : "border-neutral-900/10 bg-mist hover:border-neutral-900/25"}`}>
                   <input type="radio" name="pay" className="sr-only" checked={on} onChange={() => setPay(k)} />
                   {k === "transfer" ? <Landmark aria-hidden className="h-9 w-9 rounded-xl bg-white p-1.5 ring-1 ring-slate-200" /> : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={info.logo} alt={info.alt} className="h-9 w-auto max-w-[130px] rounded-xl bg-white object-contain p-1 ring-1 ring-slate-200" />
                   )}
-                  <span className="text-[13px] font-bold text-ink">{PAY_METHOD[k]}</span>
-                  {on && <span className="rounded-full bg-neutral-900 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-white">Seleccionado</span>}
+                  <span className="text-[12.5px] font-bold leading-tight text-ink">{PAY_METHOD[k]}</span>
+                  {on && <span className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-neutral-950 text-white"><Check className="size-3" strokeWidth={3} /></span>}
                 </label>
               );
             })}
           </div>
           {pay === "transfer" ? <BankTransfer /> : PAYMENT_INFO[pay] && (
-            <div className="rounded-2xl border border-slate-900/10 bg-black/20 p-3.5">
+            <div className="rounded-2xl border border-neutral-900/10 bg-mist p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[13px] font-bold text-ink">{PAY_METHOD[pay]}</p>
-                <p className="text-[13px] font-extrabold text-beige">{kz(subtotal + shipping)}</p>
+                <p className="text-[15px] font-extrabold text-ink">{kz(subtotal + shipping)}</p>
               </div>
-{pay !== "cash_on_delivery" && (<div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-slate-100 px-3 py-2">
+{pay !== "cash_on_delivery" && (<div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-neutral-900/10">
                 <div><p className="text-[10.5px] uppercase tracking-wide text-ink/50">Referência de pagamento</p><p className="text-lg font-extrabold tracking-[0.2em] text-ink">{PAYMENT_REFERENCE}</p></div>
                 <button type="button" onClick={() => navigator.clipboard?.writeText(PAYMENT_REFERENCE)} className="rounded-full bg-neutral-900 px-3.5 py-1.5 text-[12px] font-bold text-white">Copiar</button>
               </div>)}
               <ol className="mt-2.5 space-y-1.5 text-[12.5px] leading-snug text-ink/70">
-                {PAYMENT_INFO[pay].steps.map((st, i) => <li key={i} className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-beige/20 text-[10px] font-bold text-beige">{i + 1}</span>{st}</li>)}
+                {PAYMENT_INFO[pay].steps.map((st, i) => <li key={i} className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-neutral-950 text-[10px] font-bold text-white">{i + 1}</span>{st}</li>)}
               </ol>
               {pay === "cash_on_delivery" ? <p className="mt-2.5 text-[11.5px] text-ink/50">Paga no momento da entrega. A encomenda fica «Pendente de confirmação» até a entrega ser confirmada pela nossa equipa.</p> : <p className="mt-2.5 text-[11.5px] text-ink/50">Depois de pagar, envie o comprovativo na página da encomenda. A encomenda só passa a «Pago» depois de verificação manual da nossa equipa.</p>}
             </div>
@@ -187,14 +194,29 @@ export default function CheckoutPage() {
           <textarea value={f.notes} onChange={set("notes")} placeholder="Notas para a entrega (opcional)" className="input min-h-20" />
         </section>
       </div>
-      <aside className="card mt-4 h-fit space-y-2 p-4 lg:sticky lg:top-36 lg:mt-12">
+      <aside className="card mt-4 h-fit space-y-2.5 p-4 sm:p-5 lg:sticky lg:top-36 lg:mt-[4.6rem]">
+        <h2 className="text-[15px] font-extrabold tracking-tight">Resumo da encomenda</h2>
+        <ul className="max-h-64 space-y-2.5 overflow-y-auto border-b border-neutral-900/10 pb-3">
+          {items.map((i) => (
+            <li key={i.product_id} className="flex items-center gap-3">
+              <span className="relative shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={i.image || "/p/smartphone.webp"} alt="" className="size-14 rounded-xl bg-mist object-contain p-1" />
+                <span className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-neutral-950 px-1 text-[10.5px] font-bold leading-5 text-white">{i.quantity}</span>
+              </span>
+              <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug">{i.name}</span>
+              <b className="shrink-0 text-[13px]">{kz(i.price * i.quantity)}</b>
+            </li>
+          ))}
+        </ul>
         <div className="flex justify-between text-sm"><span className="text-ink/60">Produtos</span><span>{kz(subtotal)}</span></div>
         <div className="flex justify-between text-sm"><span className="text-ink/60">Envio para {f.province}</span><span>{shipping ? kz(shipping) : "Grátis"}</span></div>
-        <div className="flex justify-between border-t border-brand-100 pt-2 text-lg font-extrabold"><span>Total</span><span className="text-brand-800">{kz(subtotal + shipping)}</span></div>
+        <div className="flex items-baseline justify-between border-t border-neutral-900/10 pt-3 text-xl font-extrabold tracking-tight"><span>Total</span><span>{kz(subtotal + shipping)}</span></div>
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
         <div className="lg:hidden"><SlideCommit label="Deslize para encomendar" doneLabel="Encomenda criada" errorLabel="Verifique os dados" disabled={busy} onConfirm={() => { const fm = document.getElementById("checkout-form") as HTMLFormElement | null; return fm?.reportValidity() ? placeOrder() : false; }} /></div>
         <button disabled={busy} className="btn-primary hidden h-12 w-full lg:inline-flex">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}Confirmar encomenda</button>
         <WhatsAppPurchase items={items} className="w-full" />
+        <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-[11.5px] text-ink/55"><ShieldCheck className="size-3.5" />Pagamento verificado pela nossa equipa antes do envio.</p>
       </aside>
     </form>
   );

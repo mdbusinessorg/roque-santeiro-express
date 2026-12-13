@@ -48,7 +48,7 @@ export default async function Home() {
   const allProducts = first(all.products);
   const dealProducts = first(deals.products);
   const freshProducts = first(fresh.products);
-  const featuredProducts = first(featured.products);
+  const featuredProducts = mixByStore(featured.products);
   const promotedProducts = first(promoted.products).filter((x) => x.stock > 0);
   const gadgetSlugs = ["telemoveis", "informatica", "tv-audio", "electronica", "acessorios"];
   const isGadget = (p: Product) => gadgetSlugs.includes(p.categories?.slug ?? "");

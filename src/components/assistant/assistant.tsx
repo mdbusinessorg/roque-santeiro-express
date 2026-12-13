@@ -75,7 +75,7 @@ export function Assistant() {
   return (
     <>
       <button type="button" aria-label="Assistente de compras" onClick={() => setOpen(true)}
-        className={cn("fixed bottom-[88px] right-3 z-40 grid place-items-center overflow-hidden rounded-full bg-white shadow-xl shadow-black/20 ring-1 ring-slate-900/10 transition active:scale-90 md:bottom-6 md:right-6", open && "pointer-events-none opacity-0")} style={{ width: 52, height: 52 }}>
+        className={cn("fixed bottom-[144px] right-3 z-40 grid place-items-center overflow-hidden rounded-full bg-white shadow-xl shadow-black/20 ring-1 ring-slate-900/10 transition active:scale-90 md:bottom-6 md:right-6", open && "pointer-events-none opacity-0")} style={{ width: 52, height: 52 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/assistente.png" alt="Assistente da loja" className="h-full w-full object-cover" />
       </button>

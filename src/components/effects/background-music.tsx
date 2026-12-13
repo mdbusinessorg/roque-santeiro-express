@@ -2,6 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { DEFAULT_MUSIC, MUSIC_KEY, musicUrl } from "@/lib/music";
+
+const STATE = "rs-music";
+type Saved = { src?: string; t?: number; muted?: boolean };
+function saved(): Saved { try { return JSON.parse(localStorage.getItem(STATE) ?? "{}") as Saved; } catch { return {}; } }
+function save(value: Saved) { try { localStorage.setItem(STATE, JSON.stringify({ ...saved(), ...value })); } catch {} }
 
 /** Música de fundo do site: autoplay com volume moderado, em loop.
  *  Pausa durante a pesquisa por voz
@@ -12,10 +19,27 @@ export function BackgroundMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const mutedRef = useRef(false);
   const suppressRef = useRef(0);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
-    const a = new Audio("/audio/loja.mp3");
+    // Cada página é um carregamento novo: retoma-se do ponto onde a música ia.
+    const last = saved();
+    mutedRef.current = Boolean(last.muted);
+    const a = new Audio(last.src ?? DEFAULT_MUSIC);
+    const seek = () => { if (last.t && last.t < a.duration) a.currentTime = last.t; };
+    a.addEventListener("loadedmetadata", seek, { once: true });
+    const remember = () => { if (a.currentTime > 0) save({ t: a.currentTime }); };
+    a.addEventListener("timeupdate", remember);
+    window.addEventListener("pagehide", remember);
+    void supabaseBrowser().from("settings").select("value").eq("key", MUSIC_KEY).maybeSingle().then(({ data, error }) => {
+      if (error || audioRef.current !== a) return;
+      const src = musicUrl(data?.value) ?? DEFAULT_MUSIC;
+      if (src === (last.src ?? DEFAULT_MUSIC)) return;
+      a.removeEventListener("loadedmetadata", seek);
+      save({ src, t: 0 });
+      a.src = src;
+      if (!document.hidden && !mutedRef.current && suppressRef.current === 0) void a.play().catch(() => {});
+    });
     a.loop = true;
     a.volume = 0.16;
     a.preload = "auto";
@@ -41,6 +65,7 @@ export function BackgroundMusic() {
     play();
 
     return () => {
+      window.removeEventListener("pagehide", remember);
       window.removeEventListener("site-audio-pause", pause);
       window.removeEventListener("site-audio-resume", resume);
       document.removeEventListener("visibilitychange", onVis);
@@ -56,6 +81,7 @@ export function BackgroundMusic() {
     const a = audioRef.current;
     if (!a) return;
     mutedRef.current = !mutedRef.current;
+    save({ muted: mutedRef.current });
     if (mutedRef.current) a.pause();
     else if (!document.hidden && suppressRef.current === 0) void a.play().catch(() => {});
   }
@@ -66,7 +92,7 @@ export function BackgroundMusic() {
       onClick={toggle}
       aria-label={playing ? "Desligar música" : "Ligar música"}
       aria-pressed={!playing}
-      className="fixed bottom-[24px] right-3 z-40 grid h-11 w-11 place-items-center rounded-full bg-neutral-950 text-white shadow-xl shadow-black/25 ring-1 ring-white/15 transition active:scale-90 md:bottom-6 md:right-24"
+      className="fixed bottom-[88px] right-3 z-40 grid h-11 w-11 place-items-center rounded-full bg-neutral-950 text-white shadow-xl shadow-black/25 ring-1 ring-white/15 transition active:scale-90 md:bottom-6 md:right-24"
     >
       {playing ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5 text-white/60" />}
     </button>

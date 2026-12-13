@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Camera, ImagePlus, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Camera, ImagePlus, Music, Plus, Trash2 } from "lucide-react";
+import { DEFAULT_MUSIC, MUSIC_KEY, musicUrl } from "@/lib/music";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { BANNER_LIMITS, DEVICE_HERO, HOME_MERCHANDISING_KEY, parseHomeMerchandising, validBanner, type HomeBanner, type HomeMerchandising } from "@/lib/home-merchandising";
 import { useDraftFiles, useDraftState } from "@/lib/form-draft";
@@ -20,7 +21,61 @@ const fields: { key: "title" | "subtitle" | "alt" | "href" | "cta"; label: strin
   { key: "cta", label: "Texto do botão", limit: 32, required: true },
 ];
 
+type ProductPick = { slug: string; name: string; images: string[] };
+
+function MusicEditor() {
+  const [url, setUrl] = useState<string | null | undefined>();
+  const [message, setMessage] = useState<{ text: string; error?: boolean }>();
+  const [working, setWorking] = useState(false);
+  useEffect(() => {
+    void supabaseBrowser().from("settings").select("value").eq("key", MUSIC_KEY).maybeSingle().then(({ data }) => setUrl(musicUrl(data?.value) ?? null));
+  }, []);
+  async function store(next: string | null) {
+    const { error } = await supabaseBrowser().from("settings").upsert({ key: MUSIC_KEY, value: { url: next } });
+    if (error) throw error;
+    setUrl(next);
+    setMessage({ text: next ? "Música alterada. Todos os visitantes passam a ouvir esta." : "Voltou a música original." });
+  }
+  async function run(action: () => Promise<void>) {
+    setWorking(true); setMessage(undefined);
+    try { await action(); } catch (e) { setMessage({ text: rpcError(e as { message?: string }), error: true }); }
+    finally { setWorking(false); }
+  }
+  function pick(file: File) {
+    void run(async () => {
+      if (!file.type.startsWith("audio/") || file.size > 15 * 1024 * 1024) throw new Error("Escolha um ficheiro de áudio (MP3) até 15 MB.");
+      const sb = supabaseBrowser();
+      const { data } = await sb.auth.getUser();
+      if (!data.user) throw new Error("Precisa de iniciar sessão");
+      const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "mp3";
+      const path = `${data.user.id}/musica/${Date.now()}.${ext}`;
+      const { error } = await sb.storage.from("media").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+      if (error) throw error;
+      await store(sb.storage.from("media").getPublicUrl(path).data.publicUrl);
+    });
+  }
+  return (
+    <section className="card max-w-4xl space-y-3 p-4">
+      <h2 className="flex items-center gap-2 text-lg font-bold"><Music className="h-5 w-5" /> Música de fundo</h2>
+      <p className="text-sm text-ink/65">A música que toca para todos os visitantes do site. {url === null && "Está a tocar a música original."}</p>
+      {url !== undefined && <audio key={url ?? "default"} controls preload="none" src={url ?? DEFAULT_MUSIC} className="w-full" />}
+      <div className="flex flex-wrap gap-2">
+        <label className={`btn-primary min-h-11 cursor-pointer ${working ? "pointer-events-none opacity-60" : ""}`}>{working ? "A carregar…" : "Carregar nova música"}
+          <input type="file" accept="audio/*" className="sr-only" disabled={working} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) pick(file); }} />
+        </label>
+        {url && <button type="button" disabled={working} className="btn-ghost min-h-11" onClick={() => void run(() => store(null))}>Voltar à música original</button>}
+      </div>
+      {message && <Toast error={message.error} onClose={() => setMessage(undefined)}>{message.text}</Toast>}
+    </section>
+  );
+}
+
 function BannerEditor() {
+  const [products, setProducts] = useState<ProductPick[]>([]);
+  useEffect(() => {
+    void supabaseBrowser().from("products").select("slug,name,images,stores!inner(status)").eq("status", "active").eq("stores.status", "approved").order("name").limit(500)
+      .then(({ data }) => setProducts(((data ?? []) as unknown as ProductPick[]).filter((p) => p.images?.[0])));
+  }, []);
   const [base, setBase] = useState<HomeMerchandising | null>(null);
   const [draft, setBanners, clearBanners] = useDraftState<HomeMerchandising | null>("highlights", null);
   const [target, setTarget, clearTarget] = useDraftState<{ group: Group; id: string } | null>("highlights.target", null);
@@ -134,6 +189,15 @@ function BannerEditor() {
                   </label>
                 </div>
                 <div className="grid content-start gap-3 sm:grid-cols-2">
+                  <label className="block sm:col-span-2"><span className="label">Usar um produto da plataforma</span>
+                    <select className="input" value="" onChange={(e) => {
+                      const p = products.find((x) => x.slug === e.target.value);
+                      if (p) update(id, banner.id, { title: p.name.slice(0, 64), alt: p.name.slice(0, 120), image: p.images[0], href: `/produto/${p.slug}`, cta: "Comprar agora" });
+                    }}>
+                      <option value="">Escolher produto… (preenche imagem, título e link)</option>
+                      {products.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
+                    </select>
+                  </label>
                   {fields.map(({ key, label: name, limit, required }) => (
                     <label key={key} className="block"><span className="label">{name}</span>
                       <input value={banner[key]} maxLength={limit} required={required} className="input" placeholder={key === "href" ? "/lojas" : undefined}
@@ -158,5 +222,5 @@ function BannerEditor() {
 }
 
 export default function AdminHighlights() {
-  return <AdminShell roqueOnly><BannerEditor /></AdminShell>;
+  return <AdminShell roqueOnly><div className="space-y-8"><BannerEditor /><MusicEditor /></div></AdminShell>;
 }

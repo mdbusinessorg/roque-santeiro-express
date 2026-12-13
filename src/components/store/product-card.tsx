@@ -66,7 +66,7 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
           {cut && <span aria-hidden className="pointer-events-none absolute inset-x-[14%] bottom-[9%] h-[11%] rounded-[50%] bg-gradient-to-b from-white to-neutral-200 shadow-[0_10px_18px_-6px_rgba(24,24,27,0.35)] ring-1 ring-neutral-900/5" />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={p.images?.[0]} alt={p.name} loading="lazy" className={cn("relative h-full w-full object-contain transition duration-300 group-hover:scale-105", cut ? "px-4 pb-[14%] pt-3 object-bottom drop-shadow-[0_8px_6px_rgba(24,24,27,0.18)]" : "p-3 mix-blend-multiply")} />
-          {off > 0 && <span className="absolute left-2 top-2 rounded-md bg-promo px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">-{off}%</span>}
+          {off > 0 && <span className="absolute left-2 top-2 rounded-md bg-promo px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">Promoção -{off}%</span>}
           {p.sponsored && <span className="glass absolute right-14 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-ink/70">Patrocinado</span>}
         </Link>
         <div className="absolute right-2 top-2 flex flex-col gap-1.5">

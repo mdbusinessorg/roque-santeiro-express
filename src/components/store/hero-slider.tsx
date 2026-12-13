@@ -31,6 +31,11 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       onBlurCapture={() => setPaused(false)}
     >
       <span className="pointer-events-none absolute -right-16 top-0 h-72 w-72 rounded-full bg-amber-100/55 blur-3xl" aria-hidden />
+      {/* Todas as imagens do hero são pedidas logo ao abrir, para a troca de slide ser imediata. */}
+      <div aria-hidden className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {slides.map((slide, k) => <img key={slide.image} src={slide.image} alt="" loading="eager" decoding="async" fetchPriority={k === 0 ? "high" : "auto"} />)}
+      </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={i}
@@ -63,6 +68,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               src={s.image}
               alt={s.alt ?? s.subtitle}
               draggable={false}
+              loading="eager"
               initial={reduce ? false : { y: 14, scale: 0.96 }}
               animate={s.editorial && !s.podium && !reduce ? { y: [0, -7, 0], scale: 1 } : { y: 0, scale: 1 }}
               transition={s.editorial && !s.podium && !reduce ? { y: { duration: 5, repeat: Infinity, ease: "easeInOut" } } : { duration: reduce ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}

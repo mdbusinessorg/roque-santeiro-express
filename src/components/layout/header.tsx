@@ -154,7 +154,7 @@ export function Header() {
             <NotificationBell className="relative grid h-9 w-9 place-items-center rounded-full hover:bg-slate-900/10" />
             <Link href="/carrinho" className="relative hidden rounded-full p-2 hover:bg-slate-900/10 md:block" aria-label="Carrinho">
               <ShoppingCart className="h-5 w-5" />
-              {count > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-neutral-900 px-1 text-center text-[10px] font-bold leading-[18px] text-white">{count}</span>}
+              {count > 0 && <span key={count} className="pop-in absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-neutral-900 px-1 text-center text-[10px] font-bold leading-[18px] text-white">{count}</span>}
             </Link>
           </nav>
         </div>

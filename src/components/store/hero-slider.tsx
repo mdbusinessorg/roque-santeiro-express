@@ -3,7 +3,7 @@
 import Link from "@/components/ui/native-link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { kz } from "@/lib/utils";
 
 export type HeroSlide = { href: string; image: string; alt?: string; tag: string; title: string; subtitle: string; price: number | null; compare: number | null; cta: string; editorial?: boolean; podium?: boolean };
@@ -11,14 +11,13 @@ export type HeroSlide = { href: string; image: string; alt?: string; tag: string
 export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [manualPause, setManualPause] = useState(false);
   const reduce = useReducedMotion();
   const n = slides.length;
   useEffect(() => {
-    if (reduce !== false || paused || manualPause || n < 2) return;
-    const t = setInterval(() => setI((v) => (v + 1) % n), 5500);
-    return () => clearInterval(t);
-  }, [paused, manualPause, n, reduce]);
+    if (reduce !== false || paused || n < 2) return;
+    const t = setTimeout(() => setI((v) => (v + 1) % n), 5500);
+    return () => clearTimeout(t);
+  }, [paused, n, reduce, i]);
   if (!n) return null;
   const s = slides[i % n];
   const go = (d: number) => setI((v) => (v + d + n) % n);
@@ -28,6 +27,8 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       className="relative overflow-hidden rounded-[1.6rem] border border-line bg-white shadow-[0_24px_60px_-44px_rgba(24,24,27,0.5)]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
     >
       <span className="pointer-events-none absolute -right-16 top-0 h-72 w-72 rounded-full bg-amber-100/55 blur-3xl" aria-hidden />
       <AnimatePresence mode="wait" initial={false}>
@@ -71,15 +72,29 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         </motion.div>
       </AnimatePresence>
       {n > 1 && (
-        <div className="absolute bottom-2 right-4 z-20 flex items-center gap-1 sm:bottom-3 sm:left-10 sm:right-auto lg:left-12">
-          {slides.map((_, k) => (
-            <button key={k} type="button" aria-label={`Destaque ${k + 1}`} aria-current={k === i % n ? "true" : undefined} onClick={() => setI(k)} className="grid size-7 place-items-center">
-              <span className={`h-1.5 rounded-full motion-safe:transition-all ${k === i % n ? "w-5 bg-promo" : "w-1.5 bg-neutral-900/20"}`} />
-            </button>
-          ))}
-          <button type="button" aria-label={manualPause ? "Retomar destaques" : "Pausar destaques"} onClick={() => setManualPause(!manualPause)} className="grid size-7 place-items-center rounded-full text-ink/70 hover:bg-mist motion-reduce:hidden">
-            {manualPause ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
-          </button>
+        <div className="absolute inset-x-4 bottom-3 z-20 flex items-center gap-3 sm:inset-x-8 sm:bottom-4">
+          <span className="text-[11px] font-bold tabular-nums tracking-wide text-ink/70" aria-live="polite">
+            {String((i % n) + 1).padStart(2, "0")}<span className="text-ink/35"> / {String(n).padStart(2, "0")}</span>
+          </span>
+          <div className="flex max-w-[180px] flex-1 items-center gap-1.5">
+            {slides.map((_, k) => {
+              const state = k < i % n ? "done" : k === i % n ? "on" : "todo";
+              return (
+                <button key={k} type="button" aria-label={`Destaque ${k + 1} de ${n}`} aria-current={state === "on" ? "true" : undefined} onClick={() => setI(k)} className="group flex h-7 flex-1 items-center">
+                  <span className="relative h-[3px] w-full overflow-hidden rounded-full bg-neutral-900/12 transition group-hover:bg-neutral-900/25">
+                    {state === "done" && <span className="absolute inset-0 bg-neutral-900" />}
+                    {state === "on" && (reduce !== false
+                      ? <span className="absolute inset-0 bg-neutral-900" />
+                      : <span key={`${i}-${paused}`} className="hero-progress absolute inset-0 origin-left bg-neutral-900" style={{ animationPlayState: paused ? "paused" : "running" }} />)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="ml-auto hidden items-center gap-1.5 sm:flex">
+            <button type="button" aria-label="Destaque anterior" onClick={() => go(-1)} className="grid size-9 place-items-center rounded-full border border-line bg-white/80 text-ink backdrop-blur transition hover:bg-white active:scale-90"><ChevronLeft className="size-4" /></button>
+            <button type="button" aria-label="Destaque seguinte" onClick={() => go(1)} className="grid size-9 place-items-center rounded-full border border-line bg-white/80 text-ink backdrop-blur transition hover:bg-white active:scale-90"><ChevronRight className="size-4" /></button>
+          </div>
         </div>
       )}
     </div>

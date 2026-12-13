@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { rpcError } from "@/lib/rpc-error";
+import { PROVINCES } from "@/lib/utils";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { TRANSFER_BENEFICIARY, TRANSFER_IBAN_DISPLAY } from "@/components/store/bank-transfer";
 
 export default function AdminConfig() {
   const [rate, setRate] = useState("5");
-  const [ship, setShip] = useState({ rse: "2500", seller: "1500", pickup: "0" });
+  const [ship, setShip] = useState({ rse: "0", seller: "3500", pickup: "0" });
+  const [zones, setZones] = useState<Record<string, string>>({});
   const [pay, setPay] = useState({ beneficiary: "Roque Santeiro Express", bank: "", iban: "", multicaixa_express_phone: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -17,6 +19,7 @@ export default function AdminConfig() {
     supabaseBrowser().from("settings").select("key,value").then(({ data }) => {
       (data ?? []).forEach((r: { key: string; value: Record<string, string | number> }) => {
         if (r.key === "commission") setRate(String(r.value.rate));
+        if (r.key === "shipping") setZones(Object.fromEntries(Object.entries((r.value.zones ?? {}) as unknown as Record<string, number>).map(([k, v]) => [k, String(v)])));
         if (r.key === "shipping") setShip({ rse: String(r.value.rse ?? 0), seller: String(r.value.seller ?? 0), pickup: String(r.value.pickup ?? 0) });
         if (r.key === "payment") setPay((p) => ({ ...p, ...(r.value as Record<string, string>) }));
       });
@@ -26,7 +29,7 @@ export default function AdminConfig() {
     e.preventDefault(); setBusy(true); setMsg(null);
     const { error } = await supabaseBrowser().from("settings").upsert([
       { key: "commission", value: { rate: Number(rate) } },
-      { key: "shipping", value: { rse: Number(ship.rse), seller: Number(ship.seller), pickup: Number(ship.pickup) } },
+      { key: "shipping", value: { rse: Number(ship.rse), seller: Number(ship.seller), pickup: Number(ship.pickup), zones: Object.fromEntries(PROVINCES.map((p) => [p, Number(zones[p] ?? ship.rse) || 0])) } },
       { key: "payment", value: pay },
     ]);
     setBusy(false); setMsg(error ? rpcError(error) : "Configuração guardada.");
@@ -36,10 +39,16 @@ export default function AdminConfig() {
       <form onSubmit={save} className="card max-w-2xl space-y-4 p-5">
         <div><label className="label">Comissão global (%)</label><input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" className="input" /><p className="mt-1 text-xs text-ink/50">Prioridade: comissão da loja → da categoria → global.</p></div>
         <div className="grid grid-cols-3 gap-2">
-          <div><label className="label">Portes rede RSE</label><input value={ship.rse} onChange={(e) => setShip({ ...ship, rse: e.target.value })} className="input" /></div>
-          <div><label className="label">Portes vendedor</label><input value={ship.seller} onChange={(e) => setShip({ ...ship, seller: e.target.value })} className="input" /></div>
+          <div><label className="label">Envio base</label><input value={ship.rse} onChange={(e) => setShip({ ...ship, rse: e.target.value })} className="input" /></div>
+          <div><label className="label">Extra envio rápido</label><input value={ship.seller} onChange={(e) => setShip({ ...ship, seller: e.target.value })} className="input" /></div>
           <div><label className="label">Levantamento</label><input value={ship.pickup} onChange={(e) => setShip({ ...ship, pickup: e.target.value })} className="input" /></div>
         </div>
+        <fieldset>
+          <legend className="label">Envio por província (Kz, 0 = grátis)</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {PROVINCES.map((p) => <label key={p} className="text-xs text-ink/70">{p}<input inputMode="numeric" value={zones[p] ?? ""} onChange={(e) => setZones({ ...zones, [p]: e.target.value })} className="input mt-1" /></label>)}
+          </div>
+        </fieldset>
         <div className="grid gap-2 sm:grid-cols-2">
           <div><label className="label">Beneficiário Multicaixa</label><input value={pay.beneficiary} onChange={(e) => setPay({ ...pay, beneficiary: e.target.value })} className="input" /></div>
           <div><label className="label">Telefone Multicaixa Express</label><input value={pay.multicaixa_express_phone} onChange={(e) => setPay({ ...pay, multicaixa_express_phone: e.target.value })} className="input" /></div>

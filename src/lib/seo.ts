@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/utils";
 
 const siteName = "Roque Santeiro Express";
-export const siteDescription = "Mercado digital de Angola. Compre electrónica, moda, artigos para casa e muito mais de lojas angolanas.";
+export const siteDescription = "Compras online em Angola: telemóveis, portáteis, tablets, auriculares, smartwatches, moda e muito mais. Envio grátis em Luanda, entrega em todas as províncias e pagamento por transferência, Multicaixa Express ou na entrega.";
+export const siteKeywords = ["compras online Angola", "loja online Angola", "comprar online em Luanda", "telemóveis Angola", "portáteis Angola", "auriculares Bluetooth", "smartwatch Angola", "power bank", "moda Angola", "Roque Santeiro Express"];
 
 export function siteUrl(path: string) {
   return new URL(path, SITE_URL).href;

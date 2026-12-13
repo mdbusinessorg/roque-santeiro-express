@@ -65,7 +65,10 @@ export const PAYMENT_INFO: Record<string, { logo: string; alt: string; steps: st
   },
 };
 export const DELIVERY: Record<string, string> = {
-  rse: "Rede logística Roque Santeiro Express", seller: "Entrega pelo vendedor", pickup: "Levantamento na loja",
+  rse: "Envio normal", seller: "Envio rápido", pickup: "Levantamento na loja",
+};
+export const DELIVERY_HINT: Record<string, string> = {
+  rse: "Preço pela distância até à sua província", seller: "Prioridade na expedição", pickup: "Sem custo de envio",
 };
 export const STORE_STATUS: Record<string, string> = {
   pending: "Pendente de aprovação", info_requested: "Informação adicional pedida", approved: "Aprovada",

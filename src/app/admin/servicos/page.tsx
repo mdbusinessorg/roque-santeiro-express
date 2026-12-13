@@ -5,7 +5,7 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { useDraftFiles, useDraftState, useFormFields } from "@/lib/form-draft";
 import { Skeleton, Toast } from "@/components/ui/feedback";
 import { rpcError } from "@/lib/rpc-error";
-import { isMissingServiceSchema, slotDate } from "@/lib/services";
+import { isMissingServiceSchema, SERVICE_CATEGORIES, slotDate } from "@/lib/services";
 import { supabaseBrowser, uploadMedia } from "@/lib/supabase/client";
 import { kz } from "@/lib/utils";
 
@@ -75,7 +75,7 @@ function ServicesEditor() {
       const id = serviceId || crypto.randomUUID();
       setServiceId(id);
       const { error } = await supabaseBrowser().from("services").upsert({
-        id, store_id: shopId, name: String(values.get("name")).trim(), description: String(values.get("description")).trim(),
+        id, store_id: shopId, name: String(values.get("name")).trim(), category: String(values.get("category") ?? "outro"), description: String(values.get("description")).trim(),
         price: Number(values.get("price")), duration_minutes: Number(values.get("duration")), images,
       });
       if (error) throw error;
@@ -111,6 +111,7 @@ function ServicesEditor() {
           <fieldset disabled={busy} className="space-y-3">
             <h2 className="text-lg font-bold">Adicionar serviço</h2>
             <label className="block"><span className="label">Nome</span><input required name="name" maxLength={100} className="input" /></label>
+            <label className="block"><span className="label">Tipo de serviço</span><select name="category" defaultValue="barbearia" className="input">{Object.entries(SERVICE_CATEGORIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
             <label className="block"><span className="label">Descrição</span><textarea name="description" maxLength={2000} className="input min-h-24" /></label>
             <div className="grid grid-cols-2 gap-2">
               <label><span className="label">Preço em Kz</span><input required name="price" type="number" min="0" max="999999999999" className="input" /></label>

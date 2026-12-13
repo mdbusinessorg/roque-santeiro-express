@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function StorePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ cat?: string; ordem?: string }> }) {
+export default async function StorePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ cat?: string; ordem?: string; aba?: string }> }) {
   const { slug } = await params;
   const sp = await searchParams;
   const store = await getStore(slug);
@@ -43,6 +43,7 @@ export default async function StorePage({ params, searchParams }: { params: Prom
   ]);
   const services = (servicesData ?? []) as unknown as Service[];
   const storeCats = cats.filter((c) => all.products.some((p) => p.category_id === c.id));
+  const tabServices = sp.aba === "servicos";
   const url = `${SITE_URL}/loja/${store.slug}`;
   const sold = all.products.reduce((a, p) => a + (p.sold_count ?? 0), 0);
   const rc = all.products.reduce((a, p) => a + (p.rating_count ?? 0), 0);
@@ -82,8 +83,7 @@ export default async function StorePage({ params, searchParams }: { params: Prom
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:px-6">
           {store.description && <p className="flex-1 text-sm text-ink/75">{store.description}</p>}
           <div className="flex flex-wrap gap-2">
-            {services.length > 0 && <a href="#servicos" className="btn-ghost"><CalendarDays className="size-4" aria-hidden="true" />Serviços</a>}
-            <FollowButton storeId={store.id} storeSlug={store.slug} />
+                        <FollowButton storeId={store.id} storeSlug={store.slug} />
             {store.phone && <a href={`tel:${store.phone.replace(/\s/g, "")}`} className="btn-ghost"><Phone className="h-4 w-4" />Ligar</a>}
             <ShareButton title={store.name} url={url} />
           </div>
@@ -91,11 +91,24 @@ export default async function StorePage({ params, searchParams }: { params: Prom
         <div className="px-4 pb-4 sm:px-6"><StoreChat storeId={store.id} storeName={store.name} /></div>
       </section>
 
-      {services.length > 0 && <section id="servicos" aria-labelledby="store-services-title" className="mt-5 scroll-mt-48">
-        <h2 id="store-services-title" className="mb-2 px-1 text-lg font-extrabold">Serviços da loja</h2>
-        <ServiceList services={services} />
-      </section>}
+      <nav aria-label="Secções da loja" className="mx-auto mt-4 grid w-full max-w-sm grid-cols-2 rounded-full bg-neutral-900/[0.06] p-1 text-center text-sm font-semibold">
+        <Link href={`/loja/${store.slug}`} scroll={false} aria-current={!tabServices ? "page" : undefined} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-full transition ${!tabServices ? "bg-white text-ink shadow-sm" : "text-ink/60"}`}><Package className="size-4" aria-hidden />Produtos</Link>
+        <Link href={`/loja/${store.slug}?aba=servicos`} scroll={false} aria-current={tabServices ? "page" : undefined} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-full transition ${tabServices ? "bg-white text-ink shadow-sm" : "text-ink/60"}`}><CalendarDays className="size-4" aria-hidden />Serviços{services.length > 0 && <span className="rounded-full bg-neutral-950 px-1.5 text-[10px] leading-4 text-white">{services.length}</span>}</Link>
+      </nav>
 
+      {tabServices ? (
+        <section id="servicos" aria-labelledby="store-services-title" className="mx-auto mt-5 max-w-2xl">
+          <h2 id="store-services-title" className="mb-3 px-1 text-xl font-extrabold tracking-tight">Agende na {store.name}</h2>
+          {services.length > 0 ? <ServiceList services={services} /> : (
+            <div className="rounded-[1.4rem] border border-line bg-white p-6 text-center">
+              <CalendarDays className="mx-auto size-8 text-ink/30" aria-hidden />
+              <p className="mt-2 font-semibold">Ainda não há serviços para agendar nesta loja.</p>
+              <p className="mt-1 text-sm text-ink/60">Barbearia, salão, maquilhagem e outros serviços aparecem aqui assim que forem publicados.</p>
+              <a href={`https://wa.me/351964057185?text=${encodeURIComponent(`Olá! Gostaria de saber que serviços a ${store.name} tem disponíveis.`)}`} target="_blank" rel="noopener noreferrer" className="btn-ghost mt-4 min-h-11"><MessageCircle className="size-4" aria-hidden />Perguntar pelo WhatsApp</a>
+            </div>
+          )}
+        </section>
+      ) : (<>
       {store.video_url && (
         <section className="card mt-4 overflow-hidden p-0">
           {(() => {
@@ -146,6 +159,7 @@ export default async function StorePage({ params, searchParams }: { params: Prom
           </div>
         </aside>
       </div>
+      </>)}
     </div>
   );
 }

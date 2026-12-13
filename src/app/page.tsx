@@ -20,13 +20,13 @@ import { pageMetadata, siteDescription, siteUrl } from "@/lib/seo";
 import { CLASSIC_HERO_CARD_SLUGS, heroProductSlug } from "@/lib/home-merchandising";
 
 export const revalidate = 60;
-export const metadata = pageMetadata("Roque Santeiro Express — mercado digital de Angola", siteDescription, "/", "/logo.png");
-metadata.title = { absolute: "Roque Santeiro Express — mercado digital de Angola" };
+export const metadata = pageMetadata("Compras online em Angola — Roque Santeiro Express", siteDescription, "/", "/logo.png");
+metadata.title = { absolute: "Compras online em Angola — Roque Santeiro Express" };
 
 export default async function Home() {
   const [allCats, all, deals, fresh, featured, promoted, merchandising] = await Promise.all([
     getCategories(),
-    getProducts({ limit: 80, noServices: true }),
+    getProducts({ limit: 160, noServices: true }),
     getProducts({ deals: true, limit: 12, noServices: true }),
     getProducts({ sort: "novos", limit: 8, noServices: true }),
     getProducts({ featured: true, limit: 14, noServices: true }),
@@ -50,7 +50,10 @@ export default async function Home() {
   const freshProducts = first(fresh.products);
   const featuredProducts = first(featured.products);
   const promotedProducts = first(promoted.products).filter((x) => x.stock > 0);
-  const mixed = mixByStore(allProducts);
+  const gadgetSlugs = ["telemoveis", "informatica", "tv-audio", "electronica", "acessorios"];
+  const isGadget = (p: Product) => gadgetSlugs.includes(p.categories?.slug ?? "");
+  const gadgets = all.products.filter(isGadget).sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
+  const mixed = [...mixByStore(allProducts.filter(isGadget)), ...mixByStore(allProducts.filter((p) => !isGadget(p)))];
 
   return (
     <div className="pt-3">
@@ -65,7 +68,14 @@ export default async function Home() {
       }} />
       <Hero featured={featuredProducts} all={allProducts} deals={dealProducts} fresh={freshProducts} cats={cats} custom={merchandising.hero} bannerProducts={bannerProducts} classic={{ audio, arrival }} />
       <TrustMarquee />
-      <CategoryStrip cats={cats} />
+      {gadgets.length >= 4 && (
+        <Section title="Gadgets e tecnologia" subtitle="Telemóveis, áudio, power banks e acessórios · envio grátis em Luanda" href="/categoria/informatica">
+          <div className="no-scrollbar -mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1">
+            {gadgets.slice(0, 14).map((p) => <ProductCard key={p.id} p={p} compact className="w-[44%] shrink-0 snap-start sm:w-52" />)}
+          </div>
+        </Section>
+      )}
+      <CategoryStrip cats={[...cats].sort((a, b) => Number(gadgetSlugs.includes(b.slug)) - Number(gadgetSlugs.includes(a.slug)))} />
       <UniverseEntry />
       <Section title="Em destaque" subtitle={merchandising.highlights.length ? undefined : "Deslize para ver mais"} href="/pesquisa">
         {merchandising.highlights.length ? <HomeHighlights banners={merchandising.highlights} /> : <ArcSpotlight products={mixed.filter((p) => p.stock > 0)} />}

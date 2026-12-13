@@ -10,11 +10,13 @@ import { Footer } from "@/components/layout/footer";
 import { Tracker } from "@/components/tracking/tracker";
 import { NativeBridge } from "@/components/native/native-bridge";
 import { RefCapture } from "@/components/partners/ref-capture";
-import { siteDescription, siteUrl } from "@/lib/seo";
+import { siteDescription, siteKeywords, siteUrl } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: { default: "Roque Santeiro Express — o grande mercado digital de Angola", template: "%s · Roque Santeiro Express" },
+  title: { default: "Compras online em Angola — Roque Santeiro Express", template: "%s · Roque Santeiro Express" },
   description: siteDescription,
+  keywords: siteKeywords,
+  applicationName: "Roque Santeiro Express",
   metadataBase: new URL(siteUrl("/")),
   verification: { google: "5yrihOSUa5cv8c-pT1hS-zgZ3Kks9ZK7JYx-A8DUW0c" },
 };

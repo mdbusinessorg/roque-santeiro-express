@@ -7,12 +7,13 @@ import { Marquee } from "@/components/effects/marquee";
 import { DEVICE_HERO, heroProductSlug, type HomeBanner } from "@/lib/home-merchandising";
 
 const trust = [
+  { icon: Truck, t: "Envio grátis em Luanda" },
   { icon: Truck, t: "Entrega em todas as províncias" },
   { icon: ShieldCheck, t: "Compra protegida" },
   { icon: CreditCard, t: "Multicaixa Express e transferência" },
   { icon: BadgeCheck, t: "Vendedores verificados" },
   { icon: Headphones, t: "Apoio por WhatsApp" },
-  { icon: StoreIcon, t: "Centenas de lojas angolanas" },
+  { icon: StoreIcon, t: "Lojas angolanas verificadas" },
 ];
 
 const pct = (p: Product) => (p.compare_at_price && p.compare_at_price > p.price ? Math.round((1 - p.price / p.compare_at_price) * 100) : 0);

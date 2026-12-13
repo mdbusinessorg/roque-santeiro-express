@@ -22,7 +22,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const p = await getProduct((await params).slug);
   if (!p) return {};
   return {
-    ...pageMetadata(p.name, p.description?.trim() || `Conheça ${p.name} no Roque Santeiro Express.`, `/produto/${p.slug}`, p.images[0]),
+    ...pageMetadata(
+      `Comprar ${p.name} em Angola`,
+      `${p.name} por ${kz(p.price)}. ${(p.description?.trim() || "").replace(/\s+/g, " ").slice(0, 110)} Compre online com envio grátis em Luanda e entrega em todas as províncias.`.replace(/\s+/g, " "),
+      `/produto/${p.slug}`, p.images[0]),
     ...(p.stores?.is_demo ? { robots: { index: false } } : {}),
   };
 }
@@ -49,12 +52,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         image: p.images.map(siteUrl),
         description: p.description || undefined,
         sku: p.sku || undefined,
+        category: p.categories?.name || undefined,
         brand: p.brand ? { "@type": "Brand", name: p.brand } : undefined,
         offers: {
           "@type": "Offer",
           url: siteUrl(path),
           price: Number(p.price),
           priceCurrency: "AOA",
+          itemCondition: "https://schema.org/NewCondition",
+          areaServed: { "@type": "Country", name: "Angola" },
           availability: p.stock > 0 ? "https://schema.org/InStock" : onRequest ? "https://schema.org/BackOrder" : "https://schema.org/OutOfStock",
           seller: { "@type": "Organization", name: store.name, url: siteUrl(`/loja/${store.slug}`) },
         },

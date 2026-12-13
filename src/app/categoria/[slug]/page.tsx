@@ -9,7 +9,7 @@ import { breadcrumb, pageMetadata } from "@/lib/seo";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const cat = (await getCategories()).find((c) => c.slug === slug);
-  return cat ? pageMetadata(cat.name, `Explore produtos de ${cat.name} de lojas angolanas no Roque Santeiro Express.`, `/categoria/${cat.slug}`, cat.image_url) : {};
+  return cat ? pageMetadata(`Comprar ${cat.name} online em Angola`, `${cat.name} ao melhor preço em Angola. Compre online no Roque Santeiro Express com envio grátis em Luanda e entrega em todas as províncias.`, `/categoria/${cat.slug}`, cat.image_url) : {};
 }
 
 export default async function CategoryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<CatalogParams> }) {

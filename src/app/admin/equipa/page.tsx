@@ -31,14 +31,14 @@ function TeamEditor() {
       if (enabled) setEmail("");
       setRemoving("");
       await load();
-      setNotice(enabled ? "Acesso ao painel atribuído." : "Acesso ao painel retirado.");
+      setNotice(enabled ? "Acesso atribuído (ou convite registado)." : "Acesso ao painel retirado.");
     } finally { lock.current = false; setBusy(false); }
   }
 
   return <section className="card max-w-2xl space-y-4 p-5">
     <div>
       <h2 className="text-xl font-bold">Equipa / Admins</h2>
-      <p className="mt-1 text-sm text-ink/70">Atribua acesso ao painel da Roque a uma conta já registada e com e-mail confirmado. Só o administrador geral pode gerir a equipa.</p>
+      <p className="mt-1 text-sm text-ink/70">Atribua acesso ao painel da Roque por e-mail. Se a conta ainda não existir, fica um convite pendente e o acesso é dado quando a pessoa se registar e confirmar o e-mail. Só o administrador geral pode gerir a equipa.</p>
     </div>
     <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void change(email, true); }}>
       <label className="min-w-0 flex-1 basis-56"><span className="label">E-mail da conta</span><input type="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} className="input" /></label>

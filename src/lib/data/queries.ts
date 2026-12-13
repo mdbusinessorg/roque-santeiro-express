@@ -37,10 +37,11 @@ export async function getProducts(o: Opts = {}): Promise<{ products: Product[]; 
   if (o.q) {
     const raw = o.q.replace(/[,%()\"]/g, " ");
     const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "");
-    const words = raw.split(/\s+/).filter((w) => w.length >= 3).slice(0, 6);
+    const words = raw.split(/\s+/).filter((w) => w.length >= 2).slice(0, 6);
     const conds: string[] = [];
     for (const w of words) {
       conds.push(`name.ilike.%${w}%,brand.ilike.%${w}%`);
+      if (w.length >= 4) conds.push(`description.ilike.%${w}%`);
       const f = fold(w);
       if (f !== w) conds.push(`name.ilike.%${f}%,brand.ilike.%${f}%`);
     }

@@ -64,16 +64,16 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={p.images?.[0]} alt={p.name} loading="lazy" className="h-full w-full object-contain p-3 mix-blend-multiply transition duration-300 group-hover:scale-105" />
           {off > 0 && <span className="absolute left-2 top-2 rounded-md bg-promo px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">-{off}%</span>}
-          {p.sponsored && <span className="glass absolute right-10 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-ink/70">Patrocinado</span>}
+          {p.sponsored && <span className="glass absolute right-14 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-ink/70">Patrocinado</span>}
         </Link>
         <div className="absolute right-2 top-2 flex flex-col gap-1.5">
-          <button type="button" onClick={toggleFav} aria-label="Favorito" className={cn("grid h-8 w-8 place-items-center rounded-full shadow-md transition active:scale-90", fav ? "bg-promo text-white" : "bg-white/95 text-ink/70 backdrop-blur")}>
-            <Heart className={cn("h-4 w-4", fav && "fill-white")} />
+          <button type="button" onClick={toggleFav} aria-label="Favorito" className={cn("grid h-10 w-10 place-items-center rounded-full shadow-md transition active:scale-90", fav ? "bg-promo text-white" : "bg-white/95 text-ink/70 backdrop-blur")}>
+            <Heart key={String(fav)} className={cn("h-4 w-4", fav && "pop-in fill-white")} />
           </button>
         </div>
         {!out && (
-          <button type="button" onClick={addCart} aria-label={`Adicionar ${p.name} ao carrinho`} className={cn("absolute bottom-2 right-2 grid h-9 w-9 place-items-center rounded-full shadow-lg transition active:scale-90", added ? "bg-emerald-600 text-white" : "bg-neutral-900 text-white hover:bg-neutral-900/90")}>
-            {added ? <Check className="h-4 w-4" /> : <ShoppingCart className="h-4 w-4" />}
+          <button type="button" onClick={addCart} aria-label={`Adicionar ${p.name} ao carrinho`} className={cn("absolute bottom-2 right-2 grid h-11 w-11 place-items-center rounded-full shadow-lg transition active:scale-90", added ? "bg-emerald-600 text-white" : "bg-neutral-900 text-white hover:bg-neutral-900/90")}>
+            {added ? <Check key="ok" className="pop-in h-4 w-4" /> : <ShoppingCart className="h-4 w-4" />}
           </button>
         )}
       </div>
@@ -94,7 +94,7 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
         )}
       </Link>
       <div className={cn("px-3 pb-3 pt-2", compact && "px-2.5 pb-2.5")}>
-        <button type="button" disabled={out} onClick={buyNow} className="flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[12.5px] font-bold text-white transition hover:bg-neutral-900/90 active:scale-[0.98] disabled:bg-neutral-900/30">
+        <button type="button" disabled={out} onClick={buyNow} className="flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[12.5px] font-bold text-white transition hover:bg-neutral-900/90 active:scale-[0.98] disabled:bg-neutral-900/30">
           {out ? "Esgotado" : "Comprar agora"}
         </button>
       </div>

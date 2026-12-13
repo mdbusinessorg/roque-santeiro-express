@@ -14,8 +14,9 @@ import { useCart } from "@/lib/cart/cart";
 import { useAuth } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { rpcError } from "@/lib/rpc-error";
-import { DELIVERY, PAYMENT_INFO, PAYMENT_REFERENCE, PAY_METHOD, PROVINCES, kz } from "@/lib/utils";
+import { DELIVERY, DELIVERY_HINT, PAYMENT_INFO, PAYMENT_REFERENCE, PAY_METHOD, PROVINCES, kz } from "@/lib/utils";
 
+type ShippingFees = { rse?: number; seller?: number; pickup?: number; zones?: Record<string, number> };
 type StoreInfo = { id: string; delivery_methods: string[] };
 const EMPTY_CONTACT = { name: "", phone: "", province: "Luanda", city: "", street: "", ref: "", notes: "" };
 const DEFAULT_PAYMENT = "multicaixa_express";
@@ -25,7 +26,7 @@ export default function CheckoutPage() {
   const { items, subtotal, clear, ready } = useCart();
   const { user, profile, loading } = useAuth();
   const router = useRouter();
-  const [fees, setFees] = useState<Record<string, number>>({ rse: 2500, seller: 1500, pickup: 0 });
+  const [fees, setFees] = useState<ShippingFees>({ rse: 0, seller: 3500, pickup: 0 });
   const [stores, setStores] = useState<Record<string, StoreInfo>>({});
   const [delivery, setDelivery] = useState<Record<string, string>>({});
   const [f, setF] = useState(EMPTY_CONTACT);
@@ -74,7 +75,9 @@ export default function CheckoutPage() {
     });
   }, [groups]);
 
-  const shipping = Object.keys(groups).reduce((a, id) => a + (fees[delivery[id] ?? "rse"] ?? 0), 0);
+  const zoneFee = Number(fees.zones?.[f.province] ?? fees.rse ?? 0);
+  const feeFor = (m: string) => m === "pickup" ? 0 : zoneFee + (m === "seller" ? Number(fees.seller ?? 0) : 0);
+  const shipping = Object.keys(groups).reduce((a, id) => a + feeFor(delivery[id] ?? "rse"), 0);
 
   async function placeOrder() {
     if (lock.current || finished.current || !key || key !== loadedKey) return false;
@@ -129,7 +132,8 @@ export default function CheckoutPage() {
           </div>
         </section>
         <section className="card space-y-3 p-4">
-          <h2 className="font-bold">2. Entrega por loja</h2>
+          <h2 className="font-bold">2. Entrega</h2>
+          <p className="text-xs text-ink/55">O envio é calculado pela distância até à província de entrega ({f.province}).</p>
           {Object.entries(groups).map(([sid, g]) => (
             <div key={sid} className="rounded-2xl border border-brand-100 p-3">
               <p className="flex items-center gap-2 text-sm font-bold text-brand-800"><Store className="h-4 w-4" />{g[0].store_name} <span className="font-normal text-ink/50">· {g.length} {g.length === 1 ? "artigo" : "artigos"}</span></p>
@@ -137,7 +141,7 @@ export default function CheckoutPage() {
                 {(stores[sid]?.delivery_methods ?? ["rse"]).map((m) => (
                   <label key={m} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm ${delivery[sid] === m ? "border-brand-500 bg-brand-50" : "border-brand-100"}`}>
                     <input type="radio" name={`d-${sid}`} checked={delivery[sid] === m} onChange={() => setDelivery({ ...delivery, [sid]: m })} className="accent-brand-600" />
-                    <span className="flex-1">{DELIVERY[m]}</span><span className="font-semibold">{fees[m] ? kz(fees[m]) : "Grátis"}</span>
+                    <span className="flex-1">{DELIVERY[m]}<span className="block text-xs text-ink/55">{DELIVERY_HINT[m]}</span></span><span className="font-semibold">{feeFor(m) ? kz(feeFor(m)) : "Grátis"}</span>
                   </label>
                 ))}
               </div>
@@ -185,7 +189,7 @@ export default function CheckoutPage() {
       </div>
       <aside className="card mt-4 h-fit space-y-2 p-4 lg:sticky lg:top-36 lg:mt-12">
         <div className="flex justify-between text-sm"><span className="text-ink/60">Produtos</span><span>{kz(subtotal)}</span></div>
-        <div className="flex justify-between text-sm"><span className="text-ink/60">Portes ({Object.keys(groups).length} {Object.keys(groups).length === 1 ? "loja" : "lojas"})</span><span>{kz(shipping)}</span></div>
+        <div className="flex justify-between text-sm"><span className="text-ink/60">Envio para {f.province}</span><span>{shipping ? kz(shipping) : "Grátis"}</span></div>
         <div className="flex justify-between border-t border-brand-100 pt-2 text-lg font-extrabold"><span>Total</span><span className="text-brand-800">{kz(subtotal + shipping)}</span></div>
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
         <div className="lg:hidden"><SlideCommit label="Deslize para encomendar" doneLabel="Encomenda criada" errorLabel="Verifique os dados" disabled={busy} onConfirm={() => { const fm = document.getElementById("checkout-form") as HTMLFormElement | null; return fm?.reportValidity() ? placeOrder() : false; }} /></div>

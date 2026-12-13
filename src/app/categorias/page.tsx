@@ -1,5 +1,5 @@
 import Link from "@/components/ui/native-link";
-import { ArrowUpRight, ChevronRight, LayoutGrid, Search } from "lucide-react";
+import { ArrowUpRight, Bike, Building2, Car, ChevronRight, LayoutGrid, Search, Shapes, type LucideIcon } from "lucide-react";
 import { getCategories } from "@/lib/data/queries";
 import { pageMetadata } from "@/lib/seo";
 import { supabasePublic } from "@/lib/supabase/server";
@@ -12,6 +12,9 @@ const UNIVERSES = [
   { href: "/universo/masculino", label: "Universo Masculino", hint: "Moda, gadgets e acessórios para ele" },
 ];
 
+// Categorias abertas a novos anúncios: aparecem mesmo antes de terem produtos.
+const OPEN: Record<string, LucideIcon> = { imoveis: Building2, "desporto-bicicletas": Bike, "automoveis-motos": Car, diversos: Shapes };
+
 export default async function CategoriesPage() {
   const [all, { data }] = await Promise.all([
     getCategories(),
@@ -20,36 +23,40 @@ export default async function CategoriesPage() {
   const counts = new Map<string, number>();
   for (const row of (data ?? []) as { category_id: string | null }[]) if (row.category_id) counts.set(row.category_id, (counts.get(row.category_id) ?? 0) + 1);
   const amarros = all.find((c) => c.slug === "amarros");
-  // Só aparecem categorias com produtos, das mais cheias para as mais pequenas.
-  const cats = all.filter((c) => c.slug !== "amarros" && counts.get(c.id)).sort((a, b) => counts.get(b.id)! - counts.get(a.id)!);
-  const total = cats.reduce((sum, c) => sum + counts.get(c.id)!, 0);
-  const label = (n: number) => `${n} ${n === 1 ? "produto" : "produtos"}`;
+  const count = (id: string) => counts.get(id) ?? 0;
+  // Das mais cheias para as mais pequenas; sem produtos só aparecem as categorias novas.
+  const cats = all.filter((c) => c.slug !== "amarros" && (count(c.id) > 0 || c.slug in OPEN)).sort((a, b) => count(b.id) - count(a.id));
+  const total = cats.reduce((sum, c) => sum + count(c.id), 0);
+  const label = (n: number) => (n ? `${n} ${n === 1 ? "produto" : "produtos"}` : "Em breve");
 
   return (
     <div className="pt-5">
       <header className="px-1">
         <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">Categorias</h1>
-        <p className="mt-1 text-sm text-ink/60">{label(total)} em {cats.length} categorias, com entrega em Angola.</p>
+        <p className="mt-1 text-sm text-ink/60">{total} produtos em {cats.length} categorias, com entrega em Angola.</p>
       </header>
       <Link href="/pesquisa" className="mt-4 flex h-12 items-center gap-3 rounded-full border border-neutral-900/10 bg-white px-4 text-[15px] text-ink/45 transition active:scale-[0.99]">
         <Search className="size-[18px] text-neutral-500" />O que procura hoje?
       </Link>
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {cats.map((c, index) => (
+        {cats.map((c, index) => {
+          const Icon = OPEN[c.slug] ?? LayoutGrid;
+          return (
           <Link key={c.id} href={`/categoria/${c.slug}`}
             className={`group relative flex min-h-[168px] flex-col overflow-hidden rounded-[1.4rem] border border-neutral-900/[0.07] bg-gradient-to-b from-white to-mist p-4 transition active:scale-[0.98] sm:hover:-translate-y-0.5 sm:hover:shadow-[0_18px_36px_-24px_rgba(24,24,27,0.45)] ${index === 0 ? "col-span-2 min-h-[190px]" : ""}`}>
             <span className="relative z-10 max-w-[70%]">
               <b className={`block font-extrabold leading-tight tracking-tight ${index === 0 ? "text-xl" : "text-[15px]"}`}>{c.name}</b>
-              <span className="mt-0.5 block text-xs text-ink/55">{label(counts.get(c.id)!)}</span>
+              <span className="mt-0.5 block text-xs text-ink/55">{label(count(c.id))}</span>
             </span>
             {c.image_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={c.image_url} alt="" loading={index < 4 ? "eager" : "lazy"} className={`pointer-events-none absolute bottom-2 right-2 object-contain mix-blend-multiply transition duration-300 group-hover:scale-105 ${index === 0 ? "h-[78%] w-[46%]" : "h-[58%] w-[62%]"}`} />
-            ) : <LayoutGrid className="absolute bottom-4 right-4 size-14 text-ink/15" />}
+            ) : <Icon className="absolute bottom-4 right-4 size-14 text-ink/15" />}
             <span className="relative z-10 mt-auto grid size-9 place-items-center rounded-full bg-neutral-950 text-white transition group-hover:bg-promo"><ArrowUpRight className="size-4" /></span>
           </Link>
-        ))}
+          );
+        })}
       </div>
 
       <h2 className="mb-2 mt-7 px-1 text-lg font-extrabold tracking-tight">Comprar por universo</h2>

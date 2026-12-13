@@ -1,5 +1,6 @@
 "use client";
 
+import { CONTACT_KEY, DEFAULT_WHATSAPP, waDigits } from "@/components/store/wa-link";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -13,6 +14,7 @@ export default function AdminConfig() {
   const [ship, setShip] = useState({ rse: "0", seller: "3500", pickup: "0" });
   const [zones, setZones] = useState<Record<string, string>>({});
   const [pay, setPay] = useState({ beneficiary: "Roque Santeiro Express", bank: "", iban: "", multicaixa_express_phone: "" });
+  const [whatsapp, setWhatsapp] = useState(DEFAULT_WHATSAPP);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
@@ -21,6 +23,7 @@ export default function AdminConfig() {
         if (r.key === "commission") setRate(String(r.value.rate));
         if (r.key === "shipping") setZones(Object.fromEntries(Object.entries((r.value.zones ?? {}) as unknown as Record<string, number>).map(([k, v]) => [k, String(v)])));
         if (r.key === "shipping") setShip({ rse: String(r.value.rse ?? 0), seller: String(r.value.seller ?? 0), pickup: String(r.value.pickup ?? 0) });
+        if (r.key === CONTACT_KEY) setWhatsapp(waDigits(r.value) ?? DEFAULT_WHATSAPP);
         if (r.key === "payment") setPay((p) => ({ ...p, ...(r.value as Record<string, string>) }));
       });
     });
@@ -31,6 +34,7 @@ export default function AdminConfig() {
       { key: "commission", value: { rate: Number(rate) } },
       { key: "shipping", value: { rse: Number(ship.rse), seller: Number(ship.seller), pickup: Number(ship.pickup), zones: Object.fromEntries(PROVINCES.map((p) => [p, Number(zones[p] ?? ship.rse) || 0])) } },
       { key: "payment", value: pay },
+      { key: CONTACT_KEY, value: { whatsapp: whatsapp.replace(/\D/g, "") } },
     ]);
     setBusy(false); setMsg(error ? rpcError(error) : "Configuração guardada.");
   }
@@ -53,6 +57,7 @@ export default function AdminConfig() {
           <div><label className="label">Beneficiário Multicaixa</label><input value={pay.beneficiary} onChange={(e) => setPay({ ...pay, beneficiary: e.target.value })} className="input" /></div>
           <div><label className="label">Telefone Multicaixa Express</label><input value={pay.multicaixa_express_phone} onChange={(e) => setPay({ ...pay, multicaixa_express_phone: e.target.value })} className="input" /></div>
         </div>
+        <div><label className="label" htmlFor="cfg-whatsapp">Número do WhatsApp para compras</label><input id="cfg-whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} inputMode="tel" autoComplete="off" placeholder="244923000000" className="input" /><p className="mt-1 text-xs text-ink/50">Com indicativo do país, sem + nem espaços (Angola: 244…). Usado em “Comprar pelo WhatsApp”, no envio do comprovativo e nos agendamentos.</p></div>
         <p className="rounded-xl bg-brand-50 p-3 text-sm">Transferências: <strong>{TRANSFER_BENEFICIARY}</strong> · {TRANSFER_IBAN_DISPLAY}</p>
         {msg && <p className="rounded-xl bg-brand-50 p-3 text-sm">{msg}</p>}
         <button disabled={busy} className="btn-primary h-12 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</button>

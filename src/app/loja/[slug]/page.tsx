@@ -1,4 +1,5 @@
 import Link from "@/components/ui/native-link";
+import { WaLink } from "@/components/store/wa-link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { BadgeCheck, CalendarDays, Mail, MapPin, MessageCircle, Package, Phone, ShoppingBag, Star, Truck } from "lucide-react";
@@ -104,7 +105,7 @@ export default async function StorePage({ params, searchParams }: { params: Prom
               <CalendarDays className="mx-auto size-8 text-ink/30" aria-hidden />
               <p className="mt-2 font-semibold">Ainda não há serviços para agendar nesta loja.</p>
               <p className="mt-1 text-sm text-ink/60">Barbearia, salão, maquilhagem e outros serviços aparecem aqui assim que forem publicados.</p>
-              <a href={`https://wa.me/351964057185?text=${encodeURIComponent(`Olá! Gostaria de saber que serviços a ${store.name} tem disponíveis.`)}`} target="_blank" rel="noopener noreferrer" className="btn-ghost mt-4 min-h-11"><MessageCircle className="size-4" aria-hidden />Perguntar pelo WhatsApp</a>
+              <WaLink text={`Olá! Gostaria de saber que serviços a ${store.name} tem disponíveis.`} className="btn-ghost mt-4 min-h-11"><MessageCircle className="size-4" aria-hidden />Perguntar pelo WhatsApp</WaLink>
             </div>
           )}
         </section>

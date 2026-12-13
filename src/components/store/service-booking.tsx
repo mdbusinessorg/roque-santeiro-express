@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { rpcError } from "@/lib/rpc-error";
 import { slotDate, type ServiceSlot } from "@/lib/services";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { WaLink } from "@/components/store/wa-link";
 
 export function ServiceBooking({ serviceId, serviceName }: { serviceId: string; serviceName: string }) {
   const { user, profile, loading } = useAuth();
@@ -49,11 +50,11 @@ export function ServiceBooking({ serviceId, serviceName }: { serviceId: string; 
   }
 
   if (booking) {
-    const message = encodeURIComponent(`Olá! Pedi o agendamento de ${serviceName} para ${slotDate(booking.at)} (hora de Luanda). Referência: ${booking.id}.`);
+    const message = (`Olá! Pedi o agendamento de ${serviceName} para ${slotDate(booking.at)} (hora de Luanda). Referência: ${booking.id}.`);
     return <section className="card h-fit space-y-3 p-4" role="status">
       <h2 className="text-lg font-bold">Pedido de agendamento registado</h2>
       <p>A marcação de {slotDate(booking.at)} aguarda confirmação da Roque.</p>
-      <a href={`https://wa.me/351964057185?text=${message}`} target="_blank" rel="noopener noreferrer" className="btn-primary min-h-11">Continuar pelo WhatsApp</a>
+      <WaLink text={message} className="btn-primary min-h-11">Continuar pelo WhatsApp</WaLink>
       <button type="button" className="ml-2 text-sm font-semibold underline" onClick={() => { setBooking(null); select(""); void load(); }}>Novo agendamento</button>
     </section>;
   }

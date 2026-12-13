@@ -52,7 +52,8 @@ export function SlideCommit({
     else animate(x, 0, { type: "spring", stiffness: 420, damping: 16 });
   }
 
-  const color = phase === "done" ? "bg-emerald-500" : phase === "error" ? "bg-red-500" : "brand-gradient";
+  const color = phase === "error" ? "bg-red-500" : "bg-emerald-500 shadow-[2px_0_12px_rgba(16,185,129,0.4)]";
+  const labelColor = phase === "busy" || phase === "done" ? "text-emerald-950" : "text-white";
 
   return (
     <div
@@ -70,7 +71,7 @@ export function SlideCommit({
       }}
     >
       <motion.div className={`absolute inset-y-0 left-0 rounded-full ${color}`} style={{ width: fill }} />
-      <motion.span style={{ opacity: phase === "idle" ? textOpacity : 1 }} className="pointer-events-none absolute inset-0 grid place-items-center pl-10 text-[15px] font-semibold text-white">
+      <motion.span style={{ opacity: phase === "idle" ? textOpacity : 1 }} className={`pointer-events-none absolute inset-0 grid place-items-center pl-10 text-[15px] font-semibold ${labelColor}`}>
         {phase === "done" ? doneLabel : phase === "error" ? errorLabel : phase === "busy" ? "A processar…" : label}
       </motion.span>
       <motion.div
@@ -81,9 +82,9 @@ export function SlideCommit({
         onDragEnd={onDragEnd}
         style={{ x }}
         whileTap={{ scale: 0.94 }}
-        className="absolute left-1 top-1 grid h-12 w-12 cursor-grab touch-none place-items-center rounded-full bg-neutral-900 text-white shadow-lg active:cursor-grabbing"
+        className="absolute left-1 top-1 grid h-12 w-12 cursor-grab touch-none place-items-center rounded-full bg-white text-emerald-600 shadow-lg active:cursor-grabbing"
       >
-        {phase === "busy" ? <Loader2 className="h-5 w-5 animate-spin" /> : phase === "done" ? <Check className="h-5 w-5 text-emerald-600" /> : phase === "error" ? <X className="h-5 w-5 text-red-600" /> : <ChevronsRight className="h-5 w-5" />}
+        {phase === "busy" ? <Loader2 className="h-5 w-5 animate-spin" /> : phase === "done" ? <Check className="h-5 w-5" /> : phase === "error" ? <X className="h-5 w-5 text-red-600" /> : <ChevronsRight className="h-5 w-5" />}
       </motion.div>
     </div>
   );

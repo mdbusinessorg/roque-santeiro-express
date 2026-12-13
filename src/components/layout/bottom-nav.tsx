@@ -2,13 +2,14 @@
 
 import Link from "@/components/ui/native-link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, Home, LayoutGrid, ShoppingCart, User } from "lucide-react";
+import { CalendarCheck, Home, LayoutGrid, ShoppingCart, Store, User } from "lucide-react";
 import { useCart } from "@/lib/cart/cart";
 import { cn } from "@/lib/utils";
 
 const tabs = [
   { href: "/", label: "Início", icon: Home },
   { href: "/categorias", label: "Categorias", icon: LayoutGrid },
+  { href: "/lojas", label: "Lojas", icon: Store },
   { href: "/servicos", label: "Serviços", icon: CalendarCheck },
   { href: "/carrinho", label: "Carrinho", icon: ShoppingCart },
   { href: "/conta", label: "Conta", icon: User },
@@ -19,7 +20,7 @@ export function BottomNav() {
   const { count } = useCart();
   return (
     <nav className="glass pb-safe fixed inset-x-0 bottom-3 z-40 mx-auto w-fit rounded-full p-1.5 md:hidden">
-      <ul className="flex items-center gap-1">
+      <ul className="flex items-center justify-center gap-1">
         {tabs.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? path === "/" : path.startsWith(href);
           return (

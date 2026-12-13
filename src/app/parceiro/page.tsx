@@ -10,7 +10,7 @@ import { kz } from "@/lib/utils";
 import { shareLink } from "@/lib/native";
 
 type Partner = { id: string; code: string; kind: string; status: string; display_name: string; iban: string | null; account_holder: string | null; bank_name: string | null };
-type Comm = { id: string; order_number: number; sale_amount: number; platform_commission: number; rate: number; amount: number; status: string; created_at: string; note: string | null };
+type Comm = { id: string; order_code: string; sale_amount: number; platform_commission: number; rate: number; amount: number; status: string; created_at: string; note: string | null };
 type Pay = { id: string; amount: number; method: string; reference: string; created_at: string };
 
 const SITE = "https://roque-santeiro-express.netlify.app";
@@ -54,7 +54,7 @@ export default function PartnerDashboard() {
   const link = `${SITE}/?ref=${p.code}`;
   const sum = (s: string) => comms.filter((c) => c.status === s).reduce((a, c) => a + Number(c.amount), 0);
   const sales = comms.filter((c) => c.status !== "reversed");
-  const orders = new Set(sales.map((c) => c.order_number)).size;
+  const orders = new Set(sales.map((c) => c.order_code)).size;
 
   return (
     <div className="pt-5">
@@ -86,7 +86,7 @@ export default function PartnerDashboard() {
         {comms.length === 0 && <p className="text-xs text-ink/50">Ainda sem vendas. A comissão aparece quando uma compra feita pelo teu link é paga.</p>}
         {comms.map((c) => (
           <div key={c.id} className="flex items-center justify-between gap-2 border-t border-neutral-900/5 py-2">
-            <div className="min-w-0"><p className="font-medium">Encomenda #{c.order_number} · venda {kz(c.sale_amount)}</p><p className="text-[11px] text-ink/50">{new Date(c.created_at).toLocaleDateString("pt-AO")} · {Math.round(c.rate * 100)}% de {kz(c.platform_commission)} de comissão{c.note ? ` · ${c.note}` : ""}</p></div>
+            <div className="min-w-0"><p className="font-medium">Encomenda {c.order_code} · venda {kz(c.sale_amount)}</p><p className="text-[11px] text-ink/50">{new Date(c.created_at).toLocaleDateString("pt-AO")} · {Math.round(c.rate * 100)}% de {kz(c.platform_commission)} de comissão{c.note ? ` · ${c.note}` : ""}</p></div>
             <div className="shrink-0 text-right"><p className="font-bold">{kz(c.amount)}</p><span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ST[c.status][1]}`}>{ST[c.status][0]}</span></div>
           </div>
         ))}

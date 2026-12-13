@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/native-link";
 import { useSearchParams } from "next/navigation";
-import { Check, Clock, Copy, Loader2, Star, Upload } from "lucide-react";
+import { Check, Copy, Loader2, Star, Upload } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { supabaseBrowser, uploadMedia } from "@/lib/supabase/client";
 import { rpcError } from "@/lib/rpc-error";
@@ -12,6 +12,7 @@ import { QRCode } from "@/components/effects/qr-code";
 import { SubOrderCard, type SubOrder } from "@/components/account/sub-order-card";
 import { Celebration } from "@/components/account/celebration";
 import { PaymentProcessing } from "@/components/account/payment-processing";
+import { OrderRegistered } from "@/components/account/order-registered";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { RecoRail } from "@/components/recs/reco-rail";
 import { sendServerPurchase, track } from "@/lib/tracking";
@@ -19,7 +20,7 @@ import { BankTransfer, TRANSFER_IBAN } from "@/components/store/bank-transfer";
 import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 
 type Order = {
-  id: string; number: number; total: number; subtotal: number; shipping_total: number; payment_status: string; payment_method: string;
+  id: string; code: string; total: number; subtotal: number; shipping_total: number; payment_status: string; payment_method: string;
   payment_reference: string | null; contact_name: string; contact_phone: string; address: Record<string, string>; created_at: string; sub_orders: SubOrder[];
 };
 type Pay = { iban?: string; beneficiary?: string; multicaixa_express_phone?: string };
@@ -110,19 +111,13 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
   return (
     <div className="mx-auto max-w-3xl space-y-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-5 md:pb-0">
       <header className="card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-        <div><h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">Encomenda #{o.number}</h1><p className="mt-1 text-xs text-ink/65">{new Date(o.created_at).toLocaleString("pt-AO")} · {PAY_METHOD[o.payment_method]}</p></div>
+        <div><h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">Encomenda {o.code}</h1><p className="mt-1 text-xs text-ink/65">{new Date(o.created_at).toLocaleString("pt-AO")} · {PAY_METHOD[o.payment_method]}</p></div>
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${o.payment_status === "paid" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{PAY_STATUS[o.payment_status]}</span>
       </header>
       {o.payment_status === "paid" && (isNew || o.sub_orders.every((x) => ["new", "confirmed"].includes(x.status))) && (
-        <Celebration number={o.number} total={o.total} items={o.sub_orders.reduce((a, x) => a + x.order_items.reduce((b, i) => b + i.quantity, 0), 0)} eta={o.sub_orders.map((x) => x.estimated_delivery).filter(Boolean).sort().pop()} />
+        <Celebration code={o.code} total={o.total} items={o.sub_orders.reduce((a, x) => a + x.order_items.reduce((b, i) => b + i.quantity, 0), 0)} eta={o.sub_orders.map((x) => x.estimated_delivery).filter(Boolean).sort().pop()} />
       )}
-      {o.payment_status !== "paid" && o.payment_status !== "awaiting_confirmation" && isNew && (
-        <div className="card border-amber-200 bg-amber-50 p-5">
-          <Clock className="h-7 w-7 text-amber-600" />
-          <p className="mt-2 text-base font-extrabold">Encomenda registada{canPay ? " — pagamento pendente" : ""}</p>
-          <p className="mt-1 text-sm text-ink/75">{canPay ? "A compra só fica confirmada depois de validarmos o pagamento. Siga as instruções abaixo." : "Pagamento na entrega: o vendedor vai preparar a encomenda."}</p>
-        </div>
-      )}
+      {(canPay || (isNew && o.payment_status === "pending" && o.payment_method === "cash_on_delivery")) && <OrderRegistered awaitingPayment={canPay} />}
       {canPay && (
         <section aria-labelledby="payment-heading" className="card space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -145,6 +140,7 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
                         {copied ? <Check aria-hidden="true" className="size-4" /> : <Copy aria-hidden="true" className="size-4" />}<span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
                       </button>
                     </div>
+                    <p className="mt-2 text-xs text-ink/70">Código da encomenda: <strong>{o.code}</strong></p>
                     {copyError && <p role="alert" className="mt-2 text-xs text-red-800">Selecione a referência para a copiar manualmente.</p>}
                   </div>
                   <ol className="space-y-2 text-sm leading-relaxed text-ink/80">
@@ -153,12 +149,12 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
                   {o.payment_method === "multicaixa_express" && <p className="text-xs text-ink/70">Conta Multicaixa: <b>{pay.multicaixa_express_phone || "o número indicado pelo nosso apoio"}</b>{pay.beneficiary ? ` (${pay.beneficiary})` : ""}.</p>}
                 </div>
               ) : o.payment_method === "transfer"
-                ? <BankTransfer orderNumber={o.number} />
+                ? <BankTransfer orderCode={o.code} />
                 : <p>Pagamento na entrega: pague ao vendedor no momento da recepção.</p>}
             </div>
             <figure className="flex flex-col items-center justify-self-center gap-2 rounded-2xl border border-line bg-white p-4 sm:justify-self-end">
-              <QRCode value={`RSE${o.number}|${o.total}|${o.payment_method === "transfer" ? TRANSFER_IBAN : (pay.iban ?? "")}`} size={140} />
-              <figcaption className="text-center text-xs text-ink/65">Código QR · Ref. RSE{o.number}</figcaption>
+              <QRCode value={`${o.code}|${o.total}|${o.payment_method === "transfer" ? TRANSFER_IBAN : (pay.iban ?? "")}`} size={140} />
+              <figcaption className="text-center text-xs text-ink/65">Código QR · Ref. {o.code}</figcaption>
             </figure>
           </div>
           <form onSubmit={sendProof} className="space-y-3 border-t border-line pt-4">
@@ -172,14 +168,14 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
           </form>
         </section>
       )}
-      {o.payment_status === "awaiting_confirmation" && <PaymentProcessing number={o.number} total={o.total} reference={o.payment_reference} />}
+      {o.payment_status === "awaiting_confirmation" && <PaymentProcessing code={o.code} total={o.total} reference={o.payment_reference} />}
       {msg && <p className="rounded-2xl bg-brand-50 p-3 text-sm text-brand-900">{msg}</p>}
-      <section id="acompanhar" aria-labelledby="tracking-heading" className="scroll-mt-[calc(10rem+env(safe-area-inset-top))] space-y-3 md:scroll-mt-32">
+      <section id="acompanhar" aria-labelledby="tracking-heading" className="scroll-mt-[calc(11rem+env(safe-area-inset-top))] space-y-3 md:scroll-mt-32">
         <h2 id="tracking-heading" className="px-1 text-lg font-extrabold">Acompanhar encomenda</h2>
         {o.sub_orders.map((s) => <SubOrderCard key={s.id} s={s} onConfirm={confirm} createdAt={o.created_at} />)}
       </section>
       {o.sub_orders.some((x) => x.status === "delivered") && (
-        <div id="avaliar" className="card scroll-mt-[calc(10rem+env(safe-area-inset-top))] p-4 md:scroll-mt-32">
+        <div id="avaliar" className="card scroll-mt-[calc(11rem+env(safe-area-inset-top))] p-4 md:scroll-mt-32">
           <p className="flex items-center gap-2 font-bold"><Star className="h-4 w-4 fill-amber-400 text-amber-400" />Avaliar produtos recebidos</p>
           {o.sub_orders.filter((x) => x.status === "delivered").flatMap((x) => x.order_items).map((i) => (
             <div key={i.id} className="mt-3 border-t border-line pt-3">

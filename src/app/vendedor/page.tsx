@@ -25,7 +25,7 @@ type A = {
   reviews: { n: number; avg: number; unanswered: number };
 };
 type Bal = { available: number; pending: number; to_receive: number; withdrawn: number };
-type Row = { id: string; created_at: string; status: string; subtotal: number; orders: { number: number; contact_name: string; payment_status: string } | null; order_items: { name: string; image: string | null }[] };
+type Row = { id: string; created_at: string; status: string; subtotal: number; orders: { code: string; contact_name: string; payment_status: string } | null; order_items: { name: string; image: string | null }[] };
 type Contact = { user_id: string; author_name: string | null };
 
 const ST: Record<string, [string, string]> = { new: ["Nova", "bg-sky-500"], confirmed: ["Confirmada", "bg-sky-500"], preparing: ["Em preparação", "bg-amber-500"], ready: ["Pronta", "bg-amber-500"], shipped: ["Enviada", "bg-violet-500"], in_transit: ["Em trânsito", "bg-violet-500"], delivered: ["Entregue", "bg-emerald-500"], cancelled: ["Cancelada", "bg-red-500"], returned: ["Devolvida", "bg-red-500"] };
@@ -77,7 +77,7 @@ function SellerOverview({ tab, setTab }: { tab: string; setTab: (tab: string) =>
       setAnalyticsError(Boolean(error));
     });
     sb.rpc("store_balance", { p_store: store.id }).then(({ data }) => setBal(data as Bal));
-    sb.from("sub_orders").select("id,created_at,status,subtotal,orders(number,contact_name,payment_status),order_items(name)").eq("store_id", store.id).order("created_at", { ascending: false }).limit(25).then(({ data, error }) => {
+    sb.from("sub_orders").select("id,created_at,status,subtotal,orders(code,contact_name,payment_status),order_items(name)").eq("store_id", store.id).order("created_at", { ascending: false }).limit(25).then(({ data, error }) => {
       setRows((data as unknown as Row[]) ?? []);
       setOrderHistory(error ? "error" : "ready");
     });
@@ -107,7 +107,7 @@ function SellerOverview({ tab, setTab }: { tab: string; setTab: (tab: string) =>
   const progress = a && goal > 0 ? Math.round(100 * revenue / goal) : null;
   const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
   const needle = normalize(query.trim().replace(/^#/, ""));
-  const recent = needle ? rows.filter((row) => normalize([row.orders?.number, row.orders?.contact_name, ...row.order_items.map((item) => item.name)].join(" ")).includes(needle)) : rows.slice(0, 6);
+  const recent = needle ? rows.filter((row) => normalize([row.orders?.code, row.orders?.contact_name, ...row.order_items.map((item) => item.name)].join(" ")).includes(needle)) : rows.slice(0, 6);
   const s14 = (a?.series ?? []).slice(-14);
   const week = s14.slice(-7).reduce((x, p) => x + Number(p.revenue), 0);
   const prevWeek = s14.slice(0, 7).reduce((x, p) => x + Number(p.revenue), 0);
@@ -247,7 +247,7 @@ function SellerOverview({ tab, setTab }: { tab: string; setTab: (tab: string) =>
                           const d = new Date(r.created_at); const st = ST[r.status] ?? [r.status, "bg-neutral-900/40"];
                           return (
                             <tr key={r.id} className={i % 2 ? "bg-slate-50" : ""}>
-                              <td className="rounded-l-2xl px-2 py-2.5"><p className="max-w-[200px] truncate font-medium">{r.order_items?.[0]?.name ?? "Encomenda"}</p><p className="text-[11px] text-ink/45">#{r.orders?.number} · {r.orders?.contact_name}</p></td>
+                              <td className="rounded-l-2xl px-2 py-2.5"><p className="max-w-[200px] truncate font-medium">{r.order_items?.[0]?.name ?? "Encomenda"}</p><p className="text-[11px] text-ink/45">{r.orders?.code} · {r.orders?.contact_name}</p></td>
                               <td className="px-2">{d.toLocaleDateString("pt-AO", { day: "2-digit", month: "short", year: "numeric" })}</td>
                               <td className="px-2">{d.toLocaleTimeString("pt-AO", { hour: "2-digit", minute: "2-digit" })}</td>
                               <td className="px-2"><span className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-2 py-0.5"><span className={`h-1.5 w-1.5 rounded-full ${st[1]}`} />{st[0]}</span></td>

@@ -7,10 +7,10 @@ export const TRANSFER_IBAN = "AO06000500000626932110115";
 export const TRANSFER_BENEFICIARY = "MATIAS DOMINGOS";
 export const TRANSFER_IBAN_DISPLAY = "AO06 0005 0000 0626 9321 1011 5";
 
-export function BankTransfer({ orderNumber }: { orderNumber?: number }) {
+export function BankTransfer({ orderCode }: { orderCode?: string }) {
   const [status, setStatus] = useState("");
-  const proofUrl = orderNumber
-    ? `Olá! Quero enviar o comprovativo da encomenda RSE${orderNumber}.`
+  const proofUrl = orderCode
+    ? `Olá! Quero enviar o comprovativo da encomenda ${orderCode}.`
     : null;
 
   async function copy() {
@@ -30,7 +30,7 @@ export function BankTransfer({ orderNumber }: { orderNumber?: number }) {
         <button type="button" onClick={copy} className="btn-ghost min-h-10">Copiar IBAN</button>
       </div>
       {status && <p role="status" className="text-xs">{status}</p>}
-      <p>{orderNumber ? <>Indique <strong>RSE{orderNumber}</strong> no descritivo da transferência e envie o comprovativo no formulário abaixo.</> : "Crie a encomenda antes de transferir. Envie o comprovativo na página da encomenda."}</p>
+      <p>{orderCode ? <>Indique <strong>{orderCode}</strong> no descritivo da transferência e envie o comprovativo no formulário abaixo.</> : "Crie a encomenda antes de transferir. Envie o comprovativo na página da encomenda."}</p>
       {proofUrl && <WaLink text={proofUrl} className="font-semibold underline underline-offset-2">Enviar comprovativo pelo WhatsApp</WaLink>}
       <p className="text-xs">O pagamento só é confirmado após verificação pela nossa equipa.</p>
     </div>

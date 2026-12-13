@@ -9,7 +9,7 @@ import { AdminShell } from "@/components/admin/admin-shell";
 
 type Summary = Record<string, number> & { diffs: { id: string; number: number; total: number; ledger: number; gateway: number | null; split: number; payment_status: string }[] };
 type Payout = { id: string; amount: number; status: string; iban: string; account_holder: string | null; bank_name: string | null; created_at: string; stores: { name: string } };
-type Entry = { id: number; created_at: string; entry_type: string; account: string; amount: number; memo: string | null; idempotency_key: string; order_id: string | null; payout_id: string | null; stores: { name: string } | null; orders: { number: number } | null };
+type Entry = { id: number; created_at: string; entry_type: string; account: string; amount: number; memo: string | null; idempotency_key: string; order_id: string | null; payout_id: string | null; stores: { name: string } | null; orders: { code: string } | null };
 type Sub = { id: string; seller_net: number; commission_amount: number; shipping_fee: number; status: string; stores: { name: string } };
 type Store = { id: string; name: string };
 
@@ -19,6 +19,7 @@ const CARDS: [string, string][] = [["received", "Recebido (pagamentos confirmado
   ["pending", "Vendedores: pendente"], ["available", "Vendedores: disponível"], ["reserved", "Reservado / disputa"], ["in_payout", "Em liquidação"], ["paid_out", "Liquidado (transferido)"], ["refunds", "Reembolsos"], ["cash", "Saldo no prestador (ledger)"], ["gateway_charges", "Confirmado pelo gateway"]];
 
 export default function AdminFinance() {
+  const [diffCodes, setDiffCodes] = useState<Record<string, string>>({});
   const [sum, setSum] = useState<Summary | null>(null);
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -35,12 +36,15 @@ export default function AdminFinance() {
     const [s, p, e, st, m] = await Promise.all([
       sb.rpc("admin_finance_summary"),
       sb.from("payouts").select("*, stores(name)").not("status", "in", "(paid,rejected)").order("created_at"),
-      sb.from("ledger_entries").select("*, stores(name), orders(number)").order("id", { ascending: false }).limit(300),
+      sb.from("ledger_entries").select("*, stores(name), orders(code)").order("id", { ascending: false }).limit(300),
       sb.from("stores").select("id,name").order("name"),
       sb.from("settings").select("value").eq("key", "payout_mode").maybeSingle(),
     ]);
     if (s.error) setMsg(rpcError(s.error));
     setSum(s.data as Summary); setPayouts((p.data as Payout[]) ?? []); setEntries((e.data as Entry[]) ?? []); setStores((st.data as Store[]) ?? []);
+    const ids = (s.data as Summary | null)?.diffs.map(d => d.id) ?? [];
+    const codes = ids.length ? (await sb.from("orders").select("id,code").in("id", ids)).data : [];
+    setDiffCodes(Object.fromEntries((codes ?? []).map(o => [o.id, o.code])));
     setMode((m.data?.value as typeof mode) ?? {});
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -59,7 +63,7 @@ export default function AdminFinance() {
   }
   async function findOrder(e: React.FormEvent) {
     e.preventDefault();
-    const { data } = await supabaseBrowser().from("orders").select("id, sub_orders(id,seller_net,commission_amount,shipping_fee,status,stores(name))").eq("number", Number(orderNo)).maybeSingle();
+    const { data } = await supabaseBrowser().from("orders").select("id, sub_orders(id,seller_net,commission_amount,shipping_fee,status,stores(name))").eq("code", orderNo.trim().toUpperCase()).maybeSingle();
     setSubs(((data?.sub_orders as Sub[] | undefined) ?? []));
   }
   function refund(s: Sub) {
@@ -79,7 +83,7 @@ export default function AdminFinance() {
     if (error) setMsg(rpcError(error)); else load();
   }
 
-  const shown = entries.filter((x) => !q || String(x.orders?.number ?? "").includes(q) || (x.stores?.name ?? "").toLowerCase().includes(q.toLowerCase()) || x.idempotency_key.includes(q));
+  const shown = entries.filter((x) => !q || (x.orders?.code ?? "").includes(q.toUpperCase()) || (x.stores?.name ?? "").toLowerCase().includes(q.toLowerCase()) || x.idempotency_key.includes(q));
 
   return (
     <AdminShell>
@@ -112,7 +116,7 @@ export default function AdminFinance() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <form onSubmit={findOrder} className="card space-y-2 p-4 text-sm">
           <p className="font-bold">Reembolso por subencomenda</p>
-          <div className="flex gap-2"><input required inputMode="numeric" value={orderNo} onChange={(e) => setOrderNo(e.target.value)} placeholder="N.º da encomenda" className="input" /><button className="btn-ghost px-4">Procurar</button></div>
+          <div className="flex gap-2"><input required autoCapitalize="characters" value={orderNo} onChange={(e) => setOrderNo(e.target.value)} placeholder="Código da encomenda" className="input" /><button className="btn-ghost px-4">Procurar</button></div>
           {subs?.length === 0 && <p className="text-xs text-ink/50">Encomenda não encontrada.</p>}
           {subs?.map((s) => (
             <div key={s.id} className="flex items-center justify-between gap-2 border-t border-neutral-900/5 pt-2">
@@ -138,7 +142,7 @@ export default function AdminFinance() {
         {sum && sum.diffs.length === 0 && <p className="text-xs text-emerald-700">Sem diferenças entre encomendas, ledger e gateway.</p>}
         {sum?.diffs.map((d) => (
           <div key={d.id} className="flex flex-wrap justify-between gap-2 border-t border-neutral-900/5 py-2 text-xs">
-            <Link href={`/conta/encomendas/${d.id}`} className="font-semibold underline">#{d.number}</Link>
+            <Link href={`/conta/encomendas/${d.id}`} className="font-semibold underline">{diffCodes[d.id] ?? "Ver encomenda"}</Link>
             <span>Total {kz(d.total)}</span><span>Ledger {kz(d.ledger)}</span><span>Gateway {d.gateway === null ? "—" : kz(d.gateway)}</span><span>Divisão {kz(d.split)}</span>
           </div>
         ))}
@@ -149,7 +153,7 @@ export default function AdminFinance() {
         {shown.map((e) => (
           <div key={e.id} className="flex items-center justify-between gap-2 border-t border-neutral-900/5 py-1.5 text-xs">
             <div className="min-w-0"><p className="truncate font-medium">{e.entry_type} · {e.account}{e.stores ? ` · ${e.stores.name}` : ""}</p>
-              <p className="truncate text-[11px] text-ink/50">{new Date(e.created_at).toLocaleString("pt-AO")}{e.orders ? ` · encomenda #${e.orders.number}` : ""}{e.payout_id ? " · liquidação" : ""} · {e.idempotency_key}{e.memo ? ` · ${e.memo}` : ""}</p></div>
+              <p className="truncate text-[11px] text-ink/50">{new Date(e.created_at).toLocaleString("pt-AO")}{e.orders ? ` · encomenda ${e.orders.code}` : ""}{e.payout_id ? " · liquidação" : ""} · {e.idempotency_key}{e.memo ? ` · ${e.memo}` : ""}</p></div>
             <span className={`shrink-0 font-bold ${Number(e.amount) < 0 ? "text-red-600" : "text-emerald-700"}`}>{kz(Number(e.amount))}</span>
           </div>
         ))}

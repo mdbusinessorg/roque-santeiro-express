@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PAY_STATUS, kz } from "@/lib/utils";
 
-type Row = { id: string; number: number; total: number; payment_status: string; created_at: string; sub_orders: { id: string; status: string; order_items: { id: string; reviews: { id: string }[] | null }[] }[] };
+type Row = { id: string; code: string; total: number; payment_status: string; created_at: string; sub_orders: { id: string; status: string; order_items: { id: string; reviews: { id: string }[] | null }[] }[] };
 
 const TABS = [
   { k: "", l: "Todas" },
@@ -35,7 +35,7 @@ export default function OrdersPage() {
   useEffect(() => {
     if (loading) return;
     if (!user) { router.replace("/entrar?next=/conta/encomendas"); return; }
-    supabaseBrowser().from("orders").select("id,number,total,payment_status,created_at,sub_orders(id,status,order_items(id,reviews(id)))").eq("customer_id", user.id).order("created_at", { ascending: false })
+    supabaseBrowser().from("orders").select("id,code,total,payment_status,created_at,sub_orders(id,status,order_items(id,reviews(id)))").eq("customer_id", user.id).order("created_at", { ascending: false })
       .then(({ data }) => setRows((data as Row[]) ?? []));
   }, [user, loading, router]);
   if (!rows) return <div className="skeleton mt-6 h-60" />;
@@ -54,7 +54,7 @@ export default function OrdersPage() {
         {rows.filter((o) => match(o, tab)).map((o) => (
           <Link key={o.id} href={`/conta/encomendas/${o.id}`} className="card flex items-center justify-between gap-3 p-4">
             <div>
-              <p className="font-bold">Encomenda #{o.number}</p>
+              <p className="font-bold">Encomenda {o.code}</p>
               <p className="text-xs text-ink/55">{new Date(o.created_at).toLocaleDateString("pt-AO")} · {o.sub_orders.length} {o.sub_orders.length === 1 ? "loja" : "lojas"}</p>
             </div>
             <div className="text-right">

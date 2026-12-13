@@ -11,7 +11,7 @@ import { StoreGate } from "@/components/seller/store-gate";
 
 type Row = {
   id: string; status: string; delivery_method: string; shipping_fee: number; subtotal: number; commission_amount: number; seller_net: number; tracking_code: string | null; carrier: string | null; estimated_delivery: string | null; created_at: string;
-  orders: { number: number; payment_status: string; contact_name: string; contact_phone: string; address: Record<string, string> };
+  orders: { code: string; payment_status: string; contact_name: string; contact_phone: string; address: Record<string, string> };
   order_items: { id: string; name: string; quantity: number; line_total: number }[];
 };
 const NEXT = ["confirmed", "preparing", "packed", "left_store", "handed_over", "in_transit", "at_hub", "out_for_delivery", "delivered", "exception", "cancelled", "returned"];
@@ -22,7 +22,7 @@ export default function SellerOrders() {
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(async () => {
     if (!store) return;
-    const { data } = await supabaseBrowser().from("sub_orders").select("*, orders(number,payment_status,contact_name,contact_phone,address), order_items(id,name,quantity,line_total)").eq("store_id", store.id).order("created_at", { ascending: false });
+    const { data } = await supabaseBrowser().from("sub_orders").select("*, orders(code,payment_status,contact_name,contact_phone,address), order_items(id,name,quantity,line_total)").eq("store_id", store.id).order("created_at", { ascending: false });
     setRows((data as Row[]) ?? []);
   }, [store]);
   useEffect(() => { load(); }, [load]);
@@ -49,7 +49,7 @@ export default function SellerOrders() {
             {rows.map((r) => (
               <div key={r.id} className="card p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-bold">#{r.orders.number} · {new Date(r.created_at).toLocaleDateString("pt-AO")}</p>
+                  <p className="font-bold">{r.orders.code} · {new Date(r.created_at).toLocaleDateString("pt-AO")}</p>
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.orders.payment_status === "paid" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{PAY_STATUS[r.orders.payment_status]}</span>
                 </div>
                 {r.order_items.map((i) => <p key={i.id} className="mt-1 text-ink/75">{i.quantity}× {i.name} — {kz(i.line_total)}</p>)}

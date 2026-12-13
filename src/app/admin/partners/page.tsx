@@ -7,7 +7,7 @@ import { kz } from "@/lib/utils";
 import { AdminShell } from "@/components/admin/admin-shell";
 
 type Partner = { id: string; code: string; kind: string; status: string; display_name: string; phone: string | null; region: string | null; channel: string | null; iban: string | null; account_holder: string | null; bank_name: string | null; created_at: string };
-type Comm = { id: string; partner_id: string; order_number: number; sale_amount: number; platform_commission: number; amount: number; status: string; created_at: string; partners: { display_name: string; code: string } };
+type Comm = { id: string; partner_id: string; order_code: string; sale_amount: number; platform_commission: number; amount: number; status: string; created_at: string; partners: { display_name: string; code: string } };
 
 const KIND: Record<string, string> = { affiliate: "Afiliado", agent: "Agente comercial", regional: "Representante regional" };
 const PST: Record<string, string> = { pending: "Em análise", active: "Activo", suspended: "Suspenso", rejected: "Rejeitado" };
@@ -92,7 +92,7 @@ export default function AdminPartners() {
         {comms.length === 0 && <p className="text-xs text-ink/50">Ainda sem vendas atribuídas.</p>}
         {comms.map((c) => (
           <div key={c.id} className="flex flex-wrap items-center gap-2 border-t border-neutral-900/5 py-2 text-xs">
-            <div className="min-w-0 flex-1"><p className="font-semibold">#{c.order_number} · {c.partners.display_name} ({c.partners.code})</p><p className="text-[11px] text-ink/50">{new Date(c.created_at).toLocaleString("pt-AO")} · venda {kz(c.sale_amount)} · comissão plataforma {kz(c.platform_commission)}</p></div>
+            <div className="min-w-0 flex-1"><p className="font-semibold">{c.order_code} · {c.partners.display_name} ({c.partners.code})</p><p className="text-[11px] text-ink/50">{new Date(c.created_at).toLocaleString("pt-AO")} · venda {kz(c.sale_amount)} · comissão plataforma {kz(c.platform_commission)}</p></div>
             <b>{kz(c.amount)}</b><span className="rounded-full bg-neutral-900/5 px-2 py-0.5">{CST[c.status]}</span>
             {c.status === "pending" && <button onClick={() => commission(c, "approve")} className="rounded-full bg-neutral-950 px-3 py-1 font-semibold text-white">Aprovar</button>}
             {(c.status === "pending" || c.status === "approved") && <button onClick={() => commission(c, "reverse")} className="rounded-full bg-red-100 px-3 py-1 font-semibold text-red-700">Anular</button>}

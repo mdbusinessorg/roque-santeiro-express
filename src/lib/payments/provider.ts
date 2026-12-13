@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type Capabilities = { hostedCheckout: boolean; webhooks: boolean; refunds: boolean; splitPayments: boolean; payouts: boolean };
-export type CheckoutOrder = { id: string; number: number; total: number; method: string };
+export type CheckoutOrder = { id: string; code: string; total: number; method: string };
 export type CheckoutResult = { kind: "instructions"; reference: string } | { kind: "redirect"; url: string; providerRef: string };
 export type WebhookEvent = { orderId: string; amount: number; providerRef: string; status: "succeeded" | "failed" | "pending" };
 
@@ -31,7 +31,7 @@ export function verifyHmac(rawBody: string, headers: Headers, secret: string, to
 const manual: PaymentProvider = {
   id: "manual",
   capabilities: { hostedCheckout: false, webhooks: false, refunds: false, splitPayments: false, payouts: false },
-  async createCheckout(order) { return { kind: "instructions", reference: `RSE${order.number}` }; },
+  async createCheckout(order) { return { kind: "instructions", reference: order.code }; },
   verifyWebhook() { return false; },
   parseWebhook() { throw new Error("O pagamento manual é confirmado pelo admin"); },
 };
@@ -49,7 +49,7 @@ function hmacGateway(): PaymentProvider | null {
       const res = await fetchWithTimeout(`${api}/checkout`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${process.env.PAYMENT_GATEWAY_API_KEY ?? ""}`, "idempotency-key": idempotencyKey },
-        body: JSON.stringify({ reference: order.id, amount: order.total, currency: "AOA", description: `Encomenda RSE${order.number}` }),
+        body: JSON.stringify({ reference: order.id, amount: order.total, currency: "AOA", description: `Encomenda ${order.code}` }),
       });
       if (!res.ok) throw new Error(`Gateway respondeu ${res.status}`);
       const j = await res.json();

@@ -8,7 +8,7 @@ import { kz } from "@/lib/utils";
 
 const DOTS = Array.from({ length: 14 }, (_, i) => ({ a: (i / 14) * Math.PI * 2, d: 70 + (i % 3) * 22, c: i % 3 === 0 ? "#ffffff" : i % 3 === 1 ? "#ffd0d6" : "#ff8a96" }));
 
-export function Celebration({ number, total, items, eta }: { number: number; total: number; items: number; eta?: string | null }) {
+export function Celebration({ code, total, items, eta }: { code: string; total: number; items: number; eta?: string | null }) {
   const reduce = useReducedMotion();
   return (
     <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", damping: 24, stiffness: 220 }}
@@ -26,7 +26,7 @@ export function Celebration({ number, total, items, eta }: { number: number; tot
       </div>
       <p className="mt-3 text-2xl font-extrabold"><BlurReveal delay={0.5}>Pagamento confirmado!</BlurReveal></p>
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className="mx-auto mt-4 grid max-w-sm grid-cols-3 gap-2 rounded-2xl bg-slate-900/15 p-3 text-xs backdrop-blur">
-        <div><p className="text-white/70">Encomenda</p><p className="font-bold">#{number}</p></div>
+        <div><p className="text-white/70">Encomenda</p><p className="font-bold">{code}</p></div>
         <div><p className="text-white/70">Artigos</p><p className="font-bold">{items}</p></div>
         <div><p className="text-white/70">Total pago</p><p className="font-bold">{kz(total)}</p></div>
       </motion.div>

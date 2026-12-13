@@ -6,7 +6,7 @@ import { kz } from "@/lib/utils";
 
 const STEPS = ["Comprovativo recebido", "A verificar com o banco", "Confirmação do pagamento"];
 
-export function PaymentProcessing({ number, total, reference }: { number: number; total: number; reference?: string | null }) {
+export function PaymentProcessing({ code, total, reference }: { code: string; total: number; reference?: string | null }) {
   const reduce = useReducedMotion();
   return (
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", damping: 24, stiffness: 220 }}
@@ -26,7 +26,7 @@ export function PaymentProcessing({ number, total, reference }: { number: number
       </div>
       <p className="mt-4 text-xl font-extrabold"><BlurReveal>Pagamento em processamento</BlurReveal></p>
       <p className="mx-auto mt-1 max-w-sm text-sm text-white/70">
-        Encomenda #{number} · {kz(total)}{reference ? ` · ref. ${reference}` : ""}. Ainda não está confirmado: avisamos assim que o pagamento for validado.
+        Encomenda {code} · {kz(total)}{reference ? ` · ref. ${reference}` : ""}. Ainda não está confirmado: avisamos assim que o pagamento for validado.
       </p>
       <ol className="mx-auto mt-5 grid max-w-sm gap-2 text-left text-sm">
         {STEPS.map((s, i) => (

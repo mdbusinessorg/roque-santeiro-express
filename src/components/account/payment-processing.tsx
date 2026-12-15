@@ -4,11 +4,13 @@ import { motion, useReducedMotion } from "motion/react";
 import { BlurReveal } from "@/components/effects/blur-reveal";
 import { kz } from "@/lib/utils";
 
-const STEPS = ["Comprovativo recebido", "A verificar com o banco", "Confirmação do pagamento"];
+const PENDING_STEPS = ["Encomenda registada", "Pagamento pendente", "Confirmação do pagamento"];
+const PROCESSING_STEPS = ["Comprovativo recebido", "A verificar com o banco", "Confirmação do pagamento"];
 
-export function PaymentProcessing({ code, total, reference }: { code: string; total: number; reference?: string | null }) {
+export function PaymentProcessing({ code, total, pending, reference }: { code: string; total: number; pending: boolean; reference?: string | null }) {
   const reduce = useReducedMotion();
-  const transaction = reference?.trim();
+  const transaction = pending ? undefined : reference?.trim();
+  const steps = pending ? PENDING_STEPS : PROCESSING_STEPS;
   return (
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", damping: 24, stiffness: 220 }}
       className="card relative overflow-hidden bg-white p-6 text-center text-ink" role="status" aria-live="polite">
@@ -25,12 +27,12 @@ export function PaymentProcessing({ code, total, reference }: { code: string; to
         </motion.svg>
         <img src="/logo.png" alt="" className="h-12 w-12 rounded-xl" />
       </div>
-      <p className="mt-4 text-xl font-extrabold"><BlurReveal>Pagamento em processamento</BlurReveal></p>
+      <p className="mt-4 text-xl font-extrabold"><BlurReveal>{pending ? "Pagamento pendente" : "Pagamento em processamento"}</BlurReveal></p>
       <p className="mx-auto mt-1 max-w-sm text-sm text-ink/75 [overflow-wrap:anywhere]">
-        Encomenda {code} · {kz(total)}{transaction && transaction.toUpperCase() !== code.toUpperCase() ? ` · transacção ${transaction}` : ""}. Ainda não está confirmado: avisamos assim que o pagamento for validado.
+        Encomenda {code} · {kz(total)}{transaction && transaction.toUpperCase() !== code.toUpperCase() ? ` · transacção ${transaction}` : ""}. {pending ? "Siga as instruções abaixo para pagar. A compra só fica confirmada depois de validarmos o pagamento." : "Ainda não está confirmado: avisamos assim que o pagamento for validado."}
       </p>
       <ol className="mx-auto mt-5 grid max-w-sm gap-2 text-left text-sm">
-        {STEPS.map((s, i) => (
+        {steps.map((s, i) => (
           <motion.li key={s} aria-current={i === 1 ? "step" : undefined} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.25 }}
             className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${i === 1 ? "bg-amber-100 text-amber-950" : "bg-slate-100 text-slate-700"}`}>
             {i === 0

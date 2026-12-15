@@ -12,7 +12,6 @@ import { paymentDestination, paymentSettings } from "@/lib/payment-details";
 import { SubOrderCard, type SubOrder } from "@/components/account/sub-order-card";
 import { Celebration } from "@/components/account/celebration";
 import { PaymentProcessing } from "@/components/account/payment-processing";
-import { OrderRegistered } from "@/components/account/order-registered";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { RecoRail } from "@/components/recs/reco-rail";
 import { sendServerPurchase, track } from "@/lib/tracking";
@@ -105,7 +104,8 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
       {o.payment_status === "paid" && (isNew || o.sub_orders.every((x) => ["new", "confirmed"].includes(x.status))) && (
         <Celebration code={o.code} total={o.total} items={o.sub_orders.reduce((a, x) => a + x.order_items.reduce((b, i) => b + i.quantity, 0), 0)} eta={o.sub_orders.map((x) => x.estimated_delivery).filter(Boolean).sort().pop()} />
       )}
-      {(canPay || (isNew && o.payment_status === "pending" && o.payment_method === "cash_on_delivery")) && <OrderRegistered awaitingPayment={canPay} />}
+      {(canPay || o.payment_status === "awaiting_confirmation") &&
+        <PaymentProcessing code={o.code} total={o.total} pending={canPay} reference={o.payment_reference} />}
       {canPay && (
         <section aria-labelledby="payment-heading" className="card space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -129,7 +129,6 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
       )}
       {o.payment_method === "cash_on_delivery" && o.payment_status === "pending" &&
         <PaymentInstructions method={o.payment_method} settings={pay} amount={o.total} code={o.code} />}
-      {o.payment_status === "awaiting_confirmation" && <PaymentProcessing code={o.code} total={o.total} reference={o.payment_reference} />}
       {msg && <p className="rounded-2xl bg-brand-50 p-3 text-sm text-brand-900">{msg}</p>}
       <section id="acompanhar" aria-labelledby="tracking-heading" className="scroll-mt-[calc(11rem+env(safe-area-inset-top))] space-y-3 md:scroll-mt-32">
         <h2 id="tracking-heading" className="px-1 text-lg font-extrabold">Acompanhar encomenda</h2>

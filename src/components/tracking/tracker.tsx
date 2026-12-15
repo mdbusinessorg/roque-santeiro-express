@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Cookie } from "lucide-react";
@@ -18,11 +19,11 @@ export function Tracker() {
 
   async function choose(a: boolean, m: boolean) { setAsk(false); await saveConsent(a, m); track("PageView"); window.dispatchEvent(new Event("site-audio-resume")); }
 
-  return (
+  return typeof document === "undefined" ? null : createPortal(
     <AnimatePresence>
       {ask && (
         <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: "spring", damping: 26, stiffness: 260 }}
-          className="glass fixed inset-x-3 bottom-24 z-50 mx-auto max-w-lg rounded-3xl p-4 md:bottom-5" role="dialog" aria-label="Privacidade e cookies">
+          className="fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[210] mx-auto max-w-lg rounded-3xl border border-line bg-white p-4 shadow-xl md:bottom-5" role="dialog" aria-label="Privacidade e cookies">
           <p className="flex items-center gap-2 text-sm font-bold"><Cookie className="h-4 w-4 text-brand-600" />Privacidade e cookies</p>
           <p className="mt-1 text-[13px] text-ink/70">Usamos cookies essenciais para o carrinho e a sessão. Com a sua autorização, usamos também medição (estatísticas e recomendações) e marketing (Meta Pixel) para melhorar a loja e as campanhas.</p>
           {more && (
@@ -39,6 +40,7 @@ export function Tracker() {
           </div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

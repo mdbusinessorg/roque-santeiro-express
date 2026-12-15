@@ -5,12 +5,11 @@ import { Bell, RefreshCw } from "lucide-react";
 import Link from "@/components/ui/native-link";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { adminAssistantRequest } from "@/components/admin/assistant-link";
-import { actionLabels, movementActions, movementLabels, type Movement, type MovementFeed } from "@/lib/admin-assistant";
+import { actionLabels, movementActions, movementLabels, movementRoutes, type Movement, type MovementFeed } from "@/lib/admin-assistant";
 import { slotDate } from "@/lib/services";
 import { sendServerPurchase } from "@/lib/tracking";
 
 type Proposal = { item: Movement; action: string };
-const routes: Record<string, string> = { order: "/admin/pagamentos", proof: "/admin/pagamentos", booking: "/admin/servicos", store: "/admin", review: "/admin/avaliacoes", partner: "/admin/partners" };
 const status: Record<string, string> = { pending: "Pendente", awaiting_confirmation: "A verificar", paid: "Pago", confirmed: "Confirmada", cancelled: "Cancelada", approved: "Aprovada", rejected: "Rejeitada", info_requested: "Informação pedida", active: "Activo", published: "Publicada", suspended: "Suspenso", hidden: "Oculta", failed: "Falhou", refunded: "Reembolsado", partially_refunded: "Reembolso parcial" };
 
 function Workspace() {
@@ -91,7 +90,7 @@ function Workspace() {
       <ul className="divide-y divide-line">
         {feed?.items.map(item => <li key={item.kind + item.id} className="space-y-2 py-3">
           <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-ink/70"><span className="rounded-full bg-neutral-100 px-2 py-1">{movementLabels[item.kind]}</span>{item.unread && <span className="text-red-800">Novo</span>}<time dateTime={item.created_at}>{slotDate(item.created_at)}</time></p>
-          <Link href={routes[item.kind]} className="font-bold hover:underline">{item.title}</Link>
+          <Link href={movementRoutes[item.kind]} className="font-bold hover:underline">{item.title}</Link>
           <p className="text-sm text-ink/70">{[item.detail, status[item.status]].filter(Boolean).join(" · ")}</p>
           <div className="flex flex-wrap gap-2">{movementActions(item).map(action => <button key={action} type="button" disabled={busy} className="btn-ghost min-h-11" onClick={() => { choose({ item, action }); document.getElementById("admin-command")?.scrollIntoView({ block: "center" }); }}>{actionLabels[action]}</button>)}</div>
         </li>)}

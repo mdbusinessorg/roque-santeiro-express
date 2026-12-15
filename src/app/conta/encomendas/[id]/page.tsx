@@ -3,12 +3,12 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/native-link";
 import { useSearchParams } from "next/navigation";
-import { Check, Copy, Loader2, Star, Upload } from "lucide-react";
+import { Loader2, Star, Upload } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { supabaseBrowser, uploadMedia } from "@/lib/supabase/client";
 import { rpcError } from "@/lib/rpc-error";
-import { PAYMENT_INFO, PAYMENT_REFERENCE, PAY_METHOD, PAY_STATUS, kz } from "@/lib/utils";
-import { QRCode } from "@/components/effects/qr-code";
+import { PAY_METHOD, PAY_STATUS, kz } from "@/lib/utils";
+import { paymentDestination, paymentSettings } from "@/lib/payment-details";
 import { SubOrderCard, type SubOrder } from "@/components/account/sub-order-card";
 import { Celebration } from "@/components/account/celebration";
 import { PaymentProcessing } from "@/components/account/payment-processing";
@@ -16,39 +16,37 @@ import { OrderRegistered } from "@/components/account/order-registered";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { RecoRail } from "@/components/recs/reco-rail";
 import { sendServerPurchase, track } from "@/lib/tracking";
-import { BankTransfer, TRANSFER_IBAN } from "@/components/store/bank-transfer";
+import { PaymentInstructions } from "@/components/store/payment-instructions";
+import { WaLink } from "@/components/store/wa-link";
 import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 
 type Order = {
   id: string; code: string; total: number; subtotal: number; shipping_total: number; payment_status: string; payment_method: string;
   payment_reference: string | null; contact_name: string; contact_phone: string; address: Record<string, string>; created_at: string; sub_orders: SubOrder[];
 };
-type Pay = { iban?: string; beneficiary?: string; multicaixa_express_phone?: string };
 
 export default function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const isNew = useSearchParams().get("nova") === "1";
   const { user, loading } = useAuth();
   const [o, setO] = useState<Order | null | undefined>();
-  const [pay, setPay] = useState<Pay>({});
+  const [pay, setPay] = useState(() => paymentSettings(null));
   const [ref, setRef, clearRef] = useDraftState(`proof.${id}.reference`, "");
   const proofDraft = useDraftFiles(`proof.${id}.file`);
   const [file] = proofDraft.files;
   const proofLock = useRef(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState(false);
   const [reviewed, setReviewed] = useState<Set<string>>(new Set());
   const [writing, setWriting] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const sb = supabaseBrowser();
-    const [{ data }, { data: s }] = await Promise.all([
+    const [{ data }, { data: s, error: settingsError }] = await Promise.all([
       sb.from("orders").select("*, sub_orders(*, stores(name,slug,whatsapp), order_items(*), sub_order_events(id,status,note,created_at))").eq("id", id).maybeSingle(),
       sb.from("settings").select("value").eq("key", "payment").maybeSingle(),
     ]);
-    setO(data as Order | null); setPay((s?.value as Pay) ?? {});
+    setO(data as Order | null); setPay(paymentSettings(settingsError ? { iban: "", bank_beneficiary: "" } : s?.value));
     const ids = ((data as Order | null)?.sub_orders ?? []).flatMap((x) => x.order_items.map((i) => i.id));
     if (ids.length) { const { data: r } = await sb.from("reviews").select("order_item_id").in("order_item_id", ids); setReviewed(new Set((r ?? []).map((x) => x.order_item_id as string))); }
   }, [id]);
@@ -93,20 +91,10 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
     if (error) setMsg(rpcError(error)); else load();
   }
 
-  async function copyReference() {
-    setCopyError(false);
-    try {
-      await navigator.clipboard.writeText(PAYMENT_REFERENCE);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopyError(true);
-    }
-  }
-
   if (loading || o === undefined) return <div className="skeleton mt-6 h-72" />;
   if (!o) return <div className="card mt-6 p-8 text-center">Encomenda não encontrada. <Link href="/entrar" className="text-brand-600">Entrar</Link></div>;
   const canPay = ["pending", "failed"].includes(o.payment_status) && o.payment_method !== "cash_on_delivery";
+  const destination = paymentDestination(o.payment_method, pay);
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-5 md:pb-0">
@@ -124,39 +112,10 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
             <h2 id="payment-heading" className="text-lg font-extrabold">Como pagar</h2>
             <p className="text-lg font-extrabold tabular-nums">{kz(o.total)}</p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-            <div className="min-w-0 space-y-4 text-sm">
-              {PAYMENT_INFO[o.payment_method] ? (
-                <div className="space-y-4">
-                  <div className="rounded-2xl border border-line bg-mist/70 p-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={PAYMENT_INFO[o.payment_method].logo} alt={PAY_METHOD[o.payment_method]} className="h-8 w-auto max-w-[110px] rounded-xl bg-white object-contain p-1 ring-1 ring-slate-200" />
-                    <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-semibold text-ink/65">Referência de pagamento</p>
-                        <p className="select-all text-xl font-extrabold tracking-wide tabular-nums text-ink">{PAYMENT_REFERENCE}</p>
-                      </div>
-                      <button type="button" onClick={copyReference} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-3 text-xs font-bold text-white hover:bg-neutral-800">
-                        {copied ? <Check aria-hidden="true" className="size-4" /> : <Copy aria-hidden="true" className="size-4" />}<span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
-                      </button>
-                    </div>
-                    <p className="mt-2 text-xs text-ink/70">Código da encomenda: <strong>{o.code}</strong></p>
-                    {copyError && <p role="alert" className="mt-2 text-xs text-red-800">Selecione a referência para a copiar manualmente.</p>}
-                  </div>
-                  <ol className="space-y-2 text-sm leading-relaxed text-ink/80">
-                    {PAYMENT_INFO[o.payment_method].steps.map((st, i) => <li key={i} className="flex gap-2.5"><span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-mist text-xs font-bold text-ink">{i + 1}</span><span>{st}</span></li>)}
-                  </ol>
-                  {o.payment_method === "multicaixa_express" && <p className="text-xs text-ink/70">Conta Multicaixa: <b>{pay.multicaixa_express_phone || "o número indicado pelo nosso apoio"}</b>{pay.beneficiary ? ` (${pay.beneficiary})` : ""}.</p>}
-                </div>
-              ) : o.payment_method === "transfer"
-                ? <BankTransfer orderCode={o.code} />
-                : <p>Pagamento na entrega: pague ao vendedor no momento da recepção.</p>}
-            </div>
-            <figure className="flex flex-col items-center justify-self-center gap-2 rounded-2xl border border-line bg-white p-4 sm:justify-self-end">
-              <QRCode value={`${o.code}|${o.total}|${o.payment_method === "transfer" ? TRANSFER_IBAN : (pay.iban ?? "")}`} size={140} />
-              <figcaption className="text-center text-xs text-ink/65">Código QR · Ref. {o.code}</figcaption>
-            </figure>
-          </div>
+          {destination
+            ? <PaymentInstructions method={o.payment_method} settings={pay} amount={o.total} code={o.code} />
+            : <p className="rounded-xl bg-mist p-3 text-sm">Os dados de pagamento não estão disponíveis. Não envie dinheiro antes de confirmar com o <WaLink text={`Olá! Preciso dos dados de pagamento para a encomenda ${o.code}.`} className="font-semibold underline">apoio</WaLink>.</p>}
+          {o.payment_method === "transfer" && <WaLink text={`Olá! Quero enviar o comprovativo da encomenda ${o.code}.`} className="text-sm font-semibold underline underline-offset-2">Enviar comprovativo pelo WhatsApp</WaLink>}
           <form onSubmit={sendProof} className="space-y-3 border-t border-line pt-4">
             <div><h3 className="font-bold">Comprovativo de pagamento</h3><p className="mt-1 text-sm text-ink/70">Depois de pagar, indique o número da transacção para a nossa equipa verificar o pagamento.</p></div>
             <label htmlFor="transaction-reference" className="block text-sm font-semibold">Referência ou n.º da transacção</label>
@@ -168,6 +127,8 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
           </form>
         </section>
       )}
+      {o.payment_method === "cash_on_delivery" && o.payment_status === "pending" &&
+        <PaymentInstructions method={o.payment_method} settings={pay} amount={o.total} code={o.code} />}
       {o.payment_status === "awaiting_confirmation" && <PaymentProcessing code={o.code} total={o.total} reference={o.payment_reference} />}
       {msg && <p className="rounded-2xl bg-brand-50 p-3 text-sm text-brand-900">{msg}</p>}
       <section id="acompanhar" aria-labelledby="tracking-heading" className="scroll-mt-[calc(11rem+env(safe-area-inset-top))] space-y-3 md:scroll-mt-32">

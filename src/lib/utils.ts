@@ -45,25 +45,6 @@ export const PAY_METHOD: Record<string, string> = {
   multicaixa_express: "Multicaixa Express", paypay: "PayPay", unitel_money: "Unitel Money",
   transfer: "Transferência bancária", cash_on_delivery: "Pagamento na entrega", manual: "Pagamento manual",
 };
-export const PAYMENT_REFERENCE = "926115429";
-export const PAYMENT_INFO: Record<string, { logo: string; alt: string; steps: string[] }> = {
-  multicaixa_express: {
-    logo: "/pay/multicaixa.svg", alt: "Multicaixa Express",
-    steps: ["Abra a app Multicaixa Express e inicie sessão.", "Escolha «Pagar» e indique o valor total da encomenda.", "Introduza a referência 926115429 como descrição do pagamento.", "Confirme o pagamento e guarde o comprovativo."],
-  },
-  paypay: {
-    logo: "/pay/paypay-afri.png", alt: "PayPay",
-    steps: ["Abra a app PayPay e inicie sessão.", "Escolha «Enviar» ou «Pagar» e indique o valor total.", "Use a entidade 01055 e a referência 926115429.", "Confirme e guarde o comprovativo."],
-  },
-  unitel_money: {
-    logo: "/pay/unitel-money.svg", alt: "Unitel Money",
-    steps: ["Abra a app Unitel Money.", "Escolha «Transferir» para a entidade 00930.", "Indique o valor total da encomenda e a referência 926115429.", "Confirme e guarde o comprovativo."],
-  },
-  cash_on_delivery: {
-    logo: "/pay/cod.svg", alt: "Pagamento na entrega",
-    steps: ["Prepare o valor total da encomenda em dinheiro ou multicaixa.", "Pague ao estafeta no momento em que receber a encomenda.", "A encomenda é confirmada pela nossa equipa após a entrega."],
-  },
-};
 export const DELIVERY: Record<string, string> = {
   rse: "Envio normal", seller: "Envio rápido", pickup: "Levantamento na loja",
 };

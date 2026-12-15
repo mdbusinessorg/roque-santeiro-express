@@ -51,7 +51,7 @@ export async function GET(req: Request) {
   const { data, error } = await auth.db.rpc("admin_assistant_feed", { p_before: before, p_kind: kind, p_id: id, p_count_only: countOnly });
   if (error) return json({ error: "Não foi possível carregar a actividade." }, 500);
   const feed = data as MovementFeed;
-  return json({ ...feed, summary: countOnly || before ? null : await summarize(feed.counts) });
+  return json({ ...feed, summary: countOnly || before || query.has("preview") ? null : await summarize(feed.counts) });
 }
 
 export async function POST(req: Request) {

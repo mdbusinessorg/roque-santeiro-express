@@ -4,11 +4,12 @@ import Link from "@/components/ui/native-link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { Bell, ChevronRight, CreditCard, Eye, HandCoins, Heart, LayoutDashboard, LogOut, MessageCircle, Package, PackageCheck, Search, Shield, Star, Store, Truck } from "lucide-react";
+import { ChevronRight, CreditCard, Eye, HandCoins, Heart, LayoutDashboard, LogOut, MessageCircle, Package, PackageCheck, Search, Shield, Star, Store, Truck } from "lucide-react";
+import { NotificationBell } from "@/components/notifications/bell";
 import { useAuth, isStaff } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
-type Counts = { pay: number; ship: number; sent: number; review: number; fav: number; notif: number };
+type Counts = { pay: number; ship: number; sent: number; review: number; fav: number };
 const TO_SHIP = ["new", "confirmed", "preparing", "packed", "ready"];
 const SENT = ["left_store", "handed_over", "shipped", "in_transit", "at_hub", "out_for_delivery"];
 
@@ -23,11 +24,10 @@ export default function AccountPage() {
     Promise.all([
       sb.from("orders").select("payment_status, sub_orders(status, order_items(id, reviews(id)))").eq("customer_id", user.id),
       sb.from("wishlists").select("product_id", { count: "exact", head: true }).eq("user_id", user.id),
-      sb.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
-    ]).then(([o, w, n]) => {
+    ]).then(([o, w]) => {
       type O = { payment_status: string; sub_orders: { status: string; order_items: { id: string; reviews: { id: string }[] | null }[] }[] };
       const rows = (o.data ?? []) as O[];
-      const k: Counts = { pay: 0, ship: 0, sent: 0, review: 0, fav: w.count ?? 0, notif: n.count ?? 0 };
+      const k: Counts = { pay: 0, ship: 0, sent: 0, review: 0, fav: w.count ?? 0 };
       rows.forEach((r) => {
         if (["pending", "awaiting_confirmation"].includes(r.payment_status)) k.pay++;
         (r.sub_orders ?? []).forEach((s) => {
@@ -51,7 +51,6 @@ export default function AccountPage() {
   const tiles = [
     { href: "/conta/favoritos", icon: Heart, l: "Favoritos", n: c?.fav },
     { href: "/conta/mensagens", icon: MessageCircle, l: "Mensagens" },
-    { href: "/conta/notificacoes", icon: Bell, l: "Notificações", n: c?.notif },
     { href: "/rastrear", icon: Search, l: "Seguir encomenda" },
     { href: "/conta/encomendas", icon: PackageCheck, l: "Todas as encomendas" },
   ];
@@ -78,7 +77,7 @@ export default function AccountPage() {
         <div className="relative mt-4 grid grid-cols-3 divide-x divide-white/15 rounded-2xl bg-slate-900/10 py-2.5 text-center">
           <Link href="/conta/favoritos"><p className="text-lg font-extrabold">{c?.fav ?? "–"}</p><p className="text-[11px] text-white/70">Favoritos</p></Link>
           <Link href="/conta/encomendas"><p className="text-lg font-extrabold">{c ? c.pay + c.ship + c.sent : "–"}</p><p className="text-[11px] text-white/70">Em curso</p></Link>
-          <Link href="/conta/notificacoes"><p className="text-lg font-extrabold">{c?.notif ?? "–"}</p><p className="text-[11px] text-white/70">Mensagens</p></Link>
+          <NotificationBell variant="summary" />
         </div>
       </div>
 
@@ -100,9 +99,10 @@ export default function AccountPage() {
       </section>
 
       <section className="card mt-3 grid grid-cols-4 gap-1 p-3">
-        {tiles.map(({ href, icon: I, l, n }) => (
+        <NotificationBell variant="tile" />
+        {tiles.map(({ href, icon: I, l }) => (
           <Link key={l} href={href} className="flex flex-col items-center gap-1.5 rounded-2xl py-2 active:bg-mist">
-            <span className="relative grid h-11 w-11 place-items-center rounded-full bg-mist"><I className="h-5 w-5 text-ink" strokeWidth={1.8} /><Badge n={n} /></span>
+            <span className="relative grid h-11 w-11 place-items-center rounded-full bg-mist"><I className="h-5 w-5 text-ink" strokeWidth={1.8} /></span>
             <span className="text-center text-[11.5px] font-medium leading-tight text-ink/75">{l}</span>
           </Link>
         ))}

@@ -1,4 +1,5 @@
 export const movementLabels: Record<string, string> = { order: "Encomenda", proof: "Comprovativo", booking: "Marcação", store: "Candidatura de loja", review: "Avaliação", partner: "Roque Partners" };
+export const movementRoutes: Record<string, string> = { order: "/admin/pagamentos", proof: "/admin/pagamentos", booking: "/admin/servicos", store: "/admin", review: "/admin/avaliacoes", partner: "/admin/partners" };
 export const actionLabels: Record<string, string> = { payment: "Confirmar pagamento", booking_confirm: "Confirmar marcação", booking_cancel: "Cancelar marcação", store_approve: "Aprovar loja", store_reject: "Rejeitar loja", message_order: "Enviar mensagem ao cliente", message_booking: "Enviar mensagem ao cliente", message_venue: "Enviar mensagem ao espaço", message_store: "Enviar mensagem à loja", message_partner: "Enviar mensagem ao parceiro" };
 export type Movement = { kind: string; id: string; title: string; detail: string; status: string; has_phone: boolean; has_venue_phone: boolean; unread: boolean; created_at: string };
 export type MovementFeed = { items: Movement[]; checked: string; counts: Record<string, number> };

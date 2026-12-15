@@ -40,7 +40,7 @@ export function Timeline({ status, events, createdAt }: { status: string; events
             </span>
             <div className="min-w-0 pt-0.5">
               <p className={`text-sm ${done ? "font-semibold text-ink" : "text-ink/65"}`}>{SUB_STATUS[s]}</p>
-              {e && <p className="text-[11.5px] text-ink/50">{fmt(e.created_at)}{e.note ? ` · ${e.note}` : ""}</p>}
+              {e && <p className="text-[11.5px] text-ink/65 [overflow-wrap:anywhere]">{fmt(e.created_at)}{e.note ? ` · ${e.note}` : ""}</p>}
             </div>
           </li>
         );
@@ -92,7 +92,7 @@ export function SubOrderCard({ s, onConfirm, createdAt }: { s: SubOrder; onConfi
       <div className="flex flex-wrap gap-x-4 gap-y-2 border-b border-line pb-4 text-xs text-ink/65">
         <span className="flex items-center gap-1"><Truck className="h-3.5 w-3.5" />{DELIVERY[s.delivery_method]} · {kz(s.shipping_fee)}</span>
         {s.carrier && <span>Transportador: <b className="text-ink">{s.carrier}</b></span>}
-        {s.tracking_code && <span>Código: <b className="font-mono text-ink">{s.tracking_code}</b></span>}
+        {s.tracking_code && <span className="min-w-0 [overflow-wrap:anywhere]">Código: <b className="font-mono text-ink">{s.tracking_code}</b></span>}
         {s.estimated_delivery && s.status !== "delivered" && <span>Previsão: <b className="text-ink">{new Date(s.estimated_delivery).toLocaleDateString("pt-AO")}</b></span>}
       </div>
       <Timeline status={s.status} events={events} createdAt={createdAt} />

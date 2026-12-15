@@ -21,7 +21,7 @@ type Metrics = { pending: number; pending_amount: number; paid_month: number; av
 const FILTERS = ["awaiting_confirmation", "pending", "paid", "failed", "refunded", "partially_refunded"];
 const TABS = [["", "Todas"], ["awaiting_confirmation", "A verificar"], ["pending", "Pendentes"], ["paid", "Pagas"]];
 const PAGE_SIZE = 24;
-const FIELD = "w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-neutral-900";
+const FIELD = "w-full min-w-0 rounded-xl border border-line bg-white px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-neutral-900";
 const ACTION = "inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-3.5 text-xs font-bold disabled:opacity-50";
 const dateTime = (date: string) => new Date(date).toLocaleString("pt-AO", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Luanda" });
 const relative = new Intl.RelativeTimeFormat("pt-PT", { numeric: "auto" });
@@ -148,6 +148,15 @@ function PaymentWorkspace() {
     if (!error) setRevision(n => n + 1);
   }
 
+  async function setTracking(o: Row, sub: Row["sub_orders"][number], status: string) {
+    if (busy || !confirm(`Actualizar ${o.code} · ${sub.stores.name} para «${SUB_STATUS[status]}»?`)) return;
+    setBusy(true);
+    const { error } = await supabaseBrowser().rpc("set_sub_order_status", { p_sub: sub.id, p_status: status, p_note: "Estado actualizado pela equipa Roque" });
+    setMsg(error ? rpcError(error) : `${o.code} · ${sub.stores.name}: ${SUB_STATUS[status]}`);
+    setBusy(false);
+    if (!error) setRevision(n => n + 1);
+  }
+
   return (
     <div className="space-y-4 pb-[calc(2rem+env(safe-area-inset-bottom))] md:pb-0">
       <header className="flex flex-wrap items-end justify-between gap-3 px-1 py-2">
@@ -176,17 +185,17 @@ function PaymentWorkspace() {
         </div>
       </form>
       {msg && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{msg}</p>}
-      <section aria-label="Gestão de encomendas" className="overflow-hidden rounded-[1.4rem] bg-neutral-950 p-3 text-white sm:p-4">
+      <section aria-label="Gestão de encomendas" className="card bg-mist p-3 sm:p-4">
         <div aria-label="Filtros rápidos" className="mb-3 flex flex-wrap gap-1.5">
-          {TABS.map(([status, label]) => <button key={label} aria-pressed={filter === status} onClick={() => { setFilter(status); setPage(0); }} className={`${ACTION} ${filter === status ? "bg-amber-300 text-neutral-950" : "bg-white/10 hover:bg-white/20"}`}>{label}</button>)}
+          {TABS.map(([status, label]) => <button key={label} aria-pressed={filter === status} onClick={() => { setFilter(status); setPage(0); }} className={`${ACTION} ${filter === status ? "bg-amber-100 text-neutral-950" : "border border-line bg-white hover:bg-amber-50"}`}>{label}</button>)}
         </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="min-w-0">
             <h3 className="mb-2 px-2 text-sm font-bold">Encomendas</h3>
-            {listError ? <p role="alert" className="px-2 py-4 text-sm">{listError}</p> : !rows ? <p role="status" className="px-2 py-4 text-sm">A carregar encomendas…</p> : !rows.length ? <p className="px-2 py-4 text-sm text-white/65">Sem encomendas com estes filtros.</p> : (
+            {listError ? <p role="alert" className="px-2 py-4 text-sm">{listError}</p> : !rows ? <p role="status" className="px-2 py-4 text-sm">A carregar encomendas…</p> : !rows.length ? <p className="px-2 py-4 text-sm text-ink/70">Sem encomendas com estes filtros.</p> : (
               <ul className="max-h-72 space-y-1 overflow-y-auto rounded-xl lg:max-h-[32rem]">
                 {rows.map(row => <li key={row.id}>
-                  <button aria-pressed={row.id === order?.id} onClick={() => setSelected(row.id)} className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-xl px-3 py-2.5 text-left ${row.id === order?.id ? "bg-white text-neutral-950" : "bg-white/5 hover:bg-white/10"}`}>
+                  <button aria-pressed={row.id === order?.id} onClick={() => setSelected(row.id)} className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-xl border px-3 py-2.5 text-left ${row.id === order?.id ? "border-amber-400 bg-amber-50" : "border-line bg-white hover:bg-amber-50"}`}>
                     <span className="min-w-0"><span className="block text-sm font-extrabold">{row.code}</span><span className="block truncate text-xs opacity-80">{row.contact_name}</span><span className="block text-[11px] opacity-75" title={dateTime(row.created_at)}>{age(row.created_at)}</span></span>
                     <span className="text-right"><span className="mb-1 block text-sm font-bold tabular-nums">{kz(row.total)}</span><PaymentBadge status={row.payment_status} /></span>
                   </button>
@@ -196,7 +205,7 @@ function PaymentWorkspace() {
             {(page > 0 || next) && <div className="mt-3 flex items-center justify-between gap-2 text-xs"><button className={`${ACTION} bg-white/10`} disabled={!page || !rows} onClick={() => setPage(n => n - 1)}>Anterior</button><span>Página {page + 1}</span><button className={`${ACTION} bg-white/10`} disabled={!next || !rows} onClick={() => setPage(n => n + 1)}>Seguinte</button></div>}
           </div>
           {order && (
-            <article className="min-w-0 rounded-2xl bg-amber-50 p-4 text-neutral-950 sm:p-5">
+            <article className="min-w-0 rounded-2xl border border-line bg-white p-4 text-neutral-950 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div><p className="text-xs font-semibold text-neutral-600">Detalhe da encomenda</p><h3 className="mt-0.5 text-xl font-extrabold">{order.code}</h3></div>
                 <PaymentBadge status={order.payment_status} />
@@ -207,8 +216,18 @@ function PaymentWorkspace() {
               </div>
               <div className="my-4 space-y-3">
                 {order.sub_orders.map(s => <section key={s.id}>
-                  <h4 className="text-sm font-bold">{s.stores.name}</h4>
-                  <p className="mb-2 text-xs text-neutral-600">{SUB_STATUS[s.status]} · {kz(s.subtotal)} · Comissão {kz(s.commission_amount)}</p>
+                  <h4 className="text-sm font-bold [overflow-wrap:anywhere]">{s.stores.name}</h4>
+                    <p className="mb-2 text-xs text-neutral-600">{SUB_STATUS[s.status]} · {kz(s.subtotal)} · Comissão {kz(s.commission_amount)}</p>
+                    {!["cancelled", "returned", "delivered", "refunded"].includes(s.status) && (
+                      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={`Rastreio · ${s.stores.name}`}>
+                        {(order.payment_status === "paid" || order.payment_method === "cash_on_delivery") &&
+                          (["new", "confirmed", "payment_confirmed", "payment_processing"].includes(s.status) ? ["preparing"] :
+                            ["preparing", "packed", "ready"].includes(s.status) ? ["shipped"] :
+                              ["shipped", "left_store", "handed_over", "in_transit", "at_hub", "out_for_delivery", "exception"].includes(s.status) ? ["delivered"] : [])
+                            .map(status => <button key={status} type="button" disabled={busy} onClick={() => setTracking(order, s, status)} className={`${ACTION} border border-line bg-white`}>{SUB_STATUS[status]}</button>)}
+                        <button type="button" disabled={busy} onClick={() => setTracking(order, s, "cancelled")} className={`${ACTION} border border-red-200 bg-white text-red-800`}>Cancelar encomenda da loja</button>
+                      </div>
+                    )}
                   <ul className="grid gap-2 xl:grid-cols-2">
                     {s.order_items.map(i => <li key={i.id} className="flex min-w-0 gap-2 rounded-xl bg-white p-2 text-xs">
                       {i.image ? (

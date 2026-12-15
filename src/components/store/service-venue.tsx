@@ -2,22 +2,30 @@ import { CalendarDays, Clock3, MapPin } from "lucide-react";
 import { ServiceList } from "@/components/store/service-list";
 import { VenueGallery } from "@/components/store/venue-gallery";
 import { VenueAvailabilityBadge } from "@/components/store/venue-availability";
+import { StoreAvatar } from "@/components/store/store-avatar";
 import type { VenueAvailability } from "@/lib/data/venues";
 import type { Store } from "@/lib/types";
-import type { Service } from "@/lib/services";
+import { SERVICE_CATEGORIES, venueHours, type Service } from "@/lib/services";
 
 export function ServiceVenue({ store, services, availability }: { store: Store; services: Service[]; availability?: VenueAvailability }) {
   const map = store.address ? encodeURIComponent([store.address, store.city, store.province, "Angola"].filter(Boolean).join(", ")) : null;
+  const cover = store.banner_url || store.gallery?.[0];
   return (
     <div className="mx-auto max-w-5xl space-y-4 pb-6 pt-3">
       <header className="card overflow-hidden">
-        {store.banner_url && (
+        {cover && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={store.banner_url} alt="" fetchPriority="high" className="h-40 w-full object-cover sm:h-60" />
+          <img src={cover} alt="" fetchPriority="high" className="h-[7.5rem] w-full object-cover sm:h-44" />
         )}
         <div className="space-y-3 p-4 sm:p-6">
           {store.is_demo && <span className="rounded-full bg-neutral-950 px-3 py-1 text-xs font-bold text-white">Demonstração</span>}
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-4xl">{store.name}</h1>
+          <div className="flex items-center gap-3">
+            <StoreAvatar store={store} size={44} />
+            <div>
+              {store.venue_type && <p className="text-xs font-semibold text-ink/65">{SERVICE_CATEGORIES[store.venue_type]}</p>}
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-4xl">{store.name}</h1>
+            </div>
+          </div>
           <VenueAvailabilityBadge availability={availability} />
           {store.description && <p className="text-sm text-ink/75">{store.description}</p>}
           {store.is_demo && <p className="text-xs text-ink/65">Esta página demonstra como funciona a marcação para futuros parceiros.</p>}
@@ -31,7 +39,7 @@ export function ServiceVenue({ store, services, availability }: { store: Store; 
         </section>
         <section className="card space-y-3 p-4 sm:p-5">
           <h2 className="flex items-center gap-2 text-lg font-extrabold"><MapPin aria-hidden className="size-5" />Localização</h2>
-          <p className="flex items-center gap-2 text-sm font-semibold"><Clock3 aria-hidden className="size-4" />Seg–Sáb, 9h–18h</p>
+          <p className="flex items-center gap-2 text-sm font-semibold"><Clock3 aria-hidden className="size-4 shrink-0" />{venueHours(store.opening_days, store.opening_from, store.opening_until)}</p>
           {map ? <>
             <p className="text-sm">{store.address}</p>
             <iframe loading="lazy" referrerPolicy="no-referrer" src={`https://maps.google.com/maps?q=${map}&output=embed`} title={`Localização: ${store.name}`} className="aspect-video w-full rounded-xl border-0" />

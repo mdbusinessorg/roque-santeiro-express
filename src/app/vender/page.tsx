@@ -43,7 +43,7 @@ export default function SellPage() {
 
   useEffect(() => {
     if (!user) { setExisting(null); return; }
-    supabaseBrowser().from("stores").select("status,name,admin_note").eq("owner_id", user.id).maybeSingle().then(({ data }) => setExisting(data));
+    supabaseBrowser().from("stores").select("status,name,admin_note").eq("owner_id", user.id).neq("store_type", "servicos").order("created_at", { ascending: false }).limit(1).maybeSingle().then(({ data }) => setExisting(data));
   }, [user]);
 
   async function submit(e: React.FormEvent) {
@@ -61,7 +61,7 @@ export default function SellPage() {
       });
       if (error) throw error;
       clearFields(); clearTerms(); await Promise.all([logoDraft.clear(), documentDraft.clear()]);
-      const { data } = await supabaseBrowser().from("stores").select("status,name,admin_note").eq("owner_id", user.id).maybeSingle();
+      const { data } = await supabaseBrowser().from("stores").select("status,name,admin_note").eq("owner_id", user.id).neq("store_type", "servicos").order("created_at", { ascending: false }).limit(1).maybeSingle();
       setExisting(data);
     } catch (e2) { setErr(rpcError(e2 as { message?: string })); }
     finally { lock.current = false; setBusy(false); }
@@ -87,6 +87,10 @@ export default function SellPage() {
       </div>
 
       <div className="mx-auto mt-6 max-w-2xl">
+        <nav aria-label="Tipo de candidatura" className="mb-3 grid grid-cols-2 gap-2">
+          <span aria-current="page" className="btn-primary min-h-12 justify-center text-center">Loja de produtos</span>
+          <Link href="/vender/servicos" className="btn-ghost min-h-12 justify-center text-center">Espaço de serviços</Link>
+        </nav>
         <p className="mb-3 rounded-2xl border border-dashed border-promo/40 bg-promo/[0.04] p-4 text-center text-sm text-ink/70">
           Não quer abrir uma loja? <Link href="/conta/consignacao" className="font-bold text-promo">Venda um produto em AMARROS</Link> — entrega-o à Roque Santeiro e nós vendemos por si.
         </p>

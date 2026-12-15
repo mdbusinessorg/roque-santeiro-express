@@ -1,26 +1,29 @@
 import Link from "@/components/ui/native-link";
 import { Suspense } from "react";
 import { StoreSearch } from "@/components/store/store-search";
-import { ArrowRight, BadgeCheck, Cigarette, MapPin, Pill, Shirt, ShoppingBasket, Smartphone, Sofa, Sparkles, Store as StoreIcon, Star, UtensilsCrossed, Wrench } from "lucide-react";
+import { ArrowRight, BadgeCheck, Cigarette, MapPin, Package, Pill, Shirt, ShoppingBasket, Smartphone, Sofa, Sparkles, Store as StoreIcon, Star, Users, UtensilsCrossed, Wrench } from "lucide-react";
 import { getStores, getStoreShowcase } from "@/lib/data/queries";
 import { STORE_TYPES, type Store } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { StoreAvatar } from "@/components/store/store-avatar";
 import { SlideUpText } from "@/components/effects/slide-up-text";
-import { FlowButton } from "@/components/effects/flow-button";
 import { FollowersCount } from "@/components/store/followers-count";
-import { getVenueAvailability, getVenueServices } from "@/lib/data/venues";
-import { VenueCard } from "@/components/store/venue-card";
 
 export const revalidate = 60;
 export const metadata = { title: "Lojas" };
 
-const ORDER = ["comida", "supermercado", "farmacia", "electronica", "moda", "beleza", "casa", "tabacaria", "servicos", "geral"];
-const ICON: Record<string, typeof StoreIcon> = { comida: UtensilsCrossed, supermercado: ShoppingBasket, farmacia: Pill, electronica: Smartphone, moda: Shirt, beleza: Sparkles, casa: Sofa, tabacaria: Cigarette, servicos: Wrench, geral: StoreIcon };
+const ORDER = ["comida", "supermercado", "farmacia", "electronica", "moda", "beleza", "casa", "tabacaria", "geral"];
+const ICON: Record<string, typeof StoreIcon> = { comida: UtensilsCrossed, supermercado: ShoppingBasket, farmacia: Pill, electronica: Smartphone, moda: Shirt, beleza: Sparkles, casa: Sofa, tabacaria: Cigarette, geral: StoreIcon };
 const LINE: Record<string, string> = {
   comida: "Restaurantes e takeaway", supermercado: "Mercearia, fruta e legumes", farmacia: "Higiene, protecção e suplementos", electronica: "Telemóveis, computadores e som",
-  moda: "Roupa, calçado e acessórios", beleza: "Cuidados e perfumaria", casa: "Casa e cozinha", tabacaria: "Tabacaria e acessórios", servicos: "Espaços com marcação", geral: "Um pouco de tudo",
+  moda: "Roupa, calçado e acessórios", beleza: "Cuidados e perfumaria", casa: "Casa e cozinha", tabacaria: "Tabacaria e acessórios", geral: "Um pouco de tudo",
 };
+const JOIN_OPTIONS = [
+  { href: "/vender", title: "Abrir loja de produtos", text: "Crie a sua montra e venda no Roque.", icon: StoreIcon },
+  { href: "/vender/servicos", title: "Abrir um espaço de serviços", text: "Publique serviços e receba marcações.", icon: Wrench },
+  { href: "/conta/consignacao", title: "AMARROS", text: "Entregue um produto à Roque para vendermos por si.", icon: Package },
+  { href: "/partners", title: "Roque Partners", text: "Candidate-se ao programa de parceiros.", icon: Users },
+];
 
 function StoreCard({ s, sh }: { s: Store; sh?: { sold: number; count: number } }) {
   const type = s.store_type ?? "geral";
@@ -58,18 +61,17 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
 
 export default async function StoresPage({ searchParams }: { searchParams: Promise<{ tipo?: string; q?: string }> }) {
   const [stores, show, sp] = await Promise.all([getStores(), getStoreShowcase(), searchParams]);
+  const productStores = stores.filter(s => s.store_type !== "servicos");
   const q = (sp.q ?? "").trim();
   const words = fold(q).split(/\s+/).filter(Boolean);
   const list0 = words.length
-    ? stores.filter((s) => {
+    ? productStores.filter((s) => {
         const hay = fold(`${s.name} ${s.description ?? ""} ${s.city ?? ""} ${s.province ?? ""} ${STORE_TYPES[s.store_type ?? "geral"] ?? ""}`);
         return words.every((w) => hay.includes(w));
       })
-    : stores;
+    : productStores;
   const official = list0.filter((x) => x.is_official);
   const rest = list0.filter((x) => !x.is_official);
-  const venueIds = rest.filter((s) => s.store_type === "servicos").map((s) => s.id);
-  const [availability, venueServices] = await Promise.all([getVenueAvailability(venueIds), getVenueServices(venueIds)]);
   const rank = (a: Store, b: Store) => Number(b.is_official) - Number(a.is_official) || (show[b.id]?.sold ?? 0) - (show[a.id]?.sold ?? 0) || (show[b.id]?.count ?? 0) - (show[a.id]?.count ?? 0);
   const byType = (t: string) => rest.filter((s) => (s.store_type ?? "geral") === t).sort(rank);
   const active = ORDER.includes(sp.tipo ?? "") ? sp.tipo! : null;
@@ -82,6 +84,19 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
         <p className="gold-text text-[11px] font-bold uppercase tracking-[0.3em]">Mercado de lojas</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl"><SlideUpText>Lojas no Roque Santeiro</SlideUpText></h1>
         <p className="mt-2 max-w-lg text-sm text-ink/65">{list0.length} {list0.length === 1 ? "loja" : "lojas"}{q ? ` para “${q}”` : ` em ${ORDER.filter((t) => byType(t).length).length} tipos`}. Visite, compare e fale directamente com o vendedor.</p>
+      </section>
+
+      <section aria-labelledby="participar" className="my-5 rounded-[1.8rem] bg-neutral-950 p-4 text-white sm:p-6">
+        <h2 id="participar" className="mb-3 text-xl font-extrabold">Opções de adesão</h2>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {JOIN_OPTIONS.map(({ href, title, text, icon: Icon }) => (
+            <Link key={href} href={href} className="group flex min-h-16 items-center gap-3 rounded-2xl border border-white/15 bg-white/5 p-3 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
+              <Icon aria-hidden className="size-5 shrink-0 text-beige" />
+              <span className="flex-1"><strong className="block text-sm">{title}</strong><span className="block text-xs leading-snug text-white/75">{text}</span></span>
+              <ArrowRight aria-hidden className="size-4 shrink-0" />
+            </Link>
+          ))}
+        </div>
       </section>
 
       {official.length > 0 && (
@@ -151,7 +166,7 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
             </div>
             {list.length ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {list.map((s) => t === "servicos" ? <VenueCard key={s.id} venue={s} services={venueServices.filter(service => service.store_id === s.id)} availability={availability[s.id]} /> : <StoreCard key={s.id} s={s} sh={show[s.id]} />)}
+                {list.map((s) => <StoreCard key={s.id} s={s} sh={show[s.id]} />)}
               </div>
             ) : (
               <div className="card flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -163,13 +178,6 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
         );
       })}
 
-      <section className="card mt-8 flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-        <div>
-          <h2 className="text-[20px] font-extrabold tracking-tight text-ink">Tem uma loja?</h2>
-          <p className="mt-1 text-sm text-ink/60">Abra a sua loja grátis, publique produtos e receba encomendas de todo o país.</p>
-        </div>
-        <FlowButton href="/vender">Tornar-se vendedor</FlowButton>
-      </section>
     </div>
   );
 }

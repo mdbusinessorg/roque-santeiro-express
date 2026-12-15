@@ -2,18 +2,18 @@ import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import Link from "@/components/ui/native-link";
 import { VenueAvailabilityBadge } from "@/components/store/venue-availability";
 import type { VenueAvailability, VenueService } from "@/lib/data/venues";
-import { slotDate } from "@/lib/services";
+import { SERVICE_CATEGORIES, slotDate } from "@/lib/services";
 import type { Store } from "@/lib/types";
 import { kz } from "@/lib/utils";
 
 export function VenueCard({ venue, services, availability }: { venue: Store; services: VenueService[]; availability?: VenueAvailability }) {
   const cover = venue.banner_url || venue.gallery?.[0];
-  const type = services.some(s => s.category === "barbearia") ? "Barbearia" :
-    services.some(s => ["salao", "unhas", "maquilhagem", "estetica"].includes(s.category)) ? "Salão de beleza" : "Espaço de serviços";
+  const type = (venue.venue_type && SERVICE_CATEGORIES[venue.venue_type]) || (services.some(s => s.category === "barbearia") ? "Barbearia" :
+    services.some(s => ["salao", "unhas", "maquilhagem", "estetica"].includes(s.category)) ? "Salão de beleza" : "Espaço de serviços");
   const initials = venue.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
   return (
     <article className="card flex h-full flex-col overflow-hidden">
-      <div className="relative aspect-[2/1] bg-neutral-950">
+      <div className="relative aspect-[8/3] bg-neutral-950">
         {cover && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={cover} alt="" loading="lazy" className="h-full w-full object-cover" />

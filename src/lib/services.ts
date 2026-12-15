@@ -35,3 +35,9 @@ export const SERVICE_CATEGORIES: Record<string, string> = {
   barbearia: "Barbearia", salao: "Salão de beleza", maquilhagem: "Maquilhagem", unhas: "Unhas", estetica: "Estética",
   massagem: "Massagem", fotografia: "Fotografia", reparacao: "Reparações", outro: "Outros",
 };
+
+export const VENUE_DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+
+export function venueHours(days = [1, 2, 3, 4, 5, 6], from = "09:00", until = "18:00") {
+  return `${VENUE_DAYS.filter((_, i) => days.includes(i + 1)).join(", ")} · ${from.slice(0, 5)}–${until.slice(0, 5)} (Luanda)`;
+}

@@ -1,5 +1,6 @@
 export type Store = {
   gallery?: string[]; gallery_credits?: string | null;
+  venue_type?: string | null; opening_days?: number[]; opening_from?: string; opening_until?: string;
   id: string; owner_id: string | null; slug: string; name: string; responsible_name?: string | null;
   description: string | null; logo_url: string | null; banner_url: string | null; phone: string | null;
   whatsapp: string | null; email: string | null; province: string | null; city: string | null; address: string | null;

@@ -18,10 +18,11 @@ export default function SellerProducts() {
   const { store } = useMyStore();
   const [items, setItems] = useState<Product[] | null>(null);
   const [stats, setStats] = useState<Stats>({});
+  const [statsError, setStatsError] = useState(false);
   const load = useCallback(async () => {
     if (!store) return;
     const sb = supabaseBrowser();
-    const [{ data }, { data: st }] = await Promise.all([
+    const [{ data }, { data: st, error }] = await Promise.all([
       sb.from("products").select("*").eq("store_id", store.id).order("created_at", { ascending: false }),
       sb.rpc("store_product_stats", { p_store: store.id }),
     ]);
@@ -29,6 +30,7 @@ export default function SellerProducts() {
     const map: Stats = {};
     ((st as { product_id: string; views: number; clicks: number; carts: number; wishlists: number }[]) ?? []).forEach((s) => (map[s.product_id] = s));
     setStats(map);
+    setStatsError(!!error);
   }, [store]);
   useEffect(() => { load(); }, [load]);
 
@@ -59,7 +61,7 @@ export default function SellerProducts() {
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-1 text-sm font-semibold">{p.name}</p>
                   <p className="text-xs text-ink/55">{kz(p.price)} · Stock {p.stock} · {p.sold_count} vendidos</p>
-                  <p className="text-[11px] text-ink/45">{stats[p.id]?.views ?? 0} vistas · {stats[p.id]?.clicks ?? 0} cliques · {stats[p.id]?.wishlists ?? 0} favoritos</p>
+                  <p className="text-[11px] text-ink/60">{statsError ? "Contadores indisponíveis" : `${stats[p.id]?.views ?? 0} vistas · ${stats[p.id]?.clicks ?? 0} cliques · ${stats[p.id]?.wishlists ?? 0} favoritos`}</p>
                 </div>
                 <button onClick={() => toggle(p)} className={`rounded-full px-3 py-1 text-xs font-semibold ${p.status === "active" ? "bg-emerald-100 text-emerald-700" : "bg-brand-100 text-brand-800"}`}>{LABEL[p.status] ?? p.status}</button>
                 <Link href={`/vendedor/produtos/${p.id}`} aria-label="Editar" className="grid h-9 w-9 place-items-center rounded-full hover:bg-brand-50"><Pencil className="h-4 w-4 text-brand-700" /></Link>

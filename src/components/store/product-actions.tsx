@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from "motion/react";
 import { interact, track } from "@/lib/tracking";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Heart, Minus, Plus, ShoppingCart } from "lucide-react";
 import { cartQuantityLimit, useCart, type CartItem } from "@/lib/cart/cart";
@@ -19,17 +19,37 @@ export function ProductActions({ item }: { item: Omit<CartItem, "quantity"> }) {
   const router = useRouter();
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
-  const [fav, setFav] = useState(false);
+  const [savedBy, setSavedBy] = useState<string | null>(null);
+  const [favError, setFavError] = useState("");
+  const favBusy = useRef(false);
+  const fav = !!user && savedBy === user.id;
   const out = cartQuantityLimit(item) <= 0;
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void supabaseBrowser().from("wishlists").select("product_id").eq("user_id", user.id).eq("product_id", item.product_id).maybeSingle()
+      .then(({ data }) => { if (active && !favBusy.current) setSavedBy(data ? user.id : null); });
+    return () => { active = false; };
+  }, [user, item.product_id]);
 
   async function toggleFav() {
     tapFeedback();
     if (!user) return router.push(`/entrar?next=/produto/${item.slug}`);
-    const sb = supabaseBrowser();
-    if (fav) await sb.from("wishlists").delete().eq("user_id", user.id).eq("product_id", item.product_id);
-    else await sb.from("wishlists").upsert({ user_id: user.id, product_id: item.product_id });
-    if (!fav) { track("AddToWishlist", { content_ids: [item.product_id], content_type: "product", value: Number(item.price), currency: "AOA" }); interact({ kind: "wishlist", product_id: item.product_id }); }
-    setFav(!fav);
+    if (favBusy.current) return;
+    favBusy.current = true;
+    setFavError("");
+    try {
+      const sb = supabaseBrowser();
+      const { error } = fav
+        ? await sb.from("wishlists").delete().eq("user_id", user.id).eq("product_id", item.product_id)
+        : await sb.from("wishlists").upsert({ user_id: user.id, product_id: item.product_id });
+      if (error) throw error;
+      if (!fav) { track("AddToWishlist", { content_ids: [item.product_id], content_type: "product", value: Number(item.price), currency: "AOA" }); interact({ kind: "wishlist", product_id: item.product_id }); }
+      setSavedBy(fav ? null : user.id);
+      window.dispatchEvent(new Event("rse-wishlist"));
+    } catch { setFavError("Não foi possível actualizar os favoritos."); }
+    finally { favBusy.current = false; }
   }
   function addCart(go?: boolean) {
     if (out) return;
@@ -51,12 +71,13 @@ export function ProductActions({ item }: { item: Omit<CartItem, "quantity"> }) {
         {!item.supplierFulfilled && <span className={cn("text-sm font-medium", out ? "text-red-600" : item.stock < 10 ? "text-amber-600" : "text-emerald-600")}>
           {out ? "Esgotado" : item.stock < 10 ? `Só restam ${item.stock}` : "Em stock"}
         </span>}
-        <button onClick={toggleFav} aria-label="Favorito" className="glass ml-auto grid h-11 w-11 place-items-center rounded-full">
+        <button onClick={toggleFav} aria-label="Favorito" aria-pressed={fav} className="glass ml-auto grid h-11 w-11 place-items-center rounded-full">
           <motion.span key={String(fav)} initial={{ scale: 0.6 }} animate={{ scale: [0.6, 1.25, 1] }} transition={{ duration: 0.35 }} className="grid place-items-center">
             <Heart className={cn("h-5 w-5", fav ? "fill-brand-600 text-brand-600" : "text-ink/70")} />
           </motion.span>
         </button>
       </div>
+      {favError && <p role="alert" className="text-sm text-red-700">{favError}</p>}
       <div className="fixed inset-x-0 bottom-[84px] z-30 flex gap-2 px-3 md:static md:px-0">
         <button disabled={out} onClick={() => addCart()} className="btn-ghost h-12 flex-1 border-brand-200 bg-white/90">
           <AnimatePresence mode="wait" initial={false}>

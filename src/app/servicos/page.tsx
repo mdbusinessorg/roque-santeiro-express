@@ -5,7 +5,7 @@ import { CalendarCheck } from "lucide-react";
 import { isMissingServiceSchema, SERVICE_SELECT, type Service } from "@/lib/services";
 import { supabasePublic } from "@/lib/supabase/server";
 import { getVenueAvailability } from "@/lib/data/venues";
-import { VenueAvailabilityBadge } from "@/components/store/venue-availability";
+import { VenueCard } from "@/components/store/venue-card";
 import { getStores } from "@/lib/data/queries";
 
 export const metadata = pageMetadata("Serviços em Angola — barbearia, salão, maquilhagem", "Agende online barbearia, salão de beleza, maquilhagem, unhas e outros serviços no Roque Santeiro Express.", "/servicos");
@@ -17,7 +17,7 @@ export default async function ServicesPage() {
   const availability = await getVenueAvailability(venues.map((s) => s.id));
   const services = (data ?? []) as unknown as Service[];
   return (
-    <section className="pt-5">
+    <section className="pb-[env(safe-area-inset-bottom)] pt-5">
       <div className="card flex items-center gap-4 bg-gradient-to-br from-white to-brand-50 p-5">
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-neutral-950 text-white"><CalendarCheck className="h-6 w-6" /></span>
         <div>
@@ -28,12 +28,7 @@ export default async function ServicesPage() {
       {!!venues.length && <section className="mt-5">
         <h2 className="mb-2 text-xl font-extrabold">Espaços para marcar</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          {venues.map((venue) => <Link key={venue.id} href={`/loja/${venue.slug}`} className="card flex flex-col items-start gap-2 p-4 hover:border-neutral-900/40">
-            {venue.is_demo && <span className="text-xs font-semibold text-ink/65">Demonstração</span>}
-            <strong>{venue.name}</strong>
-            <VenueAvailabilityBadge availability={availability[venue.id]} />
-            <span className="btn-ghost min-h-11">Ver espaço e serviços</span>
-          </Link>)}
+          {venues.map((venue) => <VenueCard key={venue.id} venue={venue} services={services.filter(s => s.store_id === venue.id)} availability={availability[venue.id]} />)}
         </div>
       </section>}
       {error && !isMissingServiceSchema(error) ? <p className="card mt-4 p-5">Os serviços estão temporariamente indisponíveis.</p> : !services.length ? (

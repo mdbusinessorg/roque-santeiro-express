@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bookingWhatsApp } from "../src/lib/services.ts";
+import { bookingWhatsApp, serviceDescription } from "../src/lib/services.ts";
+
+test("photo credits are separate from service paragraphs", () => {
+  assert.deepEqual(serviceDescription("Primeiro parágrafo.\r\n\r\nSegundo parágrafo.\n Foto: Wikimedia Commons"), {
+    paragraphs: ["Primeiro parágrafo.", "Segundo parágrafo."], credits: ["Foto: Wikimedia Commons"],
+  });
+});
 
 const booking = { id: "RES-1", name: "Cliente Teste", customerPhone: "900000000", service: "Corte + barba", startsAt: "2026-12-12T09:00:00Z" };
 

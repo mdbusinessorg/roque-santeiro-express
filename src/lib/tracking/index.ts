@@ -1,6 +1,6 @@
 "use client";
 
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { SUPABASE_ANON, SUPABASE_URL, supabaseBrowser } from "@/lib/supabase/client";
 
 export type MetaEvent = "PageView" | "ViewContent" | "Search" | "AddToCart" | "InitiateCheckout" | "AddPaymentInfo" | "Purchase" | "CompleteRegistration" | "Lead" | "AddToWishlist";
 export type Consent = { analytics: boolean; marketing: boolean; version: string; at: string };
@@ -65,8 +65,37 @@ export function track(name: MetaEvent, data: Record<string, unknown> = {}, event
 
 let queue: Interaction[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
+let accessToken: string | undefined;
+if (typeof window !== "undefined") {
+  supabaseBrowser().auth.onAuthStateChange((_event, session) => { accessToken = session?.access_token; });
+}
+
+let viewSession: string | undefined;
+function sessionForViews() {
+  if (viewSession) return viewSession;
+  try {
+    viewSession = sessionStorage.getItem("rse_view_session") || crypto.randomUUID();
+    sessionStorage.setItem("rse_view_session", viewSession);
+  } catch { viewSession ||= crypto.randomUUID(); }
+  return viewSession;
+}
+
+export async function logProductView(productId: string) {
+  const { error } = await supabaseBrowser().rpc("log_interactions", { p_anon: anonId(), p_events: [{ kind: "view", product_id: productId, view_session: sessionForViews() }] });
+  if (error) throw error;
+}
+
 export function interact(e: Interaction) {
   if (typeof window === "undefined") return;
+  if (e.kind === "view" && e.product_id) { void logProductView(e.product_id).catch(() => {}); return; }
+  if (e.kind === "click") {
+    void fetch(`${SUPABASE_URL}/rest/v1/rpc/log_interactions`, {
+      method: "POST", keepalive: true,
+      headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${accessToken ?? SUPABASE_ANON}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_anon: anonId(), p_events: [e] }),
+    }).catch(() => {});
+    return;
+  }
   queue.push(e);
   if (timer) return;
   timer = setTimeout(() => {

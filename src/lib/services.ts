@@ -6,6 +6,16 @@ export type Service = {
 };
 export type ServiceSlot = { id: string; starts_at: string };
 
+export function serviceDescription(description: string | null) {
+  const credits: string[] = [];
+  const paragraphs = (description ?? "").split(/\r?\n/).map(line => line.trim()).filter(line => {
+    if (!/^foto:\s*/i.test(line)) return Boolean(line);
+    credits.push(line);
+    return false;
+  });
+  return { paragraphs, credits };
+}
+
 export function isMissingServiceSchema(error: { code?: string } | null) {
   return error?.code === "PGRST205" || error?.code === "42P01";
 }

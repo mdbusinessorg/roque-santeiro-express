@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Volume2, VolumeX } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { DEFAULT_MUSIC, MUSIC_KEY, musicUrl } from "@/lib/music";
-import { isTransactionalRoute } from "@/lib/transactional-route";
+import { hideStorefrontOverlays } from "@/lib/transactional-route";
 
 const STATE = "rs-music";
 type Saved = { src?: string; t?: number; muted?: boolean };
@@ -18,7 +18,7 @@ function save(value: Saved) { try { localStorage.setItem(STATE, JSON.stringify({
  *  assistente e mostra o estado real. Depois de silenciar, a música
  *  só volta a tocar clicando outra vez no botão. */
 export function BackgroundMusic() {
-  const hidden = isTransactionalRoute(usePathname());
+  const hidden = hideStorefrontOverlays(usePathname());
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const mutedRef = useRef(false);
   const suppressRef = useRef(0);

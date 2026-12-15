@@ -8,7 +8,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { useCart } from "@/lib/cart/cart";
 import { anonId, interact } from "@/lib/tracking";
 import { cn, kz } from "@/lib/utils";
-import { isTransactionalRoute } from "@/lib/transactional-route";
+import { hideStorefrontOverlays } from "@/lib/transactional-route";
 
 type Pick = { id: string; store_id: string; demo?: boolean; slug: string; name: string; price: number; compare_at_price: number | null; image: string | null; store: string; store_slug: string; stock: number };
 type Turn = { role: "user" | "assistant"; content: string; products?: Pick[]; error?: boolean };
@@ -19,7 +19,7 @@ const HIDE = /^\/(admin|vendedor|entrar|registar)/;
 
 export function Assistant() {
   const path = usePathname();
-  const hidden = HIDE.test(path) || isTransactionalRoute(path);
+  const hidden = HIDE.test(path) || hideStorefrontOverlays(path);
   const { add } = useCart();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);

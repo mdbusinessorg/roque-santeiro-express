@@ -54,9 +54,15 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
     tapFeedback();
     if (!user) return router.push(`/entrar?next=/produto/${p.slug}`);
     const sb = supabaseBrowser();
-    const { data } = await sb.from("wishlists").select("product_id").eq("user_id", user.id).eq("product_id", p.id).maybeSingle();
-    if (data) { await sb.from("wishlists").delete().eq("user_id", user.id).eq("product_id", p.id); setFav(false); }
-    else { await sb.from("wishlists").upsert({ user_id: user.id, product_id: p.id }); setFav(true); track("AddToWishlist", { content_ids: [p.id], content_type: "product", value: Number(p.price), currency: "AOA" }); interact({ kind: "wishlist", product_id: p.id }); }
+    const existing = await sb.from("wishlists").select("product_id").eq("user_id", user.id).eq("product_id", p.id).maybeSingle();
+    if (existing.error) return;
+    const { error } = existing.data
+      ? await sb.from("wishlists").delete().eq("user_id", user.id).eq("product_id", p.id)
+      : await sb.from("wishlists").upsert({ user_id: user.id, product_id: p.id });
+    if (error) return;
+    setFav(!existing.data);
+    if (!existing.data) { track("AddToWishlist", { content_ids: [p.id], content_type: "product", value: Number(p.price), currency: "AOA" }); interact({ kind: "wishlist", product_id: p.id }); }
+    window.dispatchEvent(new Event("rse-wishlist"));
   }
 
   return (

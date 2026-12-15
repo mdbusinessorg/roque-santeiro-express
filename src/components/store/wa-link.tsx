@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 export const CONTACT_KEY = "contact";
-export const DEFAULT_WHATSAPP = "351964057185";
+export const DEFAULT_WHATSAPP = "244926115419";
 
 export function waDigits(value: unknown): string | undefined {
   const raw = (value as { whatsapp?: unknown } | null)?.whatsapp;

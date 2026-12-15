@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth, isStaff } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/feedback";
+import { AssistantLink } from "@/components/admin/assistant-link";
 
 const tabs = [["/admin", "Lojas"], ["/vendedor", "Gestão por loja"], ["/admin/servicos", "Serviços e marcações"], ["/admin/destaques", "Destaques"], ["/admin/produtos", "Promoções e destaque"], ["/admin/pagamentos", "Pagamentos e encomendas"], ["/admin/financas", "Central financeira"], ["/admin/partners", "Roque Partners"], ["/admin/consignacao", "AMARROS"], ["/admin/avaliacoes", "Avaliações"], ["/admin/tracking", "Tracking"], ["/admin/config", "Configuração"]];
 const roqueTabs = new Set(["/vendedor", "/admin/destaques", "/admin/produtos", "/admin/servicos"]);
@@ -23,9 +24,10 @@ export function AdminShell({ children, roqueOnly = false, superAdminOnly = false
     <div className="pt-5">
       <h1 className="mb-3 px-1 text-2xl font-extrabold tracking-tight">Administração</h1>
       <div className="no-scrollbar -mx-3 mb-4 flex gap-2 overflow-x-auto px-3">
-        {[...tabs, ...(isSuperAdmin ? [[teamRoute, "Equipa / Admins"]] : [])].filter(([h]) => !roqueTabs.has(h) || canManageRoque).map(([h, l]) => <Link key={h} href={h} className={cn("shrink-0 rounded-full px-4 py-2 text-sm font-semibold", (path === h || (h === "/vendedor" && path.startsWith("/vendedor/"))) ? "brand-gradient text-white" : "glass text-brand-900")}>{l}</Link>)}
+        {[...(canManageRoque ? [["/admin/assistente", "Assistente privado"]] : []), ...tabs, ...(isSuperAdmin ? [[teamRoute, "Equipa / Admins"]] : [])].filter(([h]) => !roqueTabs.has(h) || canManageRoque).map(([h, l]) => <Link key={h} href={h} className={cn("shrink-0 rounded-full px-4 py-2 text-sm font-semibold", (path === h || (h === "/vendedor" && path.startsWith("/vendedor/"))) ? "brand-gradient text-white" : "glass text-brand-900")}>{l}</Link>)}
       </div>
       {children}
+      <AssistantLink />
     </div>
   );
 }

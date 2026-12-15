@@ -9,8 +9,8 @@ import { StoreAvatar } from "@/components/store/store-avatar";
 import { SlideUpText } from "@/components/effects/slide-up-text";
 import { FlowButton } from "@/components/effects/flow-button";
 import { FollowersCount } from "@/components/store/followers-count";
-import { getVenueAvailability, type VenueAvailability } from "@/lib/data/venues";
-import { VenueAvailabilityBadge } from "@/components/store/venue-availability";
+import { getVenueAvailability, getVenueServices } from "@/lib/data/venues";
+import { VenueCard } from "@/components/store/venue-card";
 
 export const revalidate = 60;
 export const metadata = { title: "Lojas" };
@@ -22,7 +22,7 @@ const LINE: Record<string, string> = {
   moda: "Roupa, calçado e acessórios", beleza: "Cuidados e perfumaria", casa: "Casa e cozinha", tabacaria: "Tabacaria e acessórios", servicos: "Espaços com marcação", geral: "Um pouco de tudo",
 };
 
-function StoreCard({ s, sh, availability }: { s: Store; sh?: { sold: number; count: number }; availability?: VenueAvailability }) {
+function StoreCard({ s, sh }: { s: Store; sh?: { sold: number; count: number } }) {
   const type = s.store_type ?? "geral";
   return (
     <Link href={`/loja/${s.slug}`} className="group relative flex flex-col overflow-hidden rounded-[1.8rem] border border-slate-900/10 bg-white transition hover:-translate-y-0.5 hover:border-beige/30 hover:shadow-[0_24px_44px_-24px_rgba(0,0,0,0.8)]">
@@ -38,7 +38,6 @@ function StoreCard({ s, sh, availability }: { s: Store; sh?: { sold: number; cou
           {!s.is_demo && s.is_official && <BadgeCheck className="h-4.5 w-4.5 shrink-0 text-beige" aria-label="Loja verificada" />}
         </p>
         <p className="line-clamp-2 text-[12.5px] leading-snug text-ink/60">{s.description || LINE[type] || STORE_TYPES[type]}</p>
-        <VenueAvailabilityBadge availability={availability} />
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-[12px] text-ink/55">
           <span className="inline-flex items-center gap-1"><StoreIcon className="h-3.5 w-3.5" />{STORE_TYPES[type] ?? "Geral"}</span>
           {s.rating > 0 && <span className="inline-flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-beige text-beige" />{s.rating.toFixed(1)}</span>}
@@ -48,7 +47,7 @@ function StoreCard({ s, sh, availability }: { s: Store; sh?: { sold: number; cou
           {(s.city || s.province) && <span className="inline-flex items-center gap-1 truncate"><MapPin className="h-3.5 w-3.5" />{[s.city, s.province].filter(Boolean).join(", ")}</span>}
         </div>
         <span className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-neutral-900 px-4 py-2 text-[13px] font-bold text-white transition group-hover:bg-beige">
-          {type === "servicos" ? "Ver espaço" : "Visitar loja"} <ArrowRight className="h-3.5 w-3.5" />
+          Visitar loja <ArrowRight className="h-3.5 w-3.5" />
         </span>
       </div>
     </Link>
@@ -69,14 +68,15 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
     : stores;
   const official = list0.filter((x) => x.is_official);
   const rest = list0.filter((x) => !x.is_official);
-  const availability = await getVenueAvailability(rest.filter((s) => s.store_type === "servicos").map((s) => s.id));
+  const venueIds = rest.filter((s) => s.store_type === "servicos").map((s) => s.id);
+  const [availability, venueServices] = await Promise.all([getVenueAvailability(venueIds), getVenueServices(venueIds)]);
   const rank = (a: Store, b: Store) => Number(b.is_official) - Number(a.is_official) || (show[b.id]?.sold ?? 0) - (show[a.id]?.sold ?? 0) || (show[b.id]?.count ?? 0) - (show[a.id]?.count ?? 0);
   const byType = (t: string) => rest.filter((s) => (s.store_type ?? "geral") === t).sort(rank);
   const active = ORDER.includes(sp.tipo ?? "") ? sp.tipo! : null;
   const types = q ? ORDER.filter((t) => byType(t).length) : active ? [active] : ORDER;
 
   return (
-    <div className="pt-5">
+    <div className="pb-[env(safe-area-inset-bottom)] pt-5">
       <section className="relative overflow-hidden rounded-[28px] border border-slate-900/10 bg-white px-5 py-7 sm:px-8 sm:py-10">
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-beige/15 blur-3xl" />
         <p className="gold-text text-[11px] font-bold uppercase tracking-[0.3em]">Mercado de lojas</p>
@@ -151,7 +151,7 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
             </div>
             {list.length ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {list.map((s) => <StoreCard key={s.id} s={s} sh={show[s.id]} availability={availability[s.id]} />)}
+                {list.map((s) => t === "servicos" ? <VenueCard key={s.id} venue={s} services={venueServices.filter(service => service.store_id === s.id)} availability={availability[s.id]} /> : <StoreCard key={s.id} s={s} sh={show[s.id]} />)}
               </div>
             ) : (
               <div className="card flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">

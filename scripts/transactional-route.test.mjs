@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isTransactionalRoute } from "../src/lib/transactional-route.ts";
+import { hideStorefrontOverlays, isTransactionalRoute } from "../src/lib/transactional-route.ts";
+
+test("store and service pages keep controls clear of the content", () => {
+  for (const path of ["/lojas", "/loja/salao", "/servicos", "/servicos/42", "/admin"]) assert.equal(hideStorefrontOverlays(path), true);
+  assert.equal(hideStorefrontOverlays("/produto/camera"), false);
+});
 
 test("transactional pages exclude floating controls without affecting the rest of the storefront", () => {
   for (const path of ["/checkout", "/rastrear/", "/conta/encomendas", "/conta/encomendas/123"]) {

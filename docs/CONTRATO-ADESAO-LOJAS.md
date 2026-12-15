@@ -6,7 +6,7 @@
 
 ## PARTES
 
-**Primeira parte — ROQUE SANTEIRO EXPRESS** (adiante designada por **"ROQUE"**), plataforma digital de comércio electrónico operada em Angola, com endereço em [roquesanteiroexpress.com](https://roquesanteiroexpress.com), gerida por **Matias Domingos**, titular do contacto WhatsApp +351 964 057 185.
+**Primeira parte — ROQUE SANTEIRO EXPRESS** (adiante designada por **"ROQUE"**), plataforma digital de comércio electrónico operada em Angola, com endereço em [roquesanteiroexpress.com](https://roquesanteiroexpress.com), gerida por **Matias Domingos**, titular do contacto WhatsApp +244 926 115 419.
 
 **Segunda parte — O(A) LOJISTA**, identificado(a) no final deste contrato (adiante designado(a) por **"LOJISTA"**).
 

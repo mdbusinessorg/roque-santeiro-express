@@ -8,9 +8,10 @@ const STEPS = ["Comprovativo recebido", "A verificar com o banco", "Confirmaçã
 
 export function PaymentProcessing({ code, total, reference }: { code: string; total: number; reference?: string | null }) {
   const reduce = useReducedMotion();
+  const transaction = reference?.trim();
   return (
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", damping: 24, stiffness: 220 }}
-      className="card relative overflow-hidden p-6 text-center text-ink" role="status" aria-live="polite">
+      className="card relative overflow-hidden bg-white p-6 text-center text-ink" role="status" aria-live="polite">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(242,178,27,0.22),transparent)]" />
       <div className="relative mx-auto grid h-24 w-24 place-items-center">
         {!reduce && [0, 1, 2].map((i) => (
@@ -26,16 +27,16 @@ export function PaymentProcessing({ code, total, reference }: { code: string; to
       </div>
       <p className="mt-4 text-xl font-extrabold"><BlurReveal>Pagamento em processamento</BlurReveal></p>
       <p className="mx-auto mt-1 max-w-sm text-sm text-ink/75 [overflow-wrap:anywhere]">
-        Encomenda {code} · {kz(total)}{reference ? ` · transacção ${reference}` : ""}. Ainda não está confirmado: avisamos assim que o pagamento for validado.
+        Encomenda {code} · {kz(total)}{transaction && transaction.toUpperCase() !== code.toUpperCase() ? ` · transacção ${transaction}` : ""}. Ainda não está confirmado: avisamos assim que o pagamento for validado.
       </p>
       <ol className="mx-auto mt-5 grid max-w-sm gap-2 text-left text-sm">
         {STEPS.map((s, i) => (
-          <motion.li key={s} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.25 }}
-            className="flex items-center gap-3 rounded-2xl bg-slate-100 px-3 py-2">
+          <motion.li key={s} aria-current={i === 1 ? "step" : undefined} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.25 }}
+            className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${i === 1 ? "bg-amber-100 text-amber-950" : "bg-slate-100 text-slate-700"}`}>
             {i === 0
-              ? <span className="grid h-5 w-5 place-items-center rounded-full bg-gold text-[11px] font-bold text-black">✓</span>
-              : <motion.span className="h-5 w-5 rounded-full border-2 border-gold/60" animate={reduce || i > 1 ? undefined : { opacity: [0.35, 1, 0.35] }} transition={{ duration: 1.4, repeat: Infinity }} />}
-            <span className={i === 0 ? "font-semibold" : "text-ink/75"}>{s}</span>
+              ? <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-amber-300 text-[11px] font-bold text-neutral-950">✓</span>
+              : <motion.span aria-hidden="true" className={`size-5 shrink-0 rounded-full border-2 ${i === 1 ? "border-amber-700" : "border-slate-400"}`} animate={reduce || i > 1 ? undefined : { opacity: [0.35, 1, 0.35] }} transition={{ duration: 1.4, repeat: Infinity }} />}
+            <span className={i < 2 ? "font-semibold" : undefined}>{s}</span>
           </motion.li>
         ))}
       </ol>

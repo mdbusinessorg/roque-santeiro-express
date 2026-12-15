@@ -86,19 +86,6 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
         <p className="mt-2 max-w-lg text-sm text-ink/65">{list0.length} {list0.length === 1 ? "loja" : "lojas"}{q ? ` para “${q}”` : ` em ${ORDER.filter((t) => byType(t).length).length} tipos`}. Visite, compare e fale directamente com o vendedor.</p>
       </section>
 
-      <section aria-labelledby="participar" className="my-5 rounded-[1.8rem] bg-neutral-950 p-4 text-white sm:p-6">
-        <h2 id="participar" className="mb-3 text-xl font-extrabold">Opções de adesão</h2>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {JOIN_OPTIONS.map(({ href, title, text, icon: Icon }) => (
-            <Link key={href} href={href} className="group flex min-h-16 items-center gap-3 rounded-2xl border border-white/15 bg-white/5 p-3 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
-              <Icon aria-hidden className="size-5 shrink-0 text-beige" />
-              <span className="flex-1"><strong className="block text-sm">{title}</strong><span className="block text-xs leading-snug text-white/75">{text}</span></span>
-              <ArrowRight aria-hidden className="size-4 shrink-0" />
-            </Link>
-          ))}
-        </div>
-      </section>
-
       {official.length > 0 && (
         <section className="mt-4">
           {official.map((s) => {
@@ -178,6 +165,26 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
         );
       })}
 
+      <section aria-labelledby="participar" className="mt-9 rounded-[1.8rem] border border-neutral-200 bg-white p-4 sm:p-7">
+        <h2 id="participar" className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">Faça parte do Roque Santeiro</h2>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/70">Conheça as opções de adesão e escolha a que melhor se adapta ao seu negócio.</p>
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+          {JOIN_OPTIONS.map(({ href, title, text, icon: Icon }) => (
+            <li key={href} className="min-w-0">
+              <Link href={href} className="group flex h-full min-h-18 items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm transition hover:border-gold/60 hover:bg-gold/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gold/10 text-neutral-900">
+                  <Icon aria-hidden className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block text-sm font-extrabold leading-tight text-ink">{title}</strong>{" "}
+                  <span className="mt-1 block text-xs leading-snug text-ink/70">{text}</span>
+                </span>
+                <ArrowRight aria-hidden className="size-4 shrink-0 text-ink/60" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

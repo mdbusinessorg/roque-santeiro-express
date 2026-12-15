@@ -3,7 +3,7 @@ import { ChevronRight, Clock } from "lucide-react";
 import { SERVICE_CATEGORIES, type Service } from "@/lib/services";
 import { kz } from "@/lib/utils";
 
-export function ServiceList({ services, showStore = false }: { services: Service[]; showStore?: boolean }) {
+export function ServiceList({ services, showStore = false, actionLabel = "Agendar" }: { services: Service[]; showStore?: boolean; actionLabel?: string }) {
   const groups = Object.keys(SERVICE_CATEGORIES)
     .map((key) => [key, services.filter((service) => (service.category ?? "outro") === key)] as const)
     .filter(([, rows]) => rows.length);
@@ -24,7 +24,7 @@ export function ServiceList({ services, showStore = false }: { services: Service
                   {showStore && <span className="block truncate text-xs text-ink/55">{service.stores.name}</span>}
                   <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-ink/60"><Clock className="size-3.5" aria-hidden />{service.duration_minutes} min · <b className="font-bold text-ink">{kz(service.price)}</b></span>
                 </span>
-                <span className="inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full bg-neutral-950 pl-4 pr-2.5 text-[13px] font-bold text-white">Agendar<ChevronRight className="size-4" aria-hidden /></span>
+                <span className="inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full bg-neutral-950 pl-4 pr-2.5 text-[13px] font-bold text-white">{actionLabel}<ChevronRight className="size-4" aria-hidden /></span>
               </Link>
             </li>
           ))}

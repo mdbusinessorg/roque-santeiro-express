@@ -1,6 +1,6 @@
 import Link from "@/components/ui/native-link";
 import { WaLink } from "@/components/store/wa-link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { BadgeCheck, CalendarDays, Mail, MapPin, MessageCircle, Package, Phone, ShoppingBag, Star, Truck } from "lucide-react";
 import { ShareButton } from "@/components/store/share-button";
@@ -19,6 +19,8 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumb, pageMetadata } from "@/lib/seo";
 import { SERVICE_SELECT, type Service } from "@/lib/services";
 import { supabasePublic } from "@/lib/supabase/server";
+import { ServiceVenue } from "@/components/store/service-venue";
+import { getVenueAvailability } from "@/lib/data/venues";
 
 export const revalidate = 60;
 
@@ -26,21 +28,28 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const s = await getStore((await params).slug);
   if (!s) return {};
   return {
-    ...pageMetadata(s.name, s.description?.trim() || `Explore os produtos de ${s.name} no Roque Santeiro Express.`, `/loja/${s.slug}`, s.banner_url || s.logo_url),
+    ...pageMetadata(s.name, s.description?.trim() || `Explore os ${s.store_type === "servicos" ? "serviços" : "produtos"} de ${s.name} no Roque Santeiro Express.`, `/loja/${s.slug}`, s.banner_url || s.logo_url),
     ...(s.is_demo ? { robots: { index: false } } : {}),
   };
 }
 
 export default async function StorePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ cat?: string; ordem?: string; aba?: string }> }) {
   const { slug } = await params;
+  if (slug === "roque-barbearia") permanentRedirect("/loja/barbearia-kandengue-style");
+  if (slug === "roque-beauty-salao") permanentRedirect("/loja/salao-beleza-da-banda");
   const sp = await searchParams;
   const store = await getStore(slug);
   if (!store) notFound();
+  const serviceQuery = supabasePublic().from("services").select(SERVICE_SELECT).eq("store_id", store.id).eq("active", true).order("name");
+  if (store.store_type === "servicos") {
+    const [{ data }, availability] = await Promise.all([serviceQuery, getVenueAvailability([store.id])]);
+    return <ServiceVenue store={store} services={(data ?? []) as unknown as Service[]} availability={availability[store.id]} />;
+  }
   const [cats, { products, total }, all, { data: servicesData }] = await Promise.all([
     getCategories(),
     getProducts({ store: store.id, category: sp.cat, sort: sp.ordem, limit: 40 }),
     getProducts({ store: store.id, limit: 200 }),
-    supabasePublic().from("services").select(SERVICE_SELECT).eq("store_id", store.id).eq("active", true).order("name"),
+    serviceQuery,
   ]);
   const services = (servicesData ?? []) as unknown as Service[];
   const storeCats = cats.filter((c) => all.products.some((p) => p.category_id === c.id));

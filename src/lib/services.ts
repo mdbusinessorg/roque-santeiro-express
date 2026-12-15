@@ -1,8 +1,8 @@
-export const SERVICE_SELECT = "id,store_id,name,description,images,price,duration_minutes,active,category,stores!inner(name,slug)";
+export const SERVICE_SELECT = "id,store_id,name,description,images,price,duration_minutes,active,category,stores!inner(name,slug,is_demo)";
 
 export type Service = {
   id: string; store_id: string; name: string; description: string; images: string[]; price: number;
-  duration_minutes: number; active: boolean; category: string; stores: { name: string; slug: string };
+  duration_minutes: number; active: boolean; category: string; stores: { name: string; slug: string; is_demo?: boolean };
 };
 export type ServiceSlot = { id: string; starts_at: string };
 
@@ -12,6 +12,13 @@ export function isMissingServiceSchema(error: { code?: string } | null) {
 
 export function slotDate(at: string) {
   return new Intl.DateTimeFormat("pt-AO", { timeZone: "Africa/Luanda", dateStyle: "medium", timeStyle: "short" }).format(new Date(at));
+}
+
+export function bookingWhatsApp(phone: string | null | undefined, booking: { id: string; name: string; customerPhone: string; service: string; startsAt: string }) {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (!/^[1-9]\d{6,14}$/.test(digits)) return null;
+  const text = `Olá! Recebeu um pedido de marcação pelo Roque Santeiro Express.\nServiço: ${booking.service}\nData e hora (Luanda): ${slotDate(booking.startsAt)}\nCliente: ${booking.name}\nTelefone: ${booking.customerPhone}\nReferência: ${booking.id}`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
 export const SERVICE_CATEGORIES: Record<string, string> = {

@@ -4,21 +4,30 @@ import { ServiceBooking } from "@/components/store/service-booking";
 import { SERVICE_SELECT, type Service } from "@/lib/services";
 import { supabasePublic } from "@/lib/supabase/server";
 import { kz } from "@/lib/utils";
+import { cache } from "react";
 
-export const metadata = { title: "Agendar serviço" };
+const getService = cache(async (id: string) => {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const { data } = await supabasePublic().from("services").select(SERVICE_SELECT).eq("id", id).eq("active", true).maybeSingle();
+  return data as unknown as Service | null;
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const service = await getService((await params).id);
+  return { title: service?.name ?? "Agendar serviço", ...(service?.stores.is_demo ? { robots: { index: false } } : {}) };
+}
 
 export default async function ServicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const { data } = await supabasePublic().from("services").select(SERVICE_SELECT).eq("id", id).eq("active", true).maybeSingle();
-  if (!data) notFound();
-  const service = data as unknown as Service;
+  const service = await getService(id);
+  if (!service) notFound();
   return (
     <div className="space-y-3 pt-5">
       <Link href="/servicos" className="text-sm font-semibold underline">Todos os serviços</Link>
       <div className="grid gap-4 md:grid-cols-2">
         <article className="card space-y-3 p-4">
-          <p className="text-sm text-ink/70">{service.stores.name}</p>
+          <Link href={`/loja/${service.stores.slug}`} className="text-sm font-semibold underline">{service.stores.name}</Link>
+          {service.stores.is_demo && <p className="text-xs text-ink/70">Demonstração · A marcação não garante atendimento presencial.</p>}
           <h1 className="text-2xl font-extrabold">{service.name}</h1>
           <p className="font-semibold">{kz(service.price)} · {service.duration_minutes} min</p>
           <p className="whitespace-pre-line text-sm text-ink/75">{service.description}</p>

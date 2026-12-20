@@ -47,9 +47,9 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
           animate={{ opacity: 1, x: 0 }}
           exit={reduce ? undefined : { opacity: 0, x: -36 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className={`relative grid min-h-[290px] touch-pan-y items-center sm:min-h-[340px] lg:min-h-[400px] ${s.editorial ? "grid-cols-[1fr_1.08fr]" : "grid-cols-[1.08fr_1fr]"}`}
+          className={`relative grid min-h-[236px] touch-pan-y items-center sm:min-h-[330px] lg:min-h-[380px] ${s.editorial ? "grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]" : "grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]"}`}
         >
-          <div className="z-10 py-10 pl-4 pr-1 sm:pl-8">
+          <div className="z-10 min-w-0 pb-12 pl-4 pr-1 pt-5 sm:py-12 sm:pl-8">
             <span className="inline-block rounded-full bg-promo/10 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wide text-promo sm:text-xs">{s.tag}</span>
             <h2 className={`mt-3 break-words font-black tracking-tight text-ink ${s.editorial ? "text-[clamp(1.3rem,3.5vw,3.1rem)] leading-[1.02]" : "text-[25px] uppercase leading-[0.95] sm:text-4xl xl:text-5xl"}`}>{s.title}</h2>
             <p className="mt-2 line-clamp-2 max-w-xs text-[12.5px] leading-snug text-ink/60 sm:mt-4 sm:text-base">{s.subtitle}</p>

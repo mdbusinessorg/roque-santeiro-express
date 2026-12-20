@@ -141,6 +141,36 @@ export const shoppingGuides: readonly Hub[] = [
     ],
   },
   {
+    slug: "brinquedos", label: "Brinquedos", query: "brinquedos para crianças",
+    intro: "Compare bonecas, carrinhos, jogos educativos e conjuntos de construção. Consulte os preços em kwanzas e as informações de entrega antes de encomendar.",
+    tip: "Confira a idade recomendada, o tamanho das peças e se o brinquedo precisa de pilhas antes de escolher.",
+    faq: ["Como sei se um brinquedo é indicado para uma criança pequena?", "Siga a faixa etária e os avisos do fabricante. Para crianças pequenas, evite peças pequenas ou destacáveis."],
+    match: { categories: ["brinquedos"] },
+    topics: [
+      {
+        slug: "bonecas", label: "Bonecas", query: "bonecas",
+        intro: "Explore bonecas e conjuntos e compare o tamanho, os materiais e os acessórios incluídos.",
+        tip: "Se a criança já tem roupa ou acessórios de boneca, confirme as medidas para ver se são compatíveis.",
+        faq: ["Os acessórios da fotografia vêm incluídos?", "Confira o conteúdo da embalagem na ficha do produto; fotos de apresentação podem mostrar acessórios vendidos separadamente."],
+        match: { categories: ["brinquedos"], name: /\b(bonecas?|barbie|baby alive)\b/ },
+      },
+      {
+        slug: "carrinhos", label: "Carrinhos de brincar", query: "carrinhos de brincar",
+        intro: "Compare miniaturas, pistas e veículos telecomandados com preços em kwanzas.",
+        tip: "Veja a escala do veículo e da pista. Num modelo telecomandado, confira o tipo de pilhas ou bateria.",
+        faq: ["Como confirmo se um carrinho serve numa pista?", "Compare as medidas e a compatibilidade indicada pelo fabricante da pista."],
+        match: { categories: ["brinquedos"], name: /\b(carrinhos?|hot wheels|matchbox|veiculo telecomandado)\b/ },
+      },
+      {
+        slug: "jogos-educativos", label: "Jogos educativos e LEGO", query: "jogos educativos e LEGO",
+        intro: "Encontre jogos de memória, puzzles e conjuntos de construção para brincar em casa.",
+        tip: "Compare o número de jogadores, o tempo de cada partida e a idade recomendada. Nos conjuntos de construção, confira o número e o tamanho das peças.",
+        faq: ["Um jogo de construção é adequado para brincar em família?", "Confira a idade indicada e o nível de dificuldade. Um conjunto com poucas peças pode ser mais fácil de montar em conjunto."],
+        match: { categories: ["brinquedos"], name: /\b(lego|puzzles?|quebra cabecas|jogos? educativos?|jogos? de memoria|blocos? de construcao)\b/ },
+      },
+    ],
+  },
+  {
     slug: "cuidados-femininos", label: "Cuidados femininos", query: "artigos de cuidados femininos",
     intro: "Consulte artigos de higiene menstrual e testes de gravidez. Compare formatos, unidades por embalagem e instruções do fabricante antes da compra.",
     tip: "Ao receber o produto, confirme que a embalagem está selada e dentro do prazo. Guarde e use apenas como indicado pelo fabricante.",

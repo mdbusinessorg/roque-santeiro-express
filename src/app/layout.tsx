@@ -11,6 +11,7 @@ import { Tracker } from "@/components/tracking/tracker";
 import { NativeBridge } from "@/components/native/native-bridge";
 import { RefCapture } from "@/components/partners/ref-capture";
 import { siteDescription, siteKeywords, siteUrl } from "@/lib/seo";
+import { getChristmasTheme } from "@/lib/data/queries";
 
 export const metadata: Metadata = {
   title: { default: "Compras online em Angola — Roque Santeiro Express", template: "%s · Roque Santeiro Express" },
@@ -23,13 +24,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#111113", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const christmas = await getChristmasTheme();
   return (
     <html lang="pt-AO">
       <body className="min-h-dvh">
         <AuthProvider>
           <CartProvider>
-            <Header />
+            <Header christmas={christmas} />
             <main className="mx-auto w-full max-w-7xl px-3 pb-28 sm:px-5 md:pb-12">{children}</main>
             <Footer />
             <BottomNav />

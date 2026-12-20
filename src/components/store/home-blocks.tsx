@@ -7,7 +7,7 @@ import { Marquee } from "@/components/effects/marquee";
 import { DEVICE_HERO, heroProductSlug, type HomeBanner } from "@/lib/home-merchandising";
 
 const trust = [
-  { icon: Truck, t: "Envio grátis em Luanda" },
+  { icon: Truck, t: "Uma só entrega para todas as lojas" },
   { icon: Truck, t: "Entrega em todas as províncias" },
   { icon: ShieldCheck, t: "Compra protegida" },
   { icon: CreditCard, t: "Multicaixa Express e transferência" },
@@ -106,16 +106,16 @@ export function Hero({ featured, all = [], deals = [], fresh = [], cats = [], cu
 
 export function HomeHighlights({ banners }: { banners: HomeBanner[] }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1 lg:grid lg:grid-cols-3">
       {banners.map((banner) => (
-        <Link key={banner.id} href={banner.href} className="card group grid grid-cols-[minmax(0,1fr)_42%] items-center gap-2 p-4 transition hover:-translate-y-0.5 hover:border-brand-300">
-          <div className="space-y-2">
-            <h3 className="break-words text-base font-extrabold">{banner.title}</h3>
-            {banner.subtitle && <p className="break-words text-sm text-ink/65">{banner.subtitle}</p>}
-            <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-800">{banner.cta}<ArrowRight className="h-4 w-4 shrink-0" /></span>
+        <Link key={banner.id} href={banner.href} className="grid w-[88%] shrink-0 snap-start grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3 rounded-2xl border border-stone-200 bg-white p-3 transition-colors hover:border-stone-400 sm:w-[46%] lg:w-full">
+          <div className="min-w-0 space-y-1">
+            <h3 className="line-clamp-2 text-sm font-bold leading-tight [overflow-wrap:anywhere]">{banner.title}</h3>
+            {banner.subtitle && <p className="line-clamp-2 text-xs text-ink/65 [overflow-wrap:anywhere]">{banner.subtitle}</p>}
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink">{banner.cta}<ArrowRight className="size-3.5 shrink-0" /></span>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={banner.image} alt={banner.alt} loading="lazy" className="aspect-square w-full rounded-xl object-contain" />
+          <img src={banner.image} alt={banner.alt} loading="lazy" className="size-[4.5rem] rounded-xl bg-stone-100 object-contain" />
         </Link>
       ))}
     </div>

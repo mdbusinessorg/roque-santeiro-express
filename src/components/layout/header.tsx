@@ -129,7 +129,7 @@ function SearchBox() {
   );
 }
 
-export function Header() {
+export function Header({ christmas }: { christmas: boolean }) {
   const { count } = useCart();
   const { user, profile } = useAuth();
   return (
@@ -137,7 +137,16 @@ export function Header() {
       <div className="bg-white text-ink">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-3 pb-3 pt-[calc(env(safe-area-inset-top)+0.6rem)] sm:px-5">
           <Link href="/" className="flex shrink-0 items-center gap-2 leading-none" aria-label="Roque Santeiro Express">
-            <img src="/logo.png" alt="" width={40} height={40} className="h-9 w-9 rounded-xl ring-1 ring-slate-200 sm:h-10 sm:w-10" />
+            <span className="relative">
+              <img src="/logo.png" alt="" width={40} height={40} className="h-9 w-9 rounded-xl ring-1 ring-slate-200 sm:h-10 sm:w-10" />
+              {christmas && (
+                <svg aria-hidden="true" viewBox="0 0 32 23" className="pointer-events-none absolute -left-1 -top-2 size-7 -rotate-12 drop-shadow-sm">
+                  <path fill="#bb252e" d="M4 16c2-6 6-11 11-13 5-2 11 0 13 6l-4 2c-2-2-4-3-6-3l4 8z" />
+                  <rect x="3" y="14" width="20" height="6" rx="3" fill="#fffaf2" stroke="#e7d8cb" />
+                  <circle cx="27" cy="11" r="3.5" fill="#fffaf2" stroke="#e7d8cb" />
+                </svg>
+              )}
+            </span>
             <span>
               <span className="block text-[17px] font-extrabold tracking-tight sm:text-xl">Roque Santeiro</span>
               <span className="gold-text block text-[11px] font-semibold uppercase tracking-[0.3em]">Express</span>

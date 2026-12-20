@@ -21,6 +21,7 @@ import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 
 type Order = {
   id: string; code: string; total: number; subtotal: number; shipping_total: number; payment_status: string; payment_method: string;
+  shipping_consolidated?: boolean;
   payment_reference: string | null; contact_name: string; contact_phone: string; address: Record<string, string>; created_at: string; sub_orders: SubOrder[];
 };
 
@@ -132,7 +133,7 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
       {msg && <p className="rounded-2xl bg-brand-50 p-3 text-sm text-brand-900">{msg}</p>}
       <section id="acompanhar" aria-labelledby="tracking-heading" className="scroll-mt-[calc(11rem+env(safe-area-inset-top))] space-y-3 md:scroll-mt-32">
         <h2 id="tracking-heading" className="px-1 text-lg font-extrabold">Acompanhar encomenda</h2>
-        {o.sub_orders.map((s) => <SubOrderCard key={s.id} s={s} onConfirm={confirm} createdAt={o.created_at} />)}
+        {o.sub_orders.map((s) => <SubOrderCard key={s.id} s={s} onConfirm={confirm} createdAt={o.created_at} consolidated={o.shipping_consolidated} />)}
       </section>
       {o.sub_orders.some((x) => x.status === "delivered") && (
         <div id="avaliar" className="card scroll-mt-[calc(11rem+env(safe-area-inset-top))] p-4 md:scroll-mt-32">
@@ -150,7 +151,7 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
         <h2 id="summary-heading" className="text-lg font-extrabold">Resumo da encomenda</h2>
         <dl className="space-y-2 text-sm tabular-nums">
           <div className="flex justify-between gap-2"><dt className="text-ink/70">Produtos</dt><dd>{kz(o.subtotal)}</dd></div>
-          <div className="flex justify-between gap-2"><dt className="text-ink/70">Portes</dt><dd>{kz(o.shipping_total)}</dd></div>
+            <div className="flex justify-between gap-2"><dt className="text-ink/70">{o.shipping_consolidated ? "Entrega (todas as lojas numa só entrega)" : "Portes"}</dt><dd className="shrink-0">{kz(o.shipping_total)}</dd></div>
           <div className="flex justify-between gap-2 border-t border-line pt-3 text-base font-extrabold"><dt>Total</dt><dd>{kz(o.total)}</dd></div>
         </dl>
         <div className="space-y-1 border-t border-line pt-3 text-sm">

@@ -66,7 +66,7 @@ export function Timeline({ status, events, createdAt }: { status: string; events
   );
 }
 
-export function SubOrderCard({ s, onConfirm, createdAt }: { s: SubOrder; onConfirm?: (id: string) => void; createdAt?: string }) {
+export function SubOrderCard({ s, onConfirm, createdAt, consolidated }: { s: SubOrder; onConfirm?: (id: string) => void; createdAt?: string; consolidated?: boolean }) {
   const events = s.sub_order_events ?? [];
   return (
     <article className="card p-4 sm:p-5">
@@ -90,7 +90,7 @@ export function SubOrderCard({ s, onConfirm, createdAt }: { s: SubOrder; onConfi
         ))}
       </ul>
       <div className="flex flex-wrap gap-x-4 gap-y-2 border-b border-line pb-4 text-xs text-ink/65">
-        <span className="flex items-center gap-1"><Truck className="h-3.5 w-3.5" />{DELIVERY[s.delivery_method]} · {kz(s.shipping_fee)}</span>
+        <span className="flex items-center gap-1"><Truck className="h-3.5 w-3.5" />{consolidated ? "Incluída na entrega da encomenda" : `${DELIVERY[s.delivery_method]} · ${kz(s.shipping_fee)}`}</span>
         {s.carrier && <span>Transportador: <b className="text-ink">{s.carrier}</b></span>}
         {s.tracking_code && <span className="min-w-0 [overflow-wrap:anywhere]">Código: <b className="font-mono text-ink">{s.tracking_code}</b></span>}
         {s.estimated_delivery && s.status !== "delivered" && <span>Previsão: <b className="text-ink">{new Date(s.estimated_delivery).toLocaleDateString("pt-AO")}</b></span>}

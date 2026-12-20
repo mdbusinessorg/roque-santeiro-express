@@ -8,11 +8,6 @@ import { ShoppingGuideLinks } from "@/components/store/shopping-guide-links";
 export const revalidate = 300;
 export const metadata = pageMetadata("Categorias — comprar online em Angola", "Telemóveis, informática, TV e áudio, moda, electrodomésticos e mais. Escolha a categoria e compre online no Roque Santeiro Express.", "/categorias");
 
-const UNIVERSES = [
-  { href: "/universo/feminino", label: "Universo Feminino", hint: "Moda, beleza e acessórios para ela" },
-  { href: "/universo/masculino", label: "Universo Masculino", hint: "Moda, gadgets e acessórios para ele" },
-];
-
 // Categorias abertas a novos anúncios: aparecem mesmo antes de terem produtos.
 const OPEN: Record<string, LucideIcon> = { imoveis: Building2, "desporto-bicicletas": Bike, "automoveis-motos": Car, diversos: Shapes };
 
@@ -55,20 +50,10 @@ export default async function CategoriesPage() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={c.image_url} alt="" loading={index < 4 ? "eager" : "lazy"} className={`pointer-events-none absolute bottom-2 right-2 object-contain mix-blend-multiply transition duration-300 group-hover:scale-105 ${index === 0 ? "h-[78%] w-[46%]" : "h-[58%] w-[62%]"}`} />
             ) : <Icon className="absolute bottom-4 right-4 size-14 text-ink/15" />}
-            <span className="relative z-10 mt-auto grid size-9 place-items-center rounded-full bg-neutral-950 text-white transition group-hover:bg-promo"><ArrowUpRight className="size-4" /></span>
+            <span className="relative z-10 mt-auto grid size-9 place-items-center rounded-full bg-promo text-white"><ArrowUpRight className="size-4" /></span>
           </Link>
           );
         })}
-      </div>
-
-      <h2 className="mb-2 mt-7 px-1 text-lg font-extrabold tracking-tight">Comprar por universo</h2>
-      <div className="grid gap-2.5 sm:grid-cols-2">
-        {UNIVERSES.map((u) => (
-          <Link key={u.href} href={u.href} className="flex min-h-[68px] items-center gap-3 rounded-[1.4rem] bg-neutral-950 px-5 py-4 text-white transition active:scale-[0.99]">
-            <span className="min-w-0 flex-1"><b className="block text-[15px] font-extrabold tracking-tight">{u.label}</b><span className="block text-xs text-white/60">{u.hint}</span></span>
-            <ChevronRight className="size-5 shrink-0 text-white/70" />
-          </Link>
-        ))}
       </div>
 
       {amarros && (

@@ -22,13 +22,13 @@ export default function CartPage() {
   const groups = items.reduce<Record<string, typeof items>>((acc, i) => { (acc[i.store_id] ||= []).push(i); return acc; }, {});
 
   return (
-    <div className="pt-5 lg:grid lg:grid-cols-[1fr_340px] lg:gap-5">
-      <div>
+    <div className="pt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5">
+      <div className="min-w-0">
         <h1 className="mb-3 px-1 text-2xl font-extrabold tracking-tight">Carrinho <span className="text-base font-medium text-ink/50">({count})</span></h1>
         <div className="space-y-3">
           {Object.values(groups).map((g) => (
             <div key={g[0].store_id} className="card p-4">
-              <Link href={`/loja/${g[0].store_slug}`} className="mb-2 flex items-center gap-2 text-sm font-bold text-brand-800"><Store className="h-4 w-4" />{g[0].store_name}</Link>
+              <Link href={`/loja/${g[0].store_slug}`} className="mb-2 flex min-w-0 items-center gap-2 text-sm font-bold text-brand-800"><Store className="size-4 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{g[0].store_name}</span></Link>
               {g.map((i) => (
                 <div key={i.product_id} className="flex gap-3 border-t border-brand-100 py-3">
                   <Link href={`/produto/${i.slug}`} className="shrink-0">
@@ -36,7 +36,7 @@ export default function CartPage() {
                     <img src={i.image} alt={i.name} className="h-20 w-20 rounded-2xl bg-mist object-contain p-1.5" />
                   </Link>
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm">{i.name}</p>
+                    <p className="line-clamp-2 text-sm [overflow-wrap:anywhere]">{i.name}</p>
                     <p className="mt-1 font-bold text-brand-800">{kz(i.price)}</p>
                     <div className="mt-2 flex items-center gap-2">
                       <div className="glass flex items-center rounded-full">
@@ -55,7 +55,7 @@ export default function CartPage() {
       </div>
       <aside className="card mt-4 h-fit p-4 lg:sticky lg:top-36 lg:mt-12">
         <div className="flex justify-between text-sm"><span className="text-ink/60">Subtotal</span><span className="font-semibold">{kz(subtotal)}</span></div>
-        <p className="mt-1 text-xs text-ink/50">Portes calculados no checkout, por loja.</p>
+        <p className="mt-1 text-xs text-ink/65">Uma só entrega para todas as lojas. O valor é calculado no checkout.</p>
         <p className="mt-1 text-xs text-ink/50">{Object.keys(groups).length} {Object.keys(groups).length === 1 ? "loja" : "lojas"} neste carrinho</p>
         <div className="pr-10 md:pr-0">
           <Link href="/checkout" className="btn-primary mt-4 h-12 w-full">Finalizar compra</Link>

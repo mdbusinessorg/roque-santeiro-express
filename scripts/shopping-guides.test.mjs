@@ -5,11 +5,19 @@ import { resolveShoppingGuide, shoppingGuideProducts, shoppingGuides } from "../
 test("every hub and subpage resolves to a distinct canonical path", () => {
   const paths = shoppingGuides.flatMap((hub) => [[], ...hub.topics.map(({ slug }) => [slug])].map((segments) =>
     resolveShoppingGuide(hub.slug, segments).path));
-  assert.equal(paths.length, 20);
+  assert.equal(paths.length, 24);
   assert.equal(new Set(paths).size, paths.length);
   assert.equal(resolveShoppingGuide("categoria", ["moda"]), null);
   assert.equal(resolveShoppingGuide("moda", ["tenis", "outro"]), null);
   assert.equal(resolveShoppingGuide("beleza", ["smartwatches"]), null);
+});
+
+test("toy guides exclude similarly named products from unrelated categories", () => {
+  const toy = { name: "Carrinho Hot Wheels", price: 4900, categories: { slug: "brinquedos" } };
+  const stroller = { name: "Carrinho de bebé", price: 32000, categories: { slug: "diversos" } };
+  const puzzle = { name: "Puzzle educativo", price: 5500, categories: { slug: "brinquedos" } };
+  assert.deepEqual(shoppingGuideProducts(resolveShoppingGuide("brinquedos", ["carrinhos"]), [toy, stroller, puzzle]), [toy]);
+  assert.deepEqual(shoppingGuideProducts(resolveShoppingGuide("brinquedos", ["jogos-educativos"]), [toy, stroller, puzzle]), [puzzle]);
 });
 
 test("intent pages match specific products and exclude missing or invalid prices", () => {

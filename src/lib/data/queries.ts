@@ -1,6 +1,12 @@
 import { supabasePublic } from "@/lib/supabase/server";
 import { PRODUCT_SELECT, type Category, type Product, type Store } from "@/lib/types";
 import { HOME_MERCHANDISING_KEY, parseHomeMerchandising } from "@/lib/home-merchandising";
+import { CHRISTMAS_THEME_KEY, christmasThemeEnabled } from "@/lib/christmas-theme";
+
+export async function getChristmasTheme() {
+  const { data } = await supabasePublic().from("settings").select("value").eq("key", CHRISTMAS_THEME_KEY).maybeSingle();
+  return christmasThemeEnabled(data?.value);
+}
 
 export async function getHomeMerchandising() {
   const { data } = await supabasePublic().from("settings").select("value").eq("key", HOME_MERCHANDISING_KEY).maybeSingle();

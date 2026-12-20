@@ -1,12 +1,10 @@
 import { RecoRail } from "@/components/recs/reco-rail";
 import { ArrowRight, ShieldCheck, Store, Truck, Zap } from "lucide-react";
-import { getCategories, getHomeMerchandising, getProduct, getProducts } from "@/lib/data/queries";
+import { getCategories, getChristmasTheme, getHomeMerchandising, getProduct, getProducts } from "@/lib/data/queries";
 import { ProductCard, ProductGrid, Section } from "@/components/store/product-card";
 import { CategoryStrip, Hero, HomeHighlights, QuadCards, TrustMarquee } from "@/components/store/home-blocks";
 import Link from "@/components/ui/native-link";
-import { ArcSpotlight } from "@/components/store/arc-spotlight";
 import { RevealGrid } from "@/components/store/reveal-grid";
-import { UniverseEntry } from "@/components/universe/entry";
 import { mixByPrice } from "@/lib/data/mix";
 import { RecentlyViewed } from "@/components/store/recently-viewed";
 import { FlexCarousel } from "@/components/effects/flex-carousel";
@@ -28,7 +26,7 @@ const available = (p: Product) => p.stock > 0 || isOnRequest(p);
 const mixAvailableFirst = (products: Product[]) => [...mixByPrice(products.filter(available)), ...mixByPrice(products.filter((p) => !available(p)))];
 
 export default async function Home() {
-  const [allCats, all, deals, fresh, featured, promoted, merchandising] = await Promise.all([
+  const [allCats, all, deals, fresh, featured, promoted, merchandising, christmas] = await Promise.all([
     getCategories(),
     getProducts({ limit: 160, noServices: true }),
     getProducts({ deals: true, limit: 12, noServices: true }),
@@ -36,6 +34,7 @@ export default async function Home() {
     getProducts({ featured: true, limit: 14, noServices: true }),
     getProducts({ sponsored: true, limit: 10, noServices: true }),
     getHomeMerchandising(),
+    getChristmasTheme(),
   ]);
   const [audio, arrival, ...bannerProducts] = await Promise.all([
     getProduct(CLASSIC_HERO_CARD_SLUGS.audio),
@@ -58,6 +57,11 @@ export default async function Home() {
   const isGadget = (p: Product) => gadgetSlugs.includes(p.categories?.slug ?? "");
   const gadgets = mixAvailableFirst(all.products.filter(isGadget).sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)));
   const mixed = mixAvailableFirst(allProducts);
+  const toysCategory = allCats.find((c) => c.slug === "brinquedos");
+  const toys = christmas && toysCategory ? (await getProducts({ category: toysCategory.id, limit: 100 })).products : [];
+  const gifts = christmas ? mixByPrice([...toys.filter((p) => available(p) && p.images?.[0]), ...mixed.filter((p) =>
+    ["beleza", "moda", "tv-audio", "acessorios", "casa-cozinha"].includes(p.categories?.slug ?? "") && available(p) && p.images?.[0]
+  )]).slice(0, 8) : [];
 
   return (
     <div className="pt-3">
@@ -73,17 +77,25 @@ export default async function Home() {
       <Hero featured={featuredProducts} all={allProducts} deals={dealProducts} fresh={freshProducts} cats={cats} custom={merchandising.hero} bannerProducts={bannerProducts} classic={{ audio, arrival }} />
       <TrustMarquee />
       {gadgets.length >= 4 && (
-        <Section title="Gadgets e tecnologia" subtitle="Telemóveis, áudio, power banks e acessórios · envio grátis em Luanda" href="/categoria/informatica">
+        <Section title="Gadgets e tecnologia" subtitle="Telemóveis, áudio, power banks e acessórios" href="/categoria/informatica">
           <div className="no-scrollbar -mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1">
             {gadgets.slice(0, 14).map((p) => <ProductCard key={p.id} p={p} compact className="w-[44%] shrink-0 snap-start sm:w-52" />)}
           </div>
         </Section>
       )}
       <CategoryStrip cats={[...cats].sort((a, b) => Number(gadgetSlugs.includes(b.slug)) - Number(gadgetSlugs.includes(a.slug)))} />
+      {gifts.length > 0 && (
+        <Section title={<span className="border-l-2 border-red-700 pl-2">Presentes de Natal</span>} href={toys.length ? "/brinquedos" : "/pesquisa"}>
+          <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
+            {gifts.map((p) => <ProductCard key={p.id} p={p} compact className="w-[44%] shrink-0 snap-start sm:w-48" />)}
+          </div>
+        </Section>
+      )}
       <ShoppingGuideLinks />
-      <UniverseEntry />
-      <Section title="Em destaque" subtitle={merchandising.highlights.length ? undefined : "Deslize para ver mais"} href="/pesquisa">
-        {merchandising.highlights.length ? <HomeHighlights banners={merchandising.highlights} /> : <ArcSpotlight products={mixed.filter((p) => p.stock > 0)} />}
+      <Section title="Em destaque" href="/pesquisa">
+        <HomeHighlights banners={merchandising.highlights.length ? merchandising.highlights : mixed.filter((p) => p.stock > 0 && p.images?.[0]).slice(0, 3).map((p) => ({
+          id: p.id, title: p.name, subtitle: kz(p.price), image: p.images[0], alt: p.name, href: `/produto/${p.slug}`, cta: "Ver produto",
+        }))} />
       </Section>
       <Section title="Para si" subtitle="Produtos de várias lojas, misturados" href="/pesquisa">
         <RevealGrid products={mixed.slice(0, 20)} />

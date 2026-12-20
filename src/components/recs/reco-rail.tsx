@@ -22,7 +22,7 @@ export function RecoRail({ kind, title, subtitle, productId, exclude = [], limit
   useEffect(() => {
     if (items?.length && !logged.current) { logged.current = true; items.slice(0, 4).forEach((p) => interact({ kind: "rec_impression", product_id: p.id, context: kind })); }
   }, [items, kind]);
-  if (items === null) return <div className="mt-6"><div className="skeleton h-5 w-48" /><div className="mt-3 flex gap-3">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-56 w-40 shrink-0" />)}</div></div>;
+  if (items === null) return <div className="mt-6"><div className="skeleton h-5 w-48" /><div className="mt-3 flex gap-3 overflow-hidden">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-56 w-[44%] shrink-0 sm:w-48" />)}</div></div>;
   if (!items.length) return null;
   return (
     <section className="mt-6" aria-label={title}>

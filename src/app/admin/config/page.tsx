@@ -8,6 +8,7 @@ import { rpcError } from "@/lib/rpc-error";
 import { PROVINCES } from "@/lib/utils";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { paymentSettings } from "@/lib/payment-details";
+import { CHRISTMAS_THEME_KEY, christmasThemeEnabled } from "@/lib/christmas-theme";
 
 const RECEIVING_FIELDS = [
   ["multicaixa_express_phone", "Telemóvel MULTICAIXA Express"], ["beneficiary", "Beneficiário MULTICAIXA Express"],
@@ -22,10 +23,12 @@ export default function AdminConfig() {
   const [zones, setZones] = useState<Record<string, string>>({});
   const [pay, setPay] = useState(() => paymentSettings(null));
   const [whatsapp, setWhatsapp] = useState(DEFAULT_WHATSAPP);
+  const [christmas, setChristmas] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
     supabaseBrowser().from("settings").select("key,value").then(({ data }) => {
+      if (data) setChristmas(christmasThemeEnabled(data.find((r) => r.key === CHRISTMAS_THEME_KEY)?.value));
       (data ?? []).forEach((r: { key: string; value: Record<string, string | number> }) => {
         if (r.key === "commission") setRate(String(r.value.rate));
         if (r.key === "shipping") setZones(Object.fromEntries(Object.entries((r.value.zones ?? {}) as unknown as Record<string, number>).map(([k, v]) => [k, String(v)])));
@@ -51,12 +54,17 @@ export default function AdminConfig() {
       { key: "shipping", value: { rse: Number(ship.rse), seller: Number(ship.seller), pickup: Number(ship.pickup), zones: Object.fromEntries(PROVINCES.map((p) => [p, Number(zones[p] ?? ship.rse) || 0])) } },
       { key: "payment", value: settings },
       { key: CONTACT_KEY, value: { whatsapp: whatsapp.replace(/\D/g, "") } },
+      ...(christmas === null ? [] : [{ key: CHRISTMAS_THEME_KEY, value: { enabled: christmas } }]),
     ]);
     setBusy(false); setMsg(error ? rpcError(error) : "Configuração guardada.");
   }
   return (
     <AdminShell>
       <form onSubmit={save} className="card max-w-2xl space-y-4 p-5">
+        <label className="flex items-center gap-3 rounded-2xl border border-stone-200 p-3 text-sm font-semibold">
+          <input type="checkbox" className="size-4 accent-red-700" checked={christmas ?? true} disabled={christmas === null} onChange={(e) => setChristmas(e.target.checked)} />
+          Tema de Natal
+        </label>
         <div><label className="label">Comissão global (%)</label><input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" className="input" /><p className="mt-1 text-xs text-ink/50">Prioridade: comissão da loja → da categoria → global.</p></div>
         <div className="grid grid-cols-3 gap-2">
           <div><label className="label">Envio base</label><input value={ship.rse} onChange={(e) => setShip({ ...ship, rse: e.target.value })} className="input" /></div>

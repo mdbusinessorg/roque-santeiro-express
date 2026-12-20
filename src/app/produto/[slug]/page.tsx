@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     ...pageMetadata(
       `Comprar ${p.name} em Angola`,
-      `${p.name} por ${kz(p.price)}. ${(p.description?.trim() || "").replace(/\s+/g, " ").slice(0, 110)} Compre online com envio grátis em Luanda e entrega em todas as províncias.`.replace(/\s+/g, " "),
+      `${p.name} por ${kz(p.price)}. ${(p.description?.trim() || "").replace(/\s+/g, " ").slice(0, 110)} Compre online com entrega em Angola. Consulte os portes no checkout.`.replace(/\s+/g, " "),
       `/produto/${p.slug}`, p.images[0]),
     ...(p.stores?.is_demo ? { robots: { index: false } } : {}),
   };
@@ -100,13 +100,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             </div>
           </div>
           {p.description && <div className="card p-4"><h2 className="font-bold">Descrição</h2><p className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-ink/75">{p.description}</p></div>}
-          {(p.shipping_fee != null || p.delivery_time) && (
-            <div className="card flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
+          <div className="card flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
               <span className="flex items-center gap-2 font-semibold text-ink"><Truck className="h-4 w-4 text-promo" />Envio e entrega</span>
-              {p.shipping_fee != null && <span className="text-ink/70">Frete: <b className="text-ink">{Number(p.shipping_fee) === 0 ? "Grátis" : kz(p.shipping_fee)}</b></span>}
+              <span className="text-ink/70">Uma só entrega. O valor é calculado no checkout.</span>
               {p.delivery_time && <span className="text-ink/70">Prazo: <b className="text-ink">{p.delivery_time}</b></span>}
-            </div>
-          )}
+          </div>
           {p.video_url && (
             <div className="card overflow-hidden p-0">
               {(() => {

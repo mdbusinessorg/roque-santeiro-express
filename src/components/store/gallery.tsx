@@ -15,7 +15,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
   const pick = (k: number) => { if (k !== i) { setDir(k > i ? 1 : -1); setI(k); } };
 
   return (
-    <div>
+    <section aria-label={`Fotografias de ${name}`}>
       <div
         className="card relative aspect-square overflow-hidden bg-gradient-to-b from-white via-white to-ink/[0.04]"
         onTouchStart={(e) => { startX.current = e.touches[0].clientX; }}
@@ -42,11 +42,12 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
         {n > 1 && (
           <>
             <div className="absolute right-3 top-1/2 flex -translate-y-1/2 flex-col items-center gap-1.5">
-              {images.map((_, k) => <button key={k} aria-label={`Imagem ${k + 1}`} onClick={() => pick(k)} className={cn("rounded-full transition-all", k === i ? "h-3 w-3 border-2 border-neutral-900/20 bg-white" : "h-1.5 w-1.5 bg-neutral-900/25")} />)}
+              {images.map((_, k) => <button type="button" key={k} aria-label={`Foto ${k + 1} de ${n}`} aria-current={k === i ? "true" : undefined} onClick={() => pick(k)} className={cn("rounded-full transition-all", k === i ? "h-3 w-3 border-2 border-neutral-900/20 bg-white" : "h-1.5 w-1.5 bg-neutral-900/25")} />)}
             </div>
             <div className="glass absolute bottom-[7%] left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full p-1">
-              <button aria-label="Anterior" onClick={() => go(-1)} className="grid h-7 w-7 place-items-center rounded-full active:bg-neutral-900/10"><ChevronLeft className="h-4 w-4" /></button>
-              <button aria-label="Seguinte" onClick={() => go(1)} className="grid h-7 w-7 place-items-center rounded-full active:bg-neutral-900/10"><ChevronRight className="h-4 w-4" /></button>
+              <button type="button" aria-label="Foto anterior" onClick={() => go(-1)} className="grid size-10 place-items-center rounded-full active:bg-neutral-900/10"><ChevronLeft className="h-4 w-4" /></button>
+              <span aria-live="polite" aria-atomic="true" className="px-1 text-xs font-semibold tabular-nums">{i + 1} / {n}</span>
+              <button type="button" aria-label="Foto seguinte" onClick={() => go(1)} className="grid size-10 place-items-center rounded-full active:bg-neutral-900/10"><ChevronRight className="h-4 w-4" /></button>
             </div>
           </>
         )}
@@ -54,13 +55,13 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
       {n > 1 && (
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
           {images.map((src, k) => (
-            <button key={k} onClick={() => pick(k)} className={cn("h-16 w-16 shrink-0 overflow-hidden rounded-2xl border p-1.5 transition active:scale-95", k === i ? "border-neutral-900/20 bg-neutral-950" : "border-neutral-900/10 bg-white")}>
+            <button type="button" key={k} onClick={() => pick(k)} aria-label={`Ver miniatura ${k + 1}`} aria-pressed={k === i} className={cn("h-16 w-16 shrink-0 overflow-hidden rounded-2xl border p-1.5 transition active:scale-95", k === i ? "border-neutral-900/20 bg-neutral-950" : "border-neutral-900/10 bg-white")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt="" className="h-full w-full rounded-xl bg-white object-contain" />
             </button>
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }

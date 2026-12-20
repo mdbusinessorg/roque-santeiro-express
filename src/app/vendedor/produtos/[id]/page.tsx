@@ -12,6 +12,7 @@ import { useMyStore } from "@/components/seller/use-my-store";
 import { StoreGate } from "@/components/seller/store-gate";
 import { useDraftFiles, useDraftState } from "@/lib/form-draft";
 import { cutoutWhiteBackground } from "@/lib/images/cutout";
+import { placeCoverFirst } from "@/lib/images/gallery-order";
 
 export default function ProductForm({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -102,20 +103,25 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
         <form onSubmit={save} className="card space-y-3 p-5">
           <h1 className="text-xl font-extrabold">{isNew ? "Novo produto" : "Editar produto"}</h1>
           <div>
-            <label className="label">Fotografias</label>
+            <p className="label">Fotografias</p>
+            <p className="mb-2 text-sm text-ink/65">Adicione até 8 fotos reais do mesmo produto, de frente, de lado e de outros ângulos. A foto de capa é a primeira da galeria.</p>
             <div className="flex flex-wrap gap-2">
-              {images.map((src) => (
-                <div key={src} className="relative h-20 w-20">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" className="h-full w-full rounded-xl bg-mist object-contain" />
-                  <button type="button" onClick={() => setImages(images.filter((x) => x !== src))} className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-neutral-950 text-white"><X className="h-3 w-3" /></button>
+              {images.map((src, index) => (
+                <div key={src} className="w-24 text-center">
+                  <div className="relative mx-auto size-20">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt={`Foto ${index + 1}`} className="h-full w-full rounded-xl bg-mist object-contain" />
+                    <button type="button" disabled={busy} aria-label={`Remover foto ${index + 1}`} onClick={() => setImages(images.filter((x) => x !== src))} className="absolute -right-1 -top-1 grid h-7 w-7 place-items-center rounded-full bg-neutral-950 text-white"><X className="h-3 w-3" /></button>
+                  </div>
+                  {index === 0 ? <p className="py-2 text-xs font-bold">Capa</p> :
+                    <button type="button" disabled={busy} aria-label={`Usar foto ${index + 1} como capa`} onClick={() => setImages(placeCoverFirst(images, src))} className="min-h-8 text-xs font-semibold underline">Usar como capa</button>}
                 </div>
               ))}
-              <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-brand-200 text-brand-600">
+              {images.length + attachments.files.length < 8 && <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-brand-200 text-brand-600">
                 {up ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
-              <input disabled={busy || up} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addImages(e.target.files); e.target.value = ""; }} />
-              </label>
-              {isNative() && images.length < 8 && (
+              <input disabled={busy || up} type="file" accept="image/*" multiple aria-label="Adicionar fotografias" className="sr-only" onChange={(e) => { addImages(e.target.files); e.target.value = ""; }} />
+              </label>}
+              {isNative() && images.length + attachments.files.length < 8 && (
             <button type="button" disabled={busy || up} onClick={addPhoto} aria-label="Tirar fotografia" className="grid h-20 w-20 place-items-center rounded-xl border-2 border-dashed border-brand-200 text-brand-600"><Camera className="h-5 w-5" /></button>
               )}
             </div>

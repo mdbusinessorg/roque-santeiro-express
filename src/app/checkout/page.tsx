@@ -1,5 +1,7 @@
 "use client";
 
+import { cartLineKey, checkoutLines } from "@/lib/product-variants";
+
 import { track } from "@/lib/tracking";
 
 import { useEffect, useRef, useState } from "react";
@@ -79,7 +81,7 @@ export default function CheckoutPage() {
     lock.current = true;
     setBusy(true); setErr(null);
     const order = {
-      p_items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })).sort((a, b) => a.product_id.localeCompare(b.product_id)),
+      p_items: checkoutLines(items),
       p_contact_name: f.name.trim(), p_contact_phone: f.phone.trim(),
       p_address: { province: f.province, city: f.city.trim(), neighborhood: f.neighborhood.trim(), street: f.street.trim(), reference: f.ref.trim(), ...(f.pin ? { map_pin: f.pin } : {}) },
       p_payment_method: pay, p_delivery: {}, p_notes: f.notes.trim() || null,
@@ -180,13 +182,13 @@ export default function CheckoutPage() {
         <h2 className="text-[15px] font-extrabold tracking-tight">Resumo da encomenda</h2>
         <ul className="max-h-64 space-y-2.5 overflow-y-auto border-b border-neutral-900/10 pb-3">
           {items.map((i) => (
-            <li key={i.product_id} className="flex items-center gap-3">
+            <li key={cartLineKey(i)} className="flex items-center gap-3">
               <span className="relative shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={i.image || "/p/smartphone.webp"} alt="" className="size-14 rounded-xl bg-mist object-contain p-1" />
                 <span className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-neutral-950 px-1 text-[10.5px] font-bold leading-5 text-white">{i.quantity}</span>
               </span>
-              <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug">{i.name}</span>
+              <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug">{i.name}{i.variantLabel && <small className="block text-ink/65">{i.variantLabel}</small>}</span>
               <b className="shrink-0 text-[13px]">{kz(i.price * i.quantity)}</b>
             </li>
           ))}

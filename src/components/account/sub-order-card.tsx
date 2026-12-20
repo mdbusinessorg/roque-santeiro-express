@@ -10,7 +10,7 @@ export type SubOrder = {
   id: string; status: string; delivery_method: string; shipping_fee: number; subtotal: number; tracking_code: string | null; received_confirmed_at: string | null;
   carrier?: string | null; estimated_delivery?: string | null;
   stores: { name: string; slug: string; whatsapp: string | null };
-  order_items: { id: string; name: string; image: string; unit_price: number; quantity: number; line_total: number; product_id?: string }[];
+  order_items: { id: string; name: string; image: string; unit_price: number; quantity: number; line_total: number; product_id?: string; variant_color?: string; variant_size?: string }[];
   sub_order_events?: SubEvent[];
 };
 export const FLOW = ["new", "payment_processing", "payment_confirmed", "preparing", "packed", "left_store", "handed_over", "in_transit", "at_hub", "out_for_delivery", "delivered"];
@@ -83,6 +83,7 @@ export function SubOrderCard({ s, onConfirm, createdAt, consolidated }: { s: Sub
             ) : <Package aria-hidden="true" className="size-12 shrink-0 rounded-lg bg-white p-3 text-ink/60" />}
             <div className="min-w-0 flex-1">
               <p className="break-words text-sm font-semibold">{i.name}</p>
+              {(i.variant_color || i.variant_size) && <p className="text-xs text-ink/65">{[i.variant_color, i.variant_size].filter(Boolean).join(" · ")}</p>}
               <p className="mt-0.5 text-xs text-ink/65">Qtd. {i.quantity}</p>
             </div>
             <p className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{kz(i.line_total)}</p>

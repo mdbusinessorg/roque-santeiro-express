@@ -9,7 +9,7 @@ import { useCart } from "@/lib/cart/cart";
 import { anonId, interact } from "@/lib/tracking";
 import { cn, kz } from "@/lib/utils";
 
-type Pick = { id: string; store_id: string; demo?: boolean; slug: string; name: string; price: number; compare_at_price: number | null; image: string | null; store: string; store_slug: string; stock: number };
+type Pick = { id: string; store_id: string; demo?: boolean; slug: string; name: string; price: number; compare_at_price: number | null; image: string | null; store: string; store_slug: string; stock: number; hasVariants?: boolean };
 type Turn = { role: "user" | "assistant"; content: string; products?: Pick[]; error?: boolean };
 
 const KEY = "rs-assistant";
@@ -122,7 +122,7 @@ export function Assistant() {
                             </Link>
                             <div className="flex items-center justify-between gap-1 px-2.5 pb-2.5 pt-1">
                               <span className="text-[13.5px] font-extrabold">{kz(p.price)}</span>
-                              <button type="button" aria-label={`Adicionar ${p.name} ao carrinho`} onClick={() => { add({ product_id: p.id, slug: p.slug, name: p.name, image: p.image ?? "", price: p.price, compare_at_price: p.compare_at_price, store_id: p.store_id, store_name: p.store, store_slug: p.store_slug, stock: p.stock }); interact({ kind: "cart", product_id: p.id, context: "assistant" }); }} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-neutral-950 text-white transition active:scale-90"><ShoppingCart className="h-4 w-4" /></button>
+                              {!p.hasVariants && <button type="button" aria-label={`Adicionar ${p.name} ao carrinho`} onClick={() => { add({ product_id: p.id, slug: p.slug, name: p.name, image: p.image ?? "", price: p.price, compare_at_price: p.compare_at_price, store_id: p.store_id, store_name: p.store, store_slug: p.store_slug, stock: p.stock }); interact({ kind: "cart", product_id: p.id, context: "assistant" }); }} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-neutral-950 text-white transition active:scale-90"><ShoppingCart className="h-4 w-4" /></button>}
                             </div>
                           </div>
                         ))}

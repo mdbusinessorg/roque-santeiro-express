@@ -1,3 +1,5 @@
+import type { ProductVariant } from "@/lib/product-variants";
+
 export type Store = {
   gallery?: string[]; gallery_credits?: string | null;
   venue_type?: string | null; opening_days?: number[]; opening_from?: string; opening_until?: string;
@@ -11,7 +13,7 @@ export type Category = { id: string; slug: string; name: string; parent_id: stri
 export type Product = {
   id: string; store_id: string; category_id: string | null; slug: string; name: string; description: string | null;
   brand: string | null; sku: string | null; price: number; compare_at_price: number | null; stock: number;
-  images: string[]; specs: Record<string, string>; status: string; featured: boolean; sponsored: boolean;
+  images: string[]; specs: Record<string, string>; status: string; featured: boolean; sponsored: boolean; variants?: ProductVariant[];
   sold_count: number; rating: number; rating_count: number; rank_score?: number; created_at: string; audience?: "masculino" | "feminino" | "unissexo";
   shipping_fee?: number | null; delivery_time?: string | null; video_url?: string | null;
   stores?: Pick<Store, "id" | "name" | "slug" | "is_official" | "logo_url" | "province" | "store_type" | "is_demo"> | null;

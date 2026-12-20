@@ -9,7 +9,8 @@ import { Skeleton } from "@/components/ui/feedback";
 import { AssistantLink } from "@/components/admin/assistant-link";
 
 const tabs = [["/admin", "Lojas"], ["/vendedor", "Gestão por loja"], ["/admin/servicos", "Serviços e marcações"], ["/admin/destaques", "Destaques"], ["/admin/produtos", "Promoções e destaque"], ["/admin/pagamentos", "Pagamentos e encomendas"], ["/admin/financas", "Central financeira"], ["/admin/partners", "Roque Partners"], ["/admin/consignacao", "AMARROS"], ["/admin/avaliacoes", "Avaliações"], ["/admin/tracking", "Tracking"], ["/admin/config", "Configuração"]];
-const roqueTabs = new Set(["/vendedor", "/admin/destaques", "/admin/produtos", "/admin/servicos"]);
+tabs.push(["/admin/fornecedores", "Fornecedores e preços"], ["/admin/roque-track", "Roque Track"]);
+const roqueTabs = new Set(["/vendedor", "/admin/destaques", "/admin/produtos", "/admin/servicos", "/admin/fornecedores", "/admin/roque-track"]);
 const teamRoute = "/admin/equipa";
 
 export function AdminShell({ children, roqueOnly = false, superAdminOnly = false }: { children: React.ReactNode; roqueOnly?: boolean; superAdminOnly?: boolean }) {

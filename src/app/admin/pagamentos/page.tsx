@@ -14,7 +14,7 @@ type Row = {
   id: string; code: string; total: number; subtotal: number; shipping_total: number; payment_status: string; payment_method: string;
   payment_reference: string | null; payment_proof_url: string | null; contact_name: string; contact_phone: string; created_at: string;
   sub_orders: { id: string; status: string; subtotal: number; commission_amount: number; stores: { name: string };
-    order_items: { id: string; image: string | null; name: string; quantity: number; line_total: number }[] }[];
+    order_items: { id: string; image: string | null; name: string; quantity: number; line_total: number; variant_color?: string; variant_size?: string }[] }[];
 };
 type Payout = { id: string; amount: number; iban: string; stores: { name: string } };
 type Metrics = { pending: number; pending_amount: number; paid_month: number; average_hours: number | null; monthly: { month: string; received: number }[] };
@@ -111,7 +111,7 @@ function PaymentWorkspace() {
 
   const load = useCallback(async () => {
     const sb = supabaseBrowser();
-    const select = "id,code,total,subtotal,shipping_total,payment_status,payment_method,payment_reference,payment_proof_url,contact_name,contact_phone,created_at,sub_orders(id,status,subtotal,commission_amount,stores(name),order_items(id,name,image,quantity,line_total))";
+    const select = "id,code,total,subtotal,shipping_total,payment_status,payment_method,payment_reference,payment_proof_url,contact_name,contact_phone,created_at,sub_orders(id,status,subtotal,commission_amount,stores(name),order_items(id,name,image,quantity,line_total,variant_color,variant_size))";
     let request = sb.from("orders")
       .select(store ? `${select}, scope:sub_orders!inner(store_id)` : select)
       .order("created_at", { ascending: false }).order("id").range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
@@ -236,7 +236,7 @@ function PaymentWorkspace() {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={i.image} alt="" width={40} height={40} className="size-10 shrink-0 rounded-lg bg-mist object-contain" />
                       ) : <Package aria-hidden="true" className="size-10 shrink-0 rounded-lg bg-mist p-2" />}
-                      <span className="min-w-0 break-words"><strong>{i.name}</strong><span className="block text-neutral-600">{i.quantity} un. · {kz(i.line_total)}</span></span>
+                      <span className="min-w-0 break-words"><strong>{[i.name, i.variant_color, i.variant_size].filter(Boolean).join(" · ")}</strong><span className="block text-neutral-600">{i.quantity} un. · {kz(i.line_total)}</span></span>
                     </li>)}
                   </ul>
                 </section>)}

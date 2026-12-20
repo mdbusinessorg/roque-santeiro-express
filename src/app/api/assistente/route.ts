@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import type { ProductVariant } from "@/lib/product-variants";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
 type Msg = { role: "user" | "assistant"; content: string };
-type Row = { id: string; store_id: string; slug: string; name: string; price: number; compare_at_price: number | null; stock: number; brand: string | null; images: string[]; audience: string; categories: { name: string } | null; stores: { name: string; slug: string; store_type: string; is_demo: boolean } | null };
+type Row = { id: string; store_id: string; slug: string; name: string; price: number; compare_at_price: number | null; stock: number; brand: string | null; images: string[]; audience: string; variants: ProductVariant[]; categories: { name: string } | null; stores: { name: string; slug: string; store_type: string; is_demo: boolean } | null };
 
 const MODELS = [process.env.GROQ_MODEL, "openai/gpt-oss-120b", "openai/gpt-oss-20b"].filter(Boolean) as string[];
 const hits = new Map<string, number[]>();
@@ -58,7 +59,7 @@ export async function POST(req: Request) {
   const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false }, ...(token ? { global: { headers: { Authorization: `Bearer ${token}` } } } : {}) });
   const [cat, ctx] = await Promise.all([
-    sb.from("products").select("id,store_id,slug,name,price,compare_at_price,stock,brand,images,audience,categories(name),stores!inner(name,slug,store_type,is_demo,status)").eq("status", "active").eq("stores.status", "approved").order("rank_score", { ascending: false }).limit(220),
+    sb.from("products").select("id,store_id,slug,name,price,compare_at_price,stock,brand,images,audience,variants,categories(name),stores!inner(name,slug,store_type,is_demo,status)").eq("status", "active").eq("stores.status", "approved").order("rank_score", { ascending: false }).limit(220),
     sb.rpc("assistant_context", { p_anon: typeof body?.anon === "string" ? body.anon : null }),
   ]);
   const rows = (cat.data ?? []) as unknown as Row[];
@@ -80,6 +81,6 @@ export async function POST(req: Request) {
   } catch { reply = raw.replace(/[{}"]/g, "").slice(0, 600); }
   if (!reply.trim()) reply = "Não consegui responder agora. Pode reformular a pergunta?";
 
-  const products = [...new Set(picks)].slice(0, 4).map((n) => rows[n - 1]).filter((p) => p.stock > 0).map((p) => ({ id: p.id, slug: p.slug, name: p.name, price: Number(p.price), compare_at_price: p.compare_at_price, image: p.images?.[0] ?? null, store_id: p.store_id, store: p.stores?.name ?? "", store_slug: p.stores?.slug ?? "", stock: p.stock, demo: !!p.stores?.is_demo }));
+  const products = [...new Set(picks)].slice(0, 4).map((n) => rows[n - 1]).filter((p) => p.stock > 0).map((p) => ({ id: p.id, slug: p.slug, name: p.name, price: Number(p.price), compare_at_price: p.compare_at_price, image: p.images?.[0] ?? null, store_id: p.store_id, store: p.stores?.name ?? "", store_slug: p.stores?.slug ?? "", stock: p.stock, hasVariants: !!p.variants?.length, demo: !!p.stores?.is_demo }));
   return NextResponse.json({ reply: reply.slice(0, 1200), products, personalized: JSON.stringify(ctx.data ?? {}).length > 90 });
 }

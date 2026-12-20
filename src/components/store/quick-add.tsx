@@ -8,11 +8,13 @@ import { interact, track } from "@/lib/tracking";
 import { tapFeedback } from "@/lib/native";
 import type { Product } from "@/lib/types";
 import { toCartItem } from "@/components/store/product-card";
+import Link from "@/components/ui/native-link";
 
 export function QuickAdd({ p }: { p: Product }) {
   const { add } = useCart();
   const [done, setDone] = useState(false);
   const item = toCartItem(p);
+  if (p.variants?.length) return <Link href={`/produto/${p.slug}`} className="btn-ghost mt-2 min-h-9 w-full text-xs">Escolher opções</Link>;
   if (item.stock <= 0 && !item.supplierFulfilled) return <span className="mt-2 block rounded-full bg-neutral-900/5 py-2 text-center text-[12px] font-semibold text-ink/45">Esgotado</span>;
   return (
     <button

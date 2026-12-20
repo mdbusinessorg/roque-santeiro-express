@@ -1,5 +1,7 @@
 "use client";
 
+import { cartLineKey } from "@/lib/product-variants";
+
 import { RecoRail } from "@/components/recs/reco-rail";
 import { WhatsAppPurchase } from "@/components/store/whatsapp-purchase";
 
@@ -30,21 +32,22 @@ export default function CartPage() {
             <div key={g[0].store_id} className="card p-4">
               <Link href={`/loja/${g[0].store_slug}`} className="mb-2 flex min-w-0 items-center gap-2 text-sm font-bold text-brand-800"><Store className="size-4 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{g[0].store_name}</span></Link>
               {g.map((i) => (
-                <div key={i.product_id} className="flex gap-3 border-t border-brand-100 py-3">
+                <div key={cartLineKey(i)} className="flex gap-3 border-t border-brand-100 py-3">
                   <Link href={`/produto/${i.slug}`} className="shrink-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={i.image} alt={i.name} className="h-20 w-20 rounded-2xl bg-mist object-contain p-1.5" />
                   </Link>
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm [overflow-wrap:anywhere]">{i.name}</p>
+                    {i.variantLabel && <p className="text-xs text-ink/65">{i.variantLabel}</p>}
                     <p className="mt-1 font-bold text-brand-800">{kz(i.price)}</p>
                     <div className="mt-2 flex items-center gap-2">
                       <div className="glass flex items-center rounded-full">
-                        <button aria-label="Menos" onClick={() => setQty(i.product_id, i.quantity - 1)} className="grid h-8 w-8 place-items-center"><Minus className="h-3.5 w-3.5" /></button>
+                        <button aria-label="Menos" onClick={() => setQty(cartLineKey(i), i.quantity - 1)} className="grid h-8 w-8 place-items-center"><Minus className="h-3.5 w-3.5" /></button>
                         <span className="w-6 text-center text-sm font-semibold">{i.quantity}</span>
-                        <button aria-label="Mais" onClick={() => setQty(i.product_id, i.quantity + 1)} className="grid h-8 w-8 place-items-center"><Plus className="h-3.5 w-3.5" /></button>
+                        <button aria-label="Mais" onClick={() => setQty(cartLineKey(i), i.quantity + 1)} className="grid h-8 w-8 place-items-center"><Plus className="h-3.5 w-3.5" /></button>
                       </div>
-                      <button aria-label="Remover" onClick={() => remove(i.product_id)} className="ml-auto grid h-8 w-8 place-items-center rounded-full text-red-500 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
+                      <button aria-label="Remover" onClick={() => remove(cartLineKey(i))} className="ml-auto grid h-8 w-8 place-items-center rounded-full text-red-500 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
                     </div>
                   </div>
                 </div>

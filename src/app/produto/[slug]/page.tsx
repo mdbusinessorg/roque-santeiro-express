@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { BadgeCheck, MapPin, MessageCircle, RotateCcw, ShieldCheck, Star, Truck, Mic } from "lucide-react";
 import { getProduct, getProductEngagement, getStore } from "@/lib/data/queries";
 import { DELIVERY, discountPct, kz } from "@/lib/utils";
-import { Gallery } from "@/components/store/gallery";
+import { VariantGallery, VariantSelection } from "@/components/store/variant-selection";
 import { ProductActions } from "@/components/store/product-actions";
 import { ProductEngagement } from "@/components/store/product-engagement";
 import { StoreAvatar } from "@/components/store/store-avatar";
@@ -77,8 +77,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         {p.categories && <><Link href={`/categoria/${p.categories.slug}`}>{p.categories.name}</Link><span>/</span></>}
         <span className="truncate text-ink/80">{p.name}</span>
       </nav>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[1.1fr_1fr_0.8fr]">
-        <Gallery images={p.images} name={p.name} />
+      <VariantSelection><div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[1.1fr_1fr_0.8fr]">
+        <VariantGallery images={p.images} name={p.name} />
         <div className="space-y-4">
           <div className="card p-4">
             {p.brand && <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">{p.brand}</p>}
@@ -89,14 +89,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 <a href="#avaliacoes" className="ml-1 hover:text-brand-600">{Number(p.rating).toFixed(1)} · {p.rating_count} avaliações{p.sold_count > 0 && ` · ${p.sold_count} vendidos`}</a>
               </p>
             )}
-            <div className="mt-3 flex items-end gap-2">
+            {!p.variants?.length && <div className="mt-3 flex items-end gap-2">
               <span className="text-[28px] font-extrabold tracking-tight text-brand-800">{kz(p.price)}</span>
               {off > 0 && <><span className="pb-1 text-sm text-ink/45 line-through">{kz(p.compare_at_price)}</span><span className="brand-gradient mb-1.5 rounded-full px-2 py-0.5 text-xs font-bold text-white">-{off}%</span></>}
-            </div>
+            </div>}
             {p.sku && <p className="mt-1 text-xs text-ink/45">SKU: {p.sku}</p>}
             <ProductEngagement key={p.id} productId={p.id} initial={engagement} />
             <div className="mt-4">
-              <ProductActions item={{ product_id: p.id, slug: p.slug, name: p.name, image: p.images[0], price: Number(p.price), compare_at_price: p.compare_at_price, store_id: store.id, store_name: store.name, store_slug: store.slug, stock: p.stock, supplierFulfilled: onRequest }} />
+              <ProductActions variants={p.variants} item={{ product_id: p.id, slug: p.slug, name: p.name, image: p.images[0], price: Number(p.price), compare_at_price: p.compare_at_price, store_id: store.id, store_name: store.name, store_slug: store.slug, stock: p.stock, supplierFulfilled: onRequest }} />
             </div>
           </div>
           {p.description && <div className="card p-4"><h2 className="font-bold">Descrição</h2><p className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-ink/75">{p.description}</p></div>}
@@ -144,7 +144,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <p className="flex items-start gap-2 text-ink/70"><RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />Devolução em 7 dias se o produto chegar com defeito</p>
           </div>
         </aside>
-      </div>
+      </div></VariantSelection>
 
       <RecoRail kind="bought_together" productId={p.id} title="Compre juntamente" subtitle="Clientes também compraram ou combinam com este produto" />
       <ProductReviews productId={p.id} rating={Number(p.rating)} count={p.rating_count} storeName={store.name} />

@@ -4,22 +4,24 @@ import { useRef, useState } from "react";
 import { cn, kz, SITE_URL } from "@/lib/utils";
 import { useWhatsAppNumber } from "@/components/store/wa-link";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { checkoutLines } from "@/lib/product-variants";
 
-type PurchaseItem = { product_id: string; slug: string; name: string; price: number; quantity?: number };
+type PurchaseItem = { product_id: string; slug: string; name: string; price: number; quantity?: number; variant_id?: string; variantLabel?: string };
 
 export function WhatsAppPurchase({ items, className, deliveryPlace, shipping }: {
   items: PurchaseItem[]; className?: string; deliveryPlace?: string; shipping?: number;
 }) {
   const number = useWhatsAppNumber();
   const [busy, setBusy] = useState(false);
+  const [rejected, setRejected] = useState(false);
   const pending = useRef<Promise<string | null> | null>(null);
   const last = useRef<{ basket: string; id: string } | null>(null);
   if (!items.length) return null;
   const subtotal = items.reduce((sum, item) => sum + item.price * (item.quantity ?? 1), 0);
   function href(id?: string | null) {
-    const details = items.map(({ slug, name, price, quantity = 1 }) => {
+    const details = items.map(({ slug, name, price, quantity = 1, variantLabel }) => {
       const link = new URL(`/produto/${encodeURIComponent(slug)}`, SITE_URL);
-      return `• ${quantity} × ${name} — ${kz(price)} cada\n${link}`;
+      return `• ${quantity} × ${name}${variantLabel ? ` (${variantLabel})` : ""} — ${kz(price)} cada\n${link}`;
     });
     const message = [
       "Olá, Roque Santeiro Express! Gostaria de comprar:", ...details,
@@ -34,9 +36,10 @@ export function WhatsAppPurchase({ items, className, deliveryPlace, shipping }: 
 
   async function open() {
     if (!number || pending.current) return;
+    setRejected(false);
     const tab = window.open("about:blank", "_blank");
     if (tab) tab.opener = null;
-    const payload = items.map(({ product_id, quantity = 1 }) => ({ product_id, quantity }));
+    const payload = checkoutLines(items.map(item => ({ ...item, quantity: item.quantity ?? 1 })));
     const basket = JSON.stringify(payload);
     const abort = new AbortController();
     const timeout = window.setTimeout(() => abort.abort(), 2200);
@@ -46,6 +49,7 @@ export function WhatsAppPurchase({ items, className, deliveryPlace, shipping }: 
     setBusy(true);
     try {
       const id = await pending.current;
+      if (!id && items.some(item => item.variant_id)) { tab?.close(); setRejected(true); return; }
       if (id) last.current = { basket, id };
       if (tab && !tab.closed) tab.location.replace(href(id));
       else if (!tab) window.location.assign(href(id));
@@ -56,7 +60,7 @@ export function WhatsAppPurchase({ items, className, deliveryPlace, shipping }: 
     }
   }
 
-  return (
+  return (<>
     <button type="button" onClick={() => void open()} disabled={busy || !number}
       className={cn("inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-emerald-50 px-4 py-2 text-center text-sm font-bold text-emerald-900 transition hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-60", className)}>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="size-5 shrink-0">
@@ -64,5 +68,6 @@ export function WhatsAppPurchase({ items, className, deliveryPlace, shipping }: 
       </svg>
       {busy ? "A abrir o WhatsApp…" : "Comprar pelo WhatsApp"}
     </button>
+    {rejected && <p role="alert" className="text-sm text-red-700">Não foi possível confirmar as opções. Reveja o produto e tente novamente.</p>}</>
   );
 }

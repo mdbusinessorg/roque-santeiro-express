@@ -12,7 +12,7 @@ import { StoreGate } from "@/components/seller/store-gate";
 type Row = {
   id: string; status: string; delivery_method: string; shipping_fee: number; subtotal: number; commission_amount: number; seller_net: number; tracking_code: string | null; carrier: string | null; estimated_delivery: string | null; created_at: string;
   orders: { code: string; payment_status: string; contact_name: string; contact_phone: string; address: Record<string, string> };
-  order_items: { id: string; name: string; quantity: number; line_total: number }[];
+  order_items: { id: string; name: string; quantity: number; line_total: number; variant_color?: string; variant_size?: string }[];
 };
 const NEXT = ["confirmed", "preparing", "packed", "left_store", "handed_over", "in_transit", "at_hub", "out_for_delivery", "delivered", "exception", "cancelled", "returned"];
 
@@ -22,7 +22,7 @@ export default function SellerOrders() {
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(async () => {
     if (!store) return;
-    const { data } = await supabaseBrowser().from("sub_orders").select("*, orders(code,payment_status,contact_name,contact_phone,address), order_items(id,name,quantity,line_total)").eq("store_id", store.id).order("created_at", { ascending: false });
+    const { data } = await supabaseBrowser().from("sub_orders").select("*, orders(code,payment_status,contact_name,contact_phone,address), order_items(id,name,quantity,line_total,variant_color,variant_size)").eq("store_id", store.id).order("created_at", { ascending: false });
     setRows((data as Row[]) ?? []);
   }, [store]);
   useEffect(() => { load(); }, [load]);
@@ -52,7 +52,7 @@ export default function SellerOrders() {
                   <p className="font-bold">{r.orders.code} · {new Date(r.created_at).toLocaleDateString("pt-AO")}</p>
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.orders.payment_status === "paid" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{PAY_STATUS[r.orders.payment_status]}</span>
                 </div>
-                {r.order_items.map((i) => <p key={i.id} className="mt-1 text-ink/75">{i.quantity}× {i.name} — {kz(i.line_total)}</p>)}
+                {r.order_items.map((i) => <p key={i.id} className="mt-1 text-ink/75">{i.quantity}× {[i.name, i.variant_color, i.variant_size].filter(Boolean).join(" · ")} — {kz(i.line_total)}</p>)}
                 <p className="mt-2 text-xs text-ink/55">{DELIVERY[r.delivery_method]} · {r.orders.contact_name} · {[r.orders.address?.street, r.orders.address?.reference, r.orders.address?.neighborhood, r.orders.address?.city, r.orders.address?.province].filter(Boolean).join(", ")}{r.orders.address?.map_pin && <> · <a href={`https://www.google.com/maps?q=${encodeURIComponent(r.orders.address.map_pin)}`} target="_blank" rel="noreferrer" className="underline">Ver ponto no mapa</a></>}</p>
                 <a href={`tel:${r.orders.contact_phone}`} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-600"><Phone className="h-3.5 w-3.5" />{r.orders.contact_phone}</a>
                 <p className="mt-2 text-xs">Subtotal {kz(r.subtotal)} · Comissão −{kz(r.commission_amount)} · <b>A receber {kz(r.seller_net)}</b></p>

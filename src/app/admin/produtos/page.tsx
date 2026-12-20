@@ -7,8 +7,10 @@ import { Skeleton, Toast } from "@/components/ui/feedback";
 import { rpcError } from "@/lib/rpc-error";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn, discountPct, kz } from "@/lib/utils";
+import type { ProductVariant } from "@/lib/product-variants";
+import { VariantEditor, cleanVariants } from "@/components/seller/variant-editor";
 
-type Row = { id: string; name: string; images: string[]; price: number; compare_at_price: number | null; featured: boolean; stores: { name: string } | null };
+type Row = { id: string; name: string; images: string[]; price: number; compare_at_price: number | null; featured: boolean; variants: ProductVariant[]; stores: { name: string } | null };
 const PCTS = [5, 10, 15, 20, 30];
 const FILTERS = [["all", "Todos"], ["promo", "Em promoção"], ["featured", "Em destaque"]] as const;
 
@@ -28,7 +30,7 @@ function Editor() {
   const [message, setMessage] = useState<{ text: string; error?: boolean }>();
 
   useEffect(() => {
-    void supabaseBrowser().from("products").select("id,name,images,price,compare_at_price,featured,stores!inner(name,status)")
+    void supabaseBrowser().from("products").select("id,name,images,price,compare_at_price,featured,variants,stores!inner(name,status)")
       .eq("status", "active").eq("stores.status", "approved").order("name").limit(1000)
       .then(({ data, error }) => { if (error) setMessage({ text: rpcError(error), error: true }); setRows((data ?? []) as unknown as Row[]); });
   }, []);
@@ -71,14 +73,15 @@ function Editor() {
         </div>
       </div>
       {!shown.length && <p className="card p-8 text-center text-sm text-ink/60">Nenhum produto encontrado.</p>}
-      {shown.map((r) => <ProductRow key={r.id} r={r} pct={pct} busy={busy} onPromo={() => void togglePromo(r)} onFeatured={() => void change(r, { featured: !r.featured }, r.featured ? "Retirado dos destaques." : "Adicionado aos destaques.")} />)}
+      {shown.map((r) => <ProductRow key={r.id} r={r} pct={pct} busy={busy} onVariants={v => void change(r, { variants: cleanVariants(v, r.images) }, "Opções guardadas.")} onPromo={() => void togglePromo(r)} onFeatured={() => void change(r, { featured: !r.featured }, r.featured ? "Retirado dos destaques." : "Adicionado aos destaques.")} />)}
       {message && <Toast error={message.error} onClose={() => setMessage(undefined)}>{message.text}</Toast>}
     </div>
   );
 }
 
-function ProductRow({ r, pct, busy, onPromo, onFeatured }: { r: Row; pct: number; busy?: string; onPromo: () => void; onFeatured: () => void }) {
+function ProductRow({ r, pct, busy, onPromo, onFeatured, onVariants }: { r: Row; pct: number; busy?: string; onPromo: () => void; onFeatured: () => void; onVariants: (v: ProductVariant[]) => void }) {
   const promo = inPromo(r);
+  const [variants, setVariants] = useState(r.variants);
   return (
     <div className={cn("card flex flex-wrap items-center gap-3 p-3", busy === r.id && "opacity-60")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -88,6 +91,12 @@ function ProductRow({ r, pct, busy, onPromo, onFeatured }: { r: Row; pct: number
         <p className="text-xs text-ink/55">{r.stores?.name}</p>
         <p className="text-sm"><b className={promo ? "text-promo" : undefined}>{kz(r.price)}</b>{promo && <span className="ml-2 text-xs text-ink/45 line-through">{kz(r.compare_at_price)}</span>}</p>
       </div>
+      <details className="w-full"><summary className="cursor-pointer py-2 text-sm font-semibold">Editar tamanhos e cores</summary>
+        <form className="space-y-2" onSubmit={e => { e.preventDefault(); onVariants(variants); }}>
+          <VariantEditor variants={variants} images={r.images} onChange={setVariants} />
+          <button className="btn-primary" disabled={!!busy}>Guardar opções</button>
+        </form>
+      </details>
       <div className="flex w-full gap-2 sm:w-auto">
         <button type="button" disabled={Boolean(busy)} aria-pressed={promo} onClick={onPromo} className={cn("flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold", promo ? "bg-promo text-white" : "bg-neutral-900/[0.06]")}>
           <Tag className="h-4 w-4" />{promo ? "Em promoção" : `Promoção -${pct}%`}

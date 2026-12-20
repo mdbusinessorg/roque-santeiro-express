@@ -33,6 +33,7 @@ export function FoodSpotlight({ dishes, className }: { dishes: Product[]; classN
   const p = items[i];
 
   function order(buy: boolean) {
+    if (p.variants?.length) { window.location.href = `/produto/${p.slug}`; return; }
     tapFeedback();
     add(toCartItem(p));
     track("AddToCart", { content_ids: [p.id], content_type: "product", value: Number(p.price), currency: "AOA", num_items: 1 });

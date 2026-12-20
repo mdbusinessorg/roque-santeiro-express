@@ -25,7 +25,8 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
   const [added, setAdded] = useState(false);
   const [fav, setFav] = useState(false);
   const off = discountPct(Number(p.price), p.compare_at_price ? Number(p.compare_at_price) : null);
-  const out = p.stock <= 0 && !isOnRequest(p);
+  const options = !!p.variants?.length;
+  const out = options ? p.variants!.every(v => v.stock == null ? p.stock <= 0 && !isOnRequest(p) : v.stock <= 0) : p.stock <= 0 && !isOnRequest(p);
   const cut = isCutout(p.images?.[0]);
 
   function clickProduct() {
@@ -34,6 +35,7 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
   function addCart(e?: React.MouseEvent) {
     e?.preventDefault(); e?.stopPropagation();
     if (out) return;
+    if (options) return router.push(`/produto/${p.slug}`);
     tapFeedback();
     add(toCartItem(p));
     track("AddToCart", { content_ids: [p.id], content_type: "product", value: Number(p.price), currency: "AOA", num_items: 1 });
@@ -43,6 +45,7 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
   function buyNow(e: React.MouseEvent) {
     e.preventDefault(); e.stopPropagation();
     if (out) return;
+    if (options) return router.push(`/produto/${p.slug}`);
     tapFeedback();
     add(toCartItem(p));
     track("AddToCart", { content_ids: [p.id], content_type: "product", value: Number(p.price), currency: "AOA", num_items: 1 });
@@ -104,7 +107,7 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
       </Link>
       <div className={cn("px-3 pb-3 pt-2", compact && "px-2.5 pb-2.5")}>
         <button type="button" disabled={out} onClick={buyNow} className="flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-[12.5px] font-bold text-white transition hover:bg-neutral-900/90 active:scale-[0.98] disabled:bg-neutral-900/30">
-          {out ? "Esgotado" : "Comprar agora"}
+          {out ? "Esgotado" : options ? "Escolher opções" : "Comprar agora"}
         </button>
       </div>
     </div>

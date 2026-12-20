@@ -1,10 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { cartLineKey } from "@/lib/product-variants";
 
 export type CartItem = {
   product_id: string; slug: string; name: string; image: string; price: number; compare_at_price: number | null;
   store_id: string; store_name: string; store_slug: string; stock: number; quantity: number; supplierFulfilled?: boolean;
+  variant_id?: string; variantLabel?: string;
 };
 
 export function cartQuantityLimit(item: Pick<CartItem, "stock" | "supplierFulfilled">) {
@@ -37,12 +39,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     count: items.reduce((a, i) => a + i.quantity, 0),
     subtotal: items.reduce((a, i) => a + i.quantity * i.price, 0),
     add: (item, qty = 1) => setItems((prev) => {
-      const ex = prev.find((p) => p.product_id === item.product_id);
-      if (ex) return prev.map((p) => p.product_id === item.product_id ? { ...p, ...item, quantity: Math.min(p.quantity + qty, cartQuantityLimit(item)) } : p);
+      const key = cartLineKey(item);
+      if (prev.some((p) => cartLineKey(p) === key)) return prev.map((p) => cartLineKey(p) === key ? { ...p, ...item, quantity: Math.min(p.quantity + qty, cartQuantityLimit(item)) } : p);
       return [...prev, { ...item, quantity: Math.min(qty, cartQuantityLimit(item)) }];
     }),
-    setQty: (id, qty) => setItems((prev) => prev.map((p) => p.product_id === id ? { ...p, quantity: Math.max(1, Math.min(qty, cartQuantityLimit(p))) } : p)),
-    remove: (id) => setItems((prev) => prev.filter((p) => p.product_id !== id)),
+    setQty: (id, qty) => setItems((prev) => prev.map((p) => cartLineKey(p) === id ? { ...p, quantity: Math.max(1, Math.min(qty, cartQuantityLimit(p))) } : p)),
+    remove: (id) => setItems((prev) => prev.filter((p) => cartLineKey(p) !== id)),
     clear: () => { try { localStorage.removeItem(KEY); } catch {} setItems([]); },
   }), [items, ready]);
 

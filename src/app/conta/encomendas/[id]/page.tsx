@@ -1,5 +1,7 @@
 "use client";
 
+import { RoqueTrackStatus } from "@/components/track/roque-track-status";
+
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/native-link";
 import { useSearchParams } from "next/navigation";
@@ -133,6 +135,7 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
       {msg && <p className="rounded-2xl bg-brand-50 p-3 text-sm text-brand-900">{msg}</p>}
       <section id="acompanhar" aria-labelledby="tracking-heading" className="scroll-mt-[calc(11rem+env(safe-area-inset-top))] space-y-3 md:scroll-mt-32">
         <h2 id="tracking-heading" className="px-1 text-lg font-extrabold">Acompanhar encomenda</h2>
+        <RoqueTrackStatus key={o.id} orderId={o.id} />
         {o.sub_orders.map((s) => <SubOrderCard key={s.id} s={s} onConfirm={confirm} createdAt={o.created_at} consolidated={o.shipping_consolidated} />)}
       </section>
       {o.sub_orders.some((x) => x.status === "delivered") && (

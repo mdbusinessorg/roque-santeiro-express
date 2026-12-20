@@ -6,6 +6,7 @@ import Link from "@/components/ui/native-link";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PAY_STATUS, SUB_STATUS } from "@/lib/utils";
 import { Timeline, type SubEvent } from "@/components/account/sub-order-card";
+import { RoqueTrackStatus } from "@/components/track/roque-track-status";
 
 type Res = { code: string; created_at: string; payment_status: string; subs: { id: string; store: string; status: string; carrier: string | null; tracking_code: string | null; estimated_delivery: string | null; events: SubEvent[] | null }[] };
 const day = (value: string) => new Date(value).toLocaleDateString("pt-AO", { day: "numeric", month: "long", year: "numeric" });
@@ -48,6 +49,7 @@ export default function TrackPage() {
       )}
       {res && (
         <div className="mt-4 space-y-3">
+          <RoqueTrackStatus key={res.code} code={res.code} />
           <div className="card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-ink/45">Encomenda</p>

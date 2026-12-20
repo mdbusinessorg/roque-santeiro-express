@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
 import { Volume2, VolumeX } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { DEFAULT_MUSIC, MUSIC_KEY, musicUrl } from "@/lib/music";
-import { hideStorefrontOverlays } from "@/lib/transactional-route";
 
 const STATE = "rs-music";
 type Saved = { src?: string; t?: number; muted?: boolean };
@@ -14,19 +12,16 @@ function save(value: Saved) { try { localStorage.setItem(STATE, JSON.stringify({
 
 /** Música de fundo do site: autoplay com volume moderado, em loop.
  *  Pausa durante a pesquisa por voz
- *  ou quando o separador está escondido. O botão fica por baixo do
- *  assistente e mostra o estado real. Depois de silenciar, a música
+ *  ou quando o separador está escondido. O botão mostra o estado real.
+ *  Depois de silenciar, a música
  *  só volta a tocar clicando outra vez no botão. */
 export function BackgroundMusic() {
-  const hidden = hideStorefrontOverlays(usePathname());
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const mutedRef = useRef(false);
   const suppressRef = useRef(0);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
-    if (hidden) return;
-    // Cada página é um carregamento novo: retoma-se do ponto onde a música ia.
     const last = saved();
     mutedRef.current = Boolean(last.muted);
     const a = new Audio(last.src ?? DEFAULT_MUSIC);
@@ -48,7 +43,11 @@ export function BackgroundMusic() {
     a.volume = 0.16;
     a.preload = "auto";
     audioRef.current = a;
-    const sync = () => setPlaying(!a.paused && !a.ended);
+    const sync = () => {
+      const active = !a.paused && !a.ended;
+      document.documentElement.toggleAttribute("data-site-music-playing", active);
+      setPlaying(active);
+    };
     a.addEventListener("play", sync);
     a.addEventListener("playing", sync);
     a.addEventListener("pause", sync);
@@ -58,7 +57,9 @@ export function BackgroundMusic() {
     const pause = () => { suppressRef.current += 1; a.pause(); };
     const resume = () => { suppressRef.current = Math.max(0, suppressRef.current - 1); play(); };
     const onVis = () => (document.hidden ? a.pause() : play());
-    const kick = () => play();
+    const kick = (event: Event) => {
+      if (!(event.target instanceof Element && event.target.closest("[data-music-toggle]"))) play();
+    };
 
     window.addEventListener("site-audio-pause", pause);
     window.addEventListener("site-audio-resume", resume);
@@ -77,30 +78,30 @@ export function BackgroundMusic() {
       window.removeEventListener("keydown", kick);
       window.removeEventListener("touchstart", kick);
       a.pause();
+      document.documentElement.removeAttribute("data-site-music-playing");
       audioRef.current = null;
     };
-  }, [hidden]);
+  }, []);
 
   function toggle() {
     const a = audioRef.current;
     if (!a) return;
-    mutedRef.current = !mutedRef.current;
+    mutedRef.current = !a.paused;
     save({ muted: mutedRef.current });
     if (mutedRef.current) a.pause();
     else if (!document.hidden && suppressRef.current === 0) void a.play().catch(() => {});
   }
 
-  if (hidden) return null;
-
   return (
     <button
       type="button"
+      data-music-toggle
       onClick={toggle}
-      aria-label={playing ? "Desligar música" : "Ligar música"}
-      aria-pressed={!playing}
-      className="fixed bottom-[88px] right-3 z-40 grid h-11 w-11 place-items-center rounded-full bg-neutral-950 text-white shadow-xl shadow-black/25 ring-1 ring-white/15 transition active:scale-90 md:bottom-6 md:right-24"
+      aria-label="Música"
+      aria-pressed={playing}
+      className="grid size-10 shrink-0 place-items-center rounded-full text-ink transition hover:bg-slate-900/10 active:scale-90"
     >
-      {playing ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5 text-white/60" />}
+      {playing ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5 text-ink/60" />}
     </button>
   );
 }

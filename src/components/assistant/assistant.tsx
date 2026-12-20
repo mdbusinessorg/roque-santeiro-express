@@ -1,25 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { createPortal } from "react-dom";
+import Link from "@/components/ui/native-link";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUp, RotateCcw, ShoppingCart, WifiOff, X } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useCart } from "@/lib/cart/cart";
 import { anonId, interact } from "@/lib/tracking";
 import { cn, kz } from "@/lib/utils";
-import { hideStorefrontOverlays } from "@/lib/transactional-route";
 
 type Pick = { id: string; store_id: string; demo?: boolean; slug: string; name: string; price: number; compare_at_price: number | null; image: string | null; store: string; store_slug: string; stock: number };
 type Turn = { role: "user" | "assistant"; content: string; products?: Pick[]; error?: boolean };
 
 const KEY = "rs-assistant";
 const IDEAS = ["O que me recomendas hoje?", "Quero comer algo até 5 000 Kz", "Um presente até 20 000 Kz", "Ofertas que valem a pena"];
-const HIDE = /^\/(admin|vendedor|entrar|registar)/;
 
 export function Assistant() {
-  const path = usePathname();
-  const hidden = HIDE.test(path) || hideStorefrontOverlays(path);
   const { add } = useCart();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -31,13 +28,13 @@ export function Assistant() {
   useEffect(() => { try { setTurns(JSON.parse(sessionStorage.getItem(KEY) || "[]")); } catch {} }, []);
   useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify(turns.slice(-20))); } catch {} end.current?.scrollIntoView({ block: "end" }); }, [turns, busy]);
   useEffect(() => {
-    if (!open || hidden) return;
+    if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", esc);
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", esc); };
-  }, [open, hidden]);
+  }, [open]);
 
   async function ask(q: string) {
     const question = q.trim();
@@ -72,17 +69,16 @@ export function Assistant() {
     setTimeout(() => void ask(last.content), 0);
   }
 
-  if (hidden) return null;
-
   return (
     <>
       <button type="button" aria-label="Assistente de compras" onClick={() => setOpen(true)}
-        className={cn("fixed bottom-[144px] right-3 z-40 grid place-items-center overflow-hidden rounded-full bg-white shadow-xl shadow-black/20 ring-1 ring-slate-900/10 transition active:scale-90 md:bottom-6 md:right-6", open && "pointer-events-none opacity-0")} style={{ width: 52, height: 52 }}>
+        aria-haspopup="dialog" aria-expanded={open}
+        className="grid size-10 shrink-0 place-items-center rounded-full transition hover:bg-slate-900/10 active:scale-90">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/assistente.png" alt="Assistente da loja" className="h-full w-full object-cover" />
+        <img src="/assistente.png" alt="" className="size-8 rounded-full object-cover ring-1 ring-slate-900/10" />
       </button>
 
-      <AnimatePresence>
+      {typeof document !== "undefined" && createPortal(<AnimatePresence>
         {open && (
           <motion.div className="fixed inset-0 z-[70] flex items-end justify-center md:items-end md:justify-end md:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <button type="button" aria-label="Fechar assistente" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
@@ -119,12 +115,12 @@ export function Assistant() {
                       <div className="no-scrollbar -mx-3.5 mt-2 flex w-[calc(100%+28px)] gap-2.5 overflow-x-auto px-3.5 pb-1">
                         {t.products.map((p) => (
                           <div key={p.id} className="w-[148px] shrink-0 overflow-hidden rounded-[18px] border border-slate-900/10 bg-slate-50">
-                            <a href={`/produto/${p.slug}`} onClick={() => interact({ kind: "rec_click", product_id: p.id, context: "assistant" })} className="block">
+                            <Link href={`/produto/${p.slug}`} onClick={() => { setOpen(false); interact({ kind: "rec_click", product_id: p.id, context: "assistant" }); }} className="block">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               {p.image ? <img src={p.image} alt={p.name} loading="lazy" className="aspect-square w-full bg-neutral-900/5 object-cover" /> : <div className="aspect-square w-full bg-neutral-900/5" />}
                               <p className="line-clamp-2 min-h-[34px] px-2.5 pt-2 text-[12.5px] font-semibold leading-tight">{p.name}</p>
                               <p className="truncate px-2.5 text-[11px] text-ink/50">{p.store}{p.demo ? " · Demonstração" : ""}</p>
-                            </a>
+                            </Link>
                             <div className="flex items-center justify-between gap-1 px-2.5 pb-2.5 pt-1">
                               <span className="text-[13.5px] font-extrabold">{kz(p.price)}</span>
                               <button type="button" aria-label={`Adicionar ${p.name} ao carrinho`} onClick={() => { add({ product_id: p.id, slug: p.slug, name: p.name, image: p.image ?? "", price: p.price, compare_at_price: p.compare_at_price, store_id: p.store_id, store_name: p.store, store_slug: p.store_slug, stock: p.stock }); interact({ kind: "cart", product_id: p.id, context: "assistant" }); }} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-neutral-950 text-white transition active:scale-90"><ShoppingCart className="h-4 w-4" /></button>
@@ -146,7 +142,7 @@ export function Assistant() {
             </motion.section>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
     </>
   );
 }

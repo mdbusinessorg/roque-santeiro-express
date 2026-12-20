@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import Link from "@/components/ui/native-link";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUp, RotateCcw, ShoppingCart, WifiOff, X } from "lucide-react";
@@ -73,12 +72,12 @@ export function Assistant() {
     <>
       <button type="button" aria-label="Assistente de compras" onClick={() => setOpen(true)}
         aria-haspopup="dialog" aria-expanded={open}
-        className="grid size-10 shrink-0 place-items-center rounded-full transition hover:bg-slate-900/10 active:scale-90">
+        className={cn("fixed bottom-[calc(144px+env(safe-area-inset-bottom))] right-3 z-40 grid size-[52px] place-items-center overflow-hidden rounded-full bg-white shadow-xl shadow-black/20 ring-1 ring-slate-900/10 transition active:scale-90 md:bottom-6 md:right-6", open && "pointer-events-none opacity-0")}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/assistente.png" alt="" className="size-8 rounded-full object-cover ring-1 ring-slate-900/10" />
+        <img src="/assistente.png" alt="" className="h-full w-full object-cover" />
       </button>
 
-      {typeof document !== "undefined" && createPortal(<AnimatePresence>
+      <AnimatePresence>
         {open && (
           <motion.div className="fixed inset-0 z-[70] flex items-end justify-center md:items-end md:justify-end md:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <button type="button" aria-label="Fechar assistente" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
@@ -142,7 +141,7 @@ export function Assistant() {
             </motion.section>
           </motion.div>
         )}
-      </AnimatePresence>, document.body)}
+      </AnimatePresence>
     </>
   );
 }

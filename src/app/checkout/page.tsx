@@ -227,9 +227,9 @@ export default function CheckoutPage() {
         <div className="flex justify-between text-sm"><span className="text-ink/60">Envio para {f.province}</span><span>{shipping ? kz(shipping) : "Grátis"}</span></div>
         <div className="flex items-baseline justify-between border-t border-neutral-900/10 pt-3 text-xl font-extrabold tracking-tight"><span>Total</span><span>{kz(subtotal + shipping)}</span></div>
         {err && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-        <button type="submit" disabled={busy || !pay} className="btn-primary min-h-12 w-full">{busy ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <Lock aria-hidden className="size-4" />}{busy ? "A registar encomenda…" : "CONFIRMAR E PAGAR"}</button>
+        <div className="pr-10 md:pr-0"><button type="submit" disabled={busy || !pay} className="btn-primary min-h-12 w-full">{busy ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <Lock aria-hidden className="size-4" />}{busy ? "A registar encomenda…" : "CONFIRMAR E PAGAR"}</button></div>
         <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-[11.5px] text-ink/70"><ShieldCheck className="size-3.5 shrink-0" />{pay === "cash_on_delivery" ? "Sem pagamento antecipado." : "Pagamento verificado pela nossa equipa antes do envio."}</p>
-        <div className="border-t border-line pt-3"><WhatsAppPurchase items={items} className="w-full" deliveryPlace={[f.neighborhood, f.city, f.province].map((part) => part.trim()).filter(Boolean).join(", ")} shipping={shipping} /></div>
+        <div className="border-t border-line pr-10 pt-3 md:pr-0"><WhatsAppPurchase items={items} className="w-full" deliveryPlace={[f.neighborhood, f.city, f.province].map((part) => part.trim()).filter(Boolean).join(", ")} shipping={shipping} /></div>
       </aside>
     </form>
   );

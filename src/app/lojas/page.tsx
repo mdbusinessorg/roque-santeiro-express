@@ -7,6 +7,7 @@ import { STORE_TYPES, type Store } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SlideUpText } from "@/components/effects/slide-up-text";
 import { FollowersCount } from "@/components/store/followers-count";
+import { StoreCover, StorePortrait } from "@/components/store/store-portrait";
 
 export const revalidate = 60;
 export const metadata = { title: "Lojas" };
@@ -27,25 +28,17 @@ const JOIN_OPTIONS = [
 function StoreCard({ s, sh }: { s: Store; sh?: { sold: number; count: number; images: string[] } }) {
   const type = s.store_type ?? "geral";
   const TypeIcon = ICON[type] ?? StoreIcon;
-  const logo = s.logo_url || (s.is_official ? "/logo.png" : null);
-  const initials = s.name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
-  const previews = [...new Set(sh?.images)].slice(0, 3);
   return (
     <Link href={`/loja/${s.slug}`} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-stone-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900">
       <div className="relative h-28 overflow-hidden bg-stone-100">
-        {s.banner_url ? <img src={s.banner_url} alt="" className="h-full w-full object-cover object-center" />
-          : previews.length ? <div className="flex h-full justify-center gap-px" aria-hidden>
-            {previews.map((src) => <img key={src} src={src} alt="" className="h-full min-w-0 flex-1 bg-white object-contain p-2 mix-blend-multiply" />)}
-          </div> : <TypeIcon aria-hidden className="absolute inset-0 m-auto size-10 text-stone-400" />}
+        <StoreCover banner={s.banner_url} photos={sh?.images} icon={TypeIcon} />
         {(s.is_demo || s.is_official) && <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink">
           {!s.is_demo && <BadgeCheck aria-hidden className="size-3.5" />}{s.is_demo ? "Demonstração" : "Loja oficial"}
         </span>}
       </div>
       <div className="flex flex-1 flex-col px-4 pb-4">
         <div className="relative -mt-7 mb-3 flex flex-wrap items-end justify-between gap-2">
-          <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border-[3px] border-white bg-stone-100 text-lg font-bold text-stone-800 shadow-sm ring-1 ring-stone-200" aria-hidden>
-            {logo ? <img src={logo} alt="" className="size-full object-cover object-center" /> : initials}
-          </span>
+          <StorePortrait store={s} />
           <span className="mb-0.5 inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700"><TypeIcon aria-hidden className="size-3.5" />{STORE_TYPES[type] ?? "Geral"}</span>
         </div>
         <h3 className="text-lg font-extrabold leading-tight tracking-tight text-ink">{s.name}</h3>

@@ -8,12 +8,11 @@ import { ProductCard } from "@/components/store/product-card";
 import { getCategories, getProducts, getStore } from "@/lib/data/queries";
 import { DELIVERY, SITE_URL } from "@/lib/utils";
 import { ProductGrid } from "@/components/store/product-card";
-import { StoreAvatar } from "@/components/store/store-avatar";
+import { StoreCover, StorePortrait } from "@/components/store/store-portrait";
 import { FollowButton } from "@/components/store/follow-button";
 import { StoreChat } from "@/components/store/store-chat";
 import { ServiceList } from "@/components/store/service-list";
-import { AnimatedGradient } from "@/components/effects/animated-gradient";
-import { BlurReveal } from "@/components/effects/blur-reveal";
+import { STORE_TYPES } from "@/lib/types";
 import { QRCode } from "@/components/effects/qr-code";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumb, pageMetadata } from "@/lib/seo";
@@ -64,36 +63,32 @@ export default async function StorePage({ params, searchParams }: { params: Prom
   return (
     <div className="pt-3">
       <JsonLd data={breadcrumb([{ name: "Lojas", path: "/lojas" }, { name: store.name, path: `/loja/${store.slug}` }])} />
-      <section className="card relative overflow-hidden p-0">
-        <div className="relative h-36 sm:h-56">
-          {store.banner_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={store.banner_url} alt="" fetchPriority="high" className="h-full w-full object-cover" />
-          ) : <AnimatedGradient />}
-          <div className="absolute inset-0 bg-gradient-to-t from-ink/30 to-transparent" />
+      <section className="relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+        <div className="relative h-32 overflow-hidden bg-stone-100 sm:h-52">
+          <StoreCover banner={store.banner_url} photos={highlights.flatMap((product) => product.images?.slice(0, 1) ?? [])} priority />
+          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink">
+            {!store.is_demo && <BadgeCheck aria-hidden className="size-3.5" />}{store.is_demo ? "Demonstração" : store.is_official ? "Loja oficial" : "Loja verificada"}
+          </span>
         </div>
-        <div className="relative flex flex-col gap-2 px-4 pb-3 sm:flex-row sm:items-end sm:gap-4 sm:px-6">
-          <span className="-mt-12 w-fit rounded-[30%] bg-white p-1 shadow-2xl ring-2 ring-gold/50 sm:-mt-14"><StoreAvatar store={store} size={88} /></span>
-          <div className="min-w-0 sm:pb-1">
-            {store.is_demo ? <span className="w-fit rounded-full bg-neutral-950 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white">Demonstração</span> : store.is_official ? <span className="gold-text text-[11px] font-bold uppercase tracking-[0.25em]">Loja oficial</span> : <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/45">Loja verificada</span>}
-            <h1 className="flex items-center gap-1.5 text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">
-              <BlurReveal>{store.name}</BlurReveal>{!store.is_demo && <BadgeCheck className="h-5 w-5 shrink-0 text-gold-700" />}
-            </h1>
-            <p className="flex items-center gap-1 text-[13px] text-ink/55"><MapPin className="h-4 w-4" />{[store.city, store.province].filter(Boolean).join(", ")}</p>
+        <div className="px-4 pb-4 sm:px-6">
+          <div className="relative -mt-8 mb-3 flex flex-wrap items-end justify-between gap-2">
+            <StorePortrait store={store} className="size-[4.5rem] sm:size-20" />
+            <span className="inline-flex rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700">{STORE_TYPES[store.store_type ?? "geral"] ?? "Geral"}</span>
           </div>
+          <h1 className="break-words text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">{store.name}</h1>
+          {(store.city || store.province) && <p className="mt-1 flex items-center gap-1 text-[13px] text-ink/65"><MapPin aria-hidden className="size-4 shrink-0" />{[store.city, store.province].filter(Boolean).join(", ")}</p>}
         </div>
-        <div className="flex flex-wrap gap-px bg-neutral-900/5">
+        <div className="flex flex-wrap gap-2 border-y border-stone-100 bg-stone-50/70 px-4 py-2 sm:px-6">
           {stats.map(([I, v, l]) => (
-            <div key={l} className="flex flex-1 basis-[calc(50%-1px)] items-center gap-2.5 bg-slate-50 px-4 py-3 sm:basis-0">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-neutral-900/[0.04]"><I className="h-4 w-4 text-gold-700" /></span>
-              <span><b className="block text-base leading-tight">{v}</b><span className="text-[11px] text-ink/55">{l}</span></span>
+            <div key={l} className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-2.5 py-1.5 text-xs text-ink/70">
+              <I aria-hidden className="size-3.5" /><b className="text-ink">{v}</b>{l}
             </div>
           ))}
         </div>
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:px-6">
           {store.description && <p className="flex-1 text-sm text-ink/75">{store.description}</p>}
           <div className="flex flex-wrap gap-2">
-                        <FollowButton storeId={store.id} storeSlug={store.slug} />
+            <FollowButton storeId={store.id} storeSlug={store.slug} />
             {store.phone && <a href={`tel:${store.phone.replace(/\s/g, "")}`} className="btn-ghost"><Phone className="h-4 w-4" />Ligar</a>}
             <ShareButton title={store.name} url={url} />
           </div>
@@ -142,7 +137,7 @@ export default async function StorePage({ params, searchParams }: { params: Prom
         </section>
       )}
 
-      <div className="no-scrollbar sticky top-[calc(env(safe-area-inset-top)+64px)] z-30 -mx-3 mt-5 flex gap-2 overflow-x-auto bg-[#ffffff]/85 px-3 py-2 backdrop-blur-xl md:top-[118px]">
+      <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto rounded-2xl border border-stone-200 bg-white p-2">
         <Link href={`/loja/${store.slug}`} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${!sp.cat ? "bg-neutral-950 text-white" : "bg-neutral-900/[0.05] text-ink/70"}`}>Todos</Link>
         {storeCats.map((c) => (
           <Link key={c.id} href={`/loja/${store.slug}?cat=${c.id}`} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${sp.cat === c.id ? "bg-neutral-950 text-white" : "bg-neutral-900/[0.05] text-ink/70"}`}>{c.name}</Link>

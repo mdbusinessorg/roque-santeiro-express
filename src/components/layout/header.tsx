@@ -129,23 +129,22 @@ function SearchBox() {
   );
 }
 
-export function Header({ controls }: { controls: React.ReactNode }) {
+export function Header() {
   const { count } = useCart();
   const { user, profile } = useAuth();
   return (
     <header className="sticky top-0 z-40">
       <div className="bg-white text-ink">
-        <div className="mx-auto flex max-w-7xl items-center gap-1 px-3 pb-3 pt-[calc(env(safe-area-inset-top)+0.6rem)] sm:gap-3 sm:px-5">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-3 pb-3 pt-[calc(env(safe-area-inset-top)+0.6rem)] sm:px-5">
           <Link href="/" className="flex shrink-0 items-center gap-2 leading-none" aria-label="Roque Santeiro Express">
             <img src="/logo.png" alt="" width={40} height={40} className="h-9 w-9 rounded-xl ring-1 ring-slate-200 sm:h-10 sm:w-10" />
             <span>
-              <span className="block text-[15px] font-extrabold tracking-tight sm:text-xl">Roque Santeiro</span>
+              <span className="block text-[17px] font-extrabold tracking-tight sm:text-xl">Roque Santeiro</span>
               <span className="gold-text block text-[11px] font-semibold uppercase tracking-[0.3em]">Express</span>
             </span>
           </Link>
           <div className="hidden flex-1 md:flex"><Suspense><SearchBox /></Suspense></div>
           <nav className="ml-auto flex items-center gap-1 text-sm">
-            {controls}
             <Link href="/categorias#guias-de-compras" className="hidden rounded-full px-3 py-2 hover:bg-slate-900/10 lg:block">Guias de compras</Link>
             <Link href="/vender" className="hidden items-center gap-1.5 rounded-full px-3 py-2 hover:bg-slate-900/10 lg:flex"><Store className="h-4 w-4" />Vender</Link>
             {isStaff(profile?.role) && <Link href="/admin" className="hidden rounded-full px-3 py-2 hover:bg-slate-900/10 md:block">Admin</Link>}

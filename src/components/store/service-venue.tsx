@@ -1,8 +1,8 @@
-import { CalendarDays, Clock3, MapPin } from "lucide-react";
+import { CalendarDays, Clock3, MapPin, Scissors } from "lucide-react";
 import { ServiceList } from "@/components/store/service-list";
 import { VenueGallery } from "@/components/store/venue-gallery";
 import { VenueAvailabilityBadge } from "@/components/store/venue-availability";
-import { StoreAvatar } from "@/components/store/store-avatar";
+import { StoreCover, StorePortrait } from "@/components/store/store-portrait";
 import type { VenueAvailability } from "@/lib/data/venues";
 import type { Store } from "@/lib/types";
 import { SERVICE_CATEGORIES, venueHours, type Service } from "@/lib/services";
@@ -12,20 +12,17 @@ export function ServiceVenue({ store, services, availability }: { store: Store; 
   const cover = store.banner_url || store.gallery?.[0];
   return (
     <div className="mx-auto max-w-5xl space-y-4 pb-6 pt-3">
-      <header className="card overflow-hidden">
-        {cover && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt="" fetchPriority="high" className="h-[7.5rem] w-full object-cover sm:h-44" />
-        )}
-        <div className="space-y-3 p-4 sm:p-6">
-          {store.is_demo && <span className="rounded-full bg-neutral-950 px-3 py-1 text-xs font-bold text-white">Demonstração</span>}
-          <div className="flex items-center gap-3">
-            <StoreAvatar store={store} size={44} />
-            <div>
-              {store.venue_type && <p className="text-xs font-semibold text-ink/65">{SERVICE_CATEGORIES[store.venue_type]}</p>}
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-4xl">{store.name}</h1>
-            </div>
+      <header className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+        <div className="relative h-[7.5rem] overflow-hidden bg-stone-100 sm:h-44">
+          <StoreCover banner={cover} icon={Scissors} priority />
+          {store.is_demo && <span className="absolute right-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink">Demonstração</span>}
+        </div>
+        <div className="space-y-3 px-4 pb-4 sm:px-6 sm:pb-6">
+          <div className="relative -mt-8 flex flex-wrap items-end justify-between gap-2">
+            <StorePortrait store={store} className="size-[4.5rem] sm:size-20" />
+            {store.venue_type && <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700">{SERVICE_CATEGORIES[store.venue_type]}</span>}
           </div>
+          <h1 className="break-words text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">{store.name}</h1>
           <VenueAvailabilityBadge availability={availability} />
           {store.description && <p className="text-sm text-ink/75">{store.description}</p>}
           {store.is_demo && <p className="text-xs text-ink/65">Esta página demonstra como funciona a marcação para futuros parceiros.</p>}

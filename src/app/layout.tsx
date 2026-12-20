@@ -29,10 +29,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh">
         <AuthProvider>
           <CartProvider>
-            <Header controls={<><BackgroundMusic /><Assistant /></>} />
+            <Header />
             <main className="mx-auto w-full max-w-7xl px-3 pb-28 sm:px-5 md:pb-12">{children}</main>
             <Footer />
             <BottomNav />
+            <Assistant />
+            <BackgroundMusic />
             <Tracker />
             <NativeBridge />
             <RefCapture />

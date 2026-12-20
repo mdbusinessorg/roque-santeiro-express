@@ -99,9 +99,9 @@ export function BackgroundMusic() {
       onClick={toggle}
       aria-label="Música"
       aria-pressed={playing}
-      className="grid size-10 shrink-0 place-items-center rounded-full text-ink transition hover:bg-slate-900/10 active:scale-90"
+      className="fixed bottom-[calc(88px+env(safe-area-inset-bottom))] right-3 z-40 grid h-11 w-11 place-items-center rounded-full bg-neutral-950 text-white shadow-xl shadow-black/25 ring-1 ring-white/15 transition active:scale-90 md:bottom-6 md:right-24"
     >
-      {playing ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5 text-ink/60" />}
+      {playing ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5 text-white/60" />}
     </button>
   );
 }

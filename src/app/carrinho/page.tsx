@@ -1,6 +1,7 @@
 "use client";
 
 import { RecoRail } from "@/components/recs/reco-rail";
+import { WhatsAppPurchase } from "@/components/store/whatsapp-purchase";
 
 import Link from "@/components/ui/native-link";
 import { Minus, Plus, ShoppingBag, Store, Trash2 } from "lucide-react";
@@ -57,6 +58,7 @@ export default function CartPage() {
         <p className="mt-1 text-xs text-ink/50">Portes calculados no checkout, por loja.</p>
         <p className="mt-1 text-xs text-ink/50">{Object.keys(groups).length} {Object.keys(groups).length === 1 ? "loja" : "lojas"} neste carrinho</p>
         <Link href="/checkout" className="btn-primary mt-4 h-12 w-full">Finalizar compra</Link>
+        <WhatsAppPurchase items={items} className="mt-2 w-full" />
       </aside>
       <div className="md:col-span-full">{items[0] && <RecoRail kind="bought_together" productId={items[0].product_id} exclude={items.map((i) => i.product_id)} title="Complete a sua compra" />}</div>
     </div>

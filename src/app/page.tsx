@@ -7,7 +7,7 @@ import Link from "@/components/ui/native-link";
 import { ArcSpotlight } from "@/components/store/arc-spotlight";
 import { RevealGrid } from "@/components/store/reveal-grid";
 import { UniverseEntry } from "@/components/universe/entry";
-import { mixByStore } from "@/lib/data/mix";
+import { mixByPrice } from "@/lib/data/mix";
 import { RecentlyViewed } from "@/components/store/recently-viewed";
 import { FlexCarousel } from "@/components/effects/flex-carousel";
 import { SnapShowcase } from "@/components/effects/snap-showcase";
@@ -16,10 +16,15 @@ import type { Product } from "@/lib/types";
 import { JsonLd } from "@/components/seo/json-ld";
 import { pageMetadata, siteDescription, siteUrl } from "@/lib/seo";
 import { CLASSIC_HERO_CARD_SLUGS, heroProductSlug } from "@/lib/home-merchandising";
+import { BRAND_ALTERNATE_NAMES } from "@/lib/brand-search";
+import { isOnRequest } from "@/lib/product-availability";
 
 export const revalidate = 60;
-export const metadata = pageMetadata("Compras online em Angola — Roque Santeiro Express", siteDescription, "/", "/logo.png");
-metadata.title = { absolute: "Compras online em Angola — Roque Santeiro Express" };
+export const metadata = pageMetadata("Roque Santeiro Express — Compras online em Angola", siteDescription, "/", "/logo.png");
+metadata.title = { absolute: "Roque Santeiro Express — Compras online em Angola" };
+
+const available = (p: Product) => p.stock > 0 || isOnRequest(p);
+const mixAvailableFirst = (products: Product[]) => [...mixByPrice(products.filter(available)), ...mixByPrice(products.filter((p) => !available(p)))];
 
 export default async function Home() {
   const [allCats, all, deals, fresh, featured, promoted, merchandising] = await Promise.all([
@@ -46,20 +51,20 @@ export default async function Home() {
   const allProducts = first(all.products);
   const dealProducts = first(deals.products);
   const freshProducts = first(fresh.products);
-  const featuredProducts = mixByStore(featured.products);
+  const featuredProducts = mixByPrice(featured.products);
   const promotedProducts = first(promoted.products).filter((x) => x.stock > 0);
   const gadgetSlugs = ["telemoveis", "informatica", "tv-audio", "electronica", "acessorios"];
   const isGadget = (p: Product) => gadgetSlugs.includes(p.categories?.slug ?? "");
-  const gadgets = all.products.filter(isGadget).sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
-  const mixed = [...mixByStore(allProducts.filter(isGadget)), ...mixByStore(allProducts.filter((p) => !isGadget(p)))];
+  const gadgets = mixAvailableFirst(all.products.filter(isGadget).sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)));
+  const mixed = mixAvailableFirst(allProducts);
 
   return (
     <div className="pt-3">
       <JsonLd data={{
         "@context": "https://schema.org",
         "@graph": [
-          { "@type": "Organization", "@id": siteUrl("/#organization"), name: "Roque Santeiro Express", url: siteUrl("/"), logo: siteUrl("/logo.png") },
-          { "@type": "WebSite", name: "Roque Santeiro Express", url: siteUrl("/"), inLanguage: "pt-AO", publisher: { "@id": siteUrl("/#organization") }, potentialAction: {
+          { "@type": "Organization", "@id": siteUrl("/#organization"), name: "Roque Santeiro Express", alternateName: BRAND_ALTERNATE_NAMES, url: siteUrl("/"), logo: siteUrl("/logo.png") },
+          { "@type": "WebSite", name: "Roque Santeiro Express", alternateName: BRAND_ALTERNATE_NAMES, url: siteUrl("/"), inLanguage: "pt-AO", publisher: { "@id": siteUrl("/#organization") }, potentialAction: {
             "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: siteUrl("/pesquisa") + "?q={search_term_string}" }, "query-input": "required name=search_term_string",
           } },
         ],

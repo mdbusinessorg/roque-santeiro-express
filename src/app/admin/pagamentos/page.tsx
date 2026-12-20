@@ -8,6 +8,7 @@ import { rpcError } from "@/lib/rpc-error";
 import { sendServerPurchase } from "@/lib/tracking";
 import { PAY_METHOD, PAY_STATUS, SUB_STATUS, kz } from "@/lib/utils";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { WhatsAppIntents } from "@/components/admin/whatsapp-intents";
 
 type Row = {
   id: string; code: string; total: number; subtotal: number; shipping_total: number; payment_status: string; payment_method: string;
@@ -167,6 +168,7 @@ function PaymentWorkspace() {
         </div>
       </header>
       <PaymentMetrics metrics={metrics} />
+      <WhatsAppIntents />
       {summaryError && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{summaryError}</p>}
       <form onSubmit={e => { e.preventDefault(); setPage(0); setQuery(search.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "")); }} className="card grid items-end gap-2.5 p-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1.2fr_1fr_1fr_1.6fr]">
         <label className="grid gap-1 text-xs font-semibold">Estado

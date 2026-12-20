@@ -5,6 +5,7 @@ import { interact, track } from "@/lib/tracking";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "@/components/ui/native-link";
 import { Check, Heart, Minus, Plus, ShoppingCart } from "lucide-react";
 import { cartQuantityLimit, useCart, type CartItem } from "@/lib/cart/cart";
 import { useAuth } from "@/lib/auth";
@@ -57,7 +58,7 @@ export function ProductActions({ item }: { item: Omit<CartItem, "quantity"> }) {
     add(item, qty);
     track("AddToCart", { content_ids: [item.product_id], content_type: "product", value: Number(item.price) * qty, currency: "AOA", num_items: qty });
     interact({ kind: "cart", product_id: item.product_id });
-    if (go) router.push("/carrinho"); else { setAdded(true); setTimeout(() => setAdded(false), 1800); }
+    if (go) router.push("/checkout"); else { setAdded(true); setTimeout(() => setAdded(false), 1800); }
   }
 
   return (
@@ -78,17 +79,18 @@ export function ProductActions({ item }: { item: Omit<CartItem, "quantity"> }) {
         </button>
       </div>
       {favError && <p role="alert" className="text-sm text-red-700">{favError}</p>}
-      <div className="fixed inset-x-0 bottom-[84px] z-30 flex gap-2 px-3 md:static md:px-0">
-        <button disabled={out} onClick={() => addCart()} className="btn-ghost h-12 flex-1 border-brand-200 bg-white/90">
+      <div className="fixed bottom-[84px] left-0 right-14 z-30 flex gap-2 px-3 md:static md:px-0">
+        <button disabled={out} onClick={() => addCart()} className="btn-ghost h-12 flex-1 border-brand-200 bg-white/90 !px-2">
           <AnimatePresence mode="wait" initial={false}>
             <motion.span key={String(added)} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.18 }} className="flex items-center gap-2">
               {added ? <Check className="h-5 w-5 text-emerald-600" /> : <ShoppingCart className="h-5 w-5" />}{added ? "Adicionado" : "Adicionar"}
             </motion.span>
           </AnimatePresence>
         </button>
-        <button disabled={out} onClick={() => addCart(true)} className="btn-primary h-12 flex-1">Comprar agora</button>
+        <button disabled={out} onClick={() => addCart(true)} className="btn-primary h-12 flex-1 !px-2">Comprar agora</button>
       </div>
       {!out && <WhatsAppPurchase items={[{ ...item, quantity: qty }]} className="w-full" />}
+      {added && <Link href="/carrinho" className="flex min-h-11 items-center justify-center text-sm font-semibold underline">Ver carrinho</Link>}
     </div>
   );
 }

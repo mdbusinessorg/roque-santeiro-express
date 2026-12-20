@@ -4,12 +4,11 @@ import { track } from "@/lib/tracking";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/ui/native-link";
-import { SlideCommit } from "@/components/effects/slide-commit";
 import { WhatsAppPurchase } from "@/components/store/whatsapp-purchase";
 import { PaymentInstructions } from "@/components/store/payment-instructions";
 import { attributeOrder } from "@/components/partners/ref-capture";
 import { useRouter } from "next/navigation";
-import { Check, Landmark, Loader2, Lock, ShieldCheck, Store } from "lucide-react";
+import { ChevronDown, Landmark, Loader2, Lock, MapPin, ShieldCheck, Store } from "lucide-react";
 import { useCart } from "@/lib/cart/cart";
 import { useAuth } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -19,7 +18,7 @@ import { PAYMENT_LOGOS, PAYMENT_METHODS, paymentDestination, paymentSettings } f
 
 type ShippingFees = { rse?: number; seller?: number; pickup?: number; zones?: Record<string, number> };
 type StoreInfo = { id: string; delivery_methods: string[] };
-const EMPTY_CONTACT = { name: "", phone: "", province: "Luanda", city: "", street: "", ref: "", notes: "" };
+const EMPTY_CONTACT = { name: "", phone: "", province: "Luanda", city: "", neighborhood: "", street: "", ref: "", notes: "", pin: "" };
 type Draft = { contact?: typeof EMPTY_CONTACT; delivery?: Record<string, string>; payment?: string; request?: { id: string; basket: string } };
 
 export default function CheckoutPage() {
@@ -36,6 +35,7 @@ export default function CheckoutPage() {
   const pay = methods.find(method => method === preferredPay) ?? methods[0] ?? "";
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [pinStatus, setPinStatus] = useState("");
   const lock = useRef(false);
   const finished = useRef(false);
   const request = useRef<Draft["request"]>(undefined);
@@ -94,7 +94,7 @@ export default function CheckoutPage() {
     const order = {
       p_items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })).sort((a, b) => a.product_id.localeCompare(b.product_id)),
       p_contact_name: f.name.trim(), p_contact_phone: f.phone.trim(),
-      p_address: { province: f.province, city: f.city.trim(), street: f.street.trim(), reference: f.ref.trim() },
+      p_address: { province: f.province, city: f.city.trim(), neighborhood: f.neighborhood.trim(), street: f.street.trim(), reference: f.ref.trim(), ...(f.pin ? { map_pin: f.pin } : {}) },
       p_payment_method: pay, p_delivery: delivery, p_notes: f.notes.trim() || null,
     };
     try {
@@ -122,70 +122,90 @@ export default function CheckoutPage() {
 
   if (!ready || loading || !key || loadedKey !== key) return <div className="skeleton mt-6 h-72" />;
   if (!items.length) return <div className="card mx-auto mt-8 max-w-md p-8 text-center"><p>Carrinho vazio.</p><Link href="/" className="btn-primary mt-4">Ver produtos</Link></div>;
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    setF((current) => ({ ...current, [k]: value }));
+  };
+  function locate() {
+    if (!navigator.geolocation) { setPinStatus("Localização indisponível neste dispositivo."); return; }
+    setPinStatus("A obter localização…");
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      setF((current) => ({ ...current, pin: `${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}` }));
+      setPinStatus("");
+    }, () => setPinStatus("Não foi possível obter a localização. Pode continuar sem ela."), { timeout: 8000 });
+  }
 
   return (
-    <form id="checkout-form" onSubmit={(event) => { event.preventDefault(); void placeOrder(); }} className="pt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-5">
+    <form id="checkout-form" onSubmit={(event) => { event.preventDefault(); void placeOrder(); }} className="mx-auto max-w-5xl pb-4 pt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
       <div className="min-w-0 space-y-4">
         <div className="px-1">
-          <h1 className="text-2xl font-extrabold tracking-tight">Finalizar compra</h1>
-          <ol className="mt-2 flex items-center gap-2 text-[11.5px] font-semibold text-ink/45">
-            <li className="text-ink/70">Carrinho</li><li aria-hidden className="h-px w-5 bg-neutral-900/20" />
-            <li className="rounded-full bg-neutral-950 px-2.5 py-1 text-white">Dados e pagamento</li><li aria-hidden className="h-px w-5 bg-neutral-900/20" />
-            <li>Confirmação</li>
-          </ol>
+          <Link href="/carrinho" className="text-sm font-semibold text-ink/65 hover:underline">← Voltar ao carrinho</Link>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Finalizar compra</h1>
+          <p className="mt-1 text-sm text-ink/65">Indique onde entregar e escolha como pagar.</p>
         </div>
         <section className="card space-y-4 p-4 sm:p-5">
-          <h2 className="flex items-center gap-2.5 text-[15px] font-extrabold tracking-tight"><span className="grid size-7 place-items-center rounded-full bg-neutral-950 text-xs font-bold text-white">1</span>Contacto e endereço</h2>
+          <h2 className="text-lg font-extrabold tracking-tight">Contacto e morada</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div><label className="label">Nome</label><input required value={f.name} onChange={set("name")} className="input" /></div>
-            <div><label className="label">Telefone</label><input required value={f.phone} onChange={set("phone")} inputMode="tel" className="input" /></div>
-            <div><label className="label">Província</label><select value={f.province} onChange={set("province")} className="input">{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></div>
-            <div><label className="label">Município / Bairro</label><input required value={f.city} onChange={set("city")} className="input" /></div>
-            <div className="sm:col-span-2"><label className="label">Rua, casa, edifício</label><input required value={f.street} onChange={set("street")} className="input" /></div>
-            <div className="sm:col-span-2"><label className="label">Ponto de referência</label><input value={f.ref} onChange={set("ref")} className="input" /></div>
+            <label><span className="label">Nome completo</span><input required autoComplete="name" value={f.name} onChange={set("name")} className="input" /></label>
+            <label><span className="label">Telefone</span><input required type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} className="input" /></label>
+            <label><span className="label">Província</span><select autoComplete="address-level1" value={f.province} onChange={set("province")} className="input">{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></label>
+            <label><span className="label">Município</span><input required autoComplete="address-level2" value={f.city} onChange={set("city")} className="input" /></label>
+            <label><span className="label">Bairro</span><input required autoComplete="address-level3" value={f.neighborhood} onChange={set("neighborhood")} className="input" /></label>
+            <label><span className="label">Morada ou ponto de referência</span><input required autoComplete="street-address" value={f.street} onChange={set("street")} className="input" /></label>
           </div>
+          <details className="group border-t border-line pt-3">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold">Adicionar localização ou nota (opcional)<ChevronDown aria-hidden className="size-4 group-open:rotate-180" /></summary>
+            <div className="mt-2 space-y-3">
+              <label><span className="label">Notas para a entrega</span><textarea value={f.notes} onChange={set("notes")} className="input min-h-16" /></label>
+              {f.pin
+                ? <div className="flex flex-wrap items-center gap-x-4 text-sm"><a className="font-semibold underline" href={`https://www.google.com/maps?q=${encodeURIComponent(f.pin)}`} target="_blank" rel="noreferrer">Ver ponto no mapa</a><button type="button" className="min-h-11 underline" onClick={() => setF((current) => ({ ...current, pin: "" }))}>Remover</button></div>
+                : <button type="button" onClick={locate} className="btn-ghost min-h-11"><MapPin aria-hidden className="size-4" /> Usar a minha localização</button>}
+              <p role="status" className="text-xs text-ink/65">{pinStatus}</p>
+            </div>
+          </details>
         </section>
         <section className="card space-y-3 p-4">
-          <h2 className="flex items-center gap-2.5 text-[15px] font-extrabold tracking-tight"><span className="grid size-7 place-items-center rounded-full bg-neutral-950 text-xs font-bold text-white">2</span>Entrega</h2>
-          <p className="text-xs text-ink/55">O envio é calculado pela distância até à província de entrega ({f.province}).</p>
-          {Object.entries(groups).map(([sid, g]) => (
+          <h2 className="text-lg font-extrabold tracking-tight">Entrega</h2>
+          {Object.entries(groups).map(([sid, g]) => {
+            const options = stores[sid]?.delivery_methods ?? ["rse"];
+            const selected = delivery[sid] ?? options[0] ?? "rse";
+            return (
             <div key={sid} className="rounded-2xl bg-mist p-3">
               <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink"><Store className="h-4 w-4 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{g[0].store_name}</span><span className="font-normal text-ink/60">· {g.length} {g.length === 1 ? "artigo" : "artigos"}</span></p>
-              <div className="mt-2 grid gap-2">
-                {(stores[sid]?.delivery_methods ?? ["rse"]).map((m) => (
+              {options.length === 1 ? <p className="mt-2 flex justify-between gap-2 text-sm text-ink/75"><span>{DELIVERY[selected]}</span><b>{feeFor(selected) ? kz(feeFor(selected)) : "Grátis"}</b></p> : <div className="mt-2 grid gap-2">
+                {options.map((m) => (
                   <label key={m} className={`flex cursor-pointer items-center gap-3 rounded-2xl border bg-white p-3.5 text-sm transition ${delivery[sid] === m ? "border-neutral-950 ring-1 ring-neutral-950" : "border-neutral-900/10"}`}>
                     <input type="radio" name={`d-${sid}`} checked={delivery[sid] === m} onChange={() => setDelivery({ ...delivery, [sid]: m })} className="size-4 shrink-0 accent-neutral-950" />
                     <span className="min-w-0 flex-1">{DELIVERY[m]}<span className="block text-xs text-ink/65">{DELIVERY_HINT[m]}</span></span><span className="shrink-0 font-semibold">{feeFor(m) ? kz(feeFor(m)) : "Grátis"}</span>
                   </label>
                 ))}
-              </div>
+              </div>}
             </div>
-          ))}
+          ); })}
         </section>
         <section className="card space-y-3 p-4">
-          <h2 className="flex items-center gap-2.5 text-[15px] font-extrabold tracking-tight"><span className="grid size-7 place-items-center rounded-full bg-neutral-950 text-xs font-bold text-white">3</span>Pagamento</h2>
-          <p className="text-sm text-ink/70">Escolha como quer pagar. Os pagamentos antecipados são verificados pela nossa equipa.</p>
+          <h2 className="text-lg font-extrabold tracking-tight">Como quer pagar?</h2>
           {!payment && <p role="status" className="text-sm">A carregar métodos de pagamento…</p>}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2">
             {methods.map((k) => {
               const logo = PAYMENT_LOGOS[k];
               const on = pay === k;
               return (
-                <label key={k} className={`relative flex min-h-[92px] min-w-0 cursor-pointer justify-center flex-col items-center gap-2 rounded-2xl border p-3 text-center transition active:scale-[0.98] ${on ? "border-neutral-950 bg-white ring-1 ring-neutral-950" : "border-neutral-900/10 bg-mist hover:border-neutral-900/25"}`}>
-                  <input type="radio" name="pay" className="sr-only" checked={on} onChange={() => setPay(k)} />
-                  {!logo ? <Landmark aria-hidden className="h-9 w-9 rounded-xl bg-white p-1.5 ring-1 ring-slate-200" /> : (
+                <label key={k} className={`flex min-h-12 min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 ${on ? "border-neutral-950 bg-mist" : "border-line bg-white hover:border-neutral-900/25"}`}>
+                  <input type="radio" name="pay" className="size-4 shrink-0 accent-neutral-950" checked={on} onChange={() => setPay(k)} />
+                  {!logo ? <Landmark aria-hidden className="size-7 shrink-0 rounded-lg bg-white p-1" /> : (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={logo} alt="" className="h-9 w-auto max-w-full rounded-xl bg-white object-contain p-1 ring-1 ring-slate-200" />
+                    <img src={logo} alt="" className="size-7 shrink-0 rounded-lg bg-white object-contain p-0.5" />
                   )}
-                  <span className="text-[12.5px] font-bold leading-tight text-ink">{PAY_METHOD[k]}</span>
-                  {on && <span className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-neutral-950 text-white"><Check className="size-3" strokeWidth={3} /></span>}
+                  <span className="text-sm font-semibold leading-tight text-ink">{PAY_METHOD[k]}</span>
                 </label>
               );
             })}
           </div>
-          {pay && payment && <PaymentInstructions key={pay} method={pay} settings={payment} amount={subtotal + shipping} />}
-          <textarea value={f.notes} onChange={set("notes")} placeholder="Notas para a entrega (opcional)" className="input min-h-20" />
+          {pay && pay !== "cash_on_delivery" && payment && <details key={pay} className="group rounded-xl bg-mist px-3 py-2">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold">Ver instruções de pagamento<ChevronDown aria-hidden className="size-4 group-open:rotate-180" /></summary>
+            <div className="pb-2 pt-1"><PaymentInstructions method={pay} settings={payment} amount={subtotal + shipping} /></div>
+          </details>}
         </section>
       </div>
       <aside className="card mt-4 h-fit space-y-2.5 p-4 sm:p-5 lg:sticky lg:top-36 lg:mt-[4.6rem]">
@@ -206,11 +226,10 @@ export default function CheckoutPage() {
         <div className="flex justify-between text-sm"><span className="text-ink/60">Produtos</span><span>{kz(subtotal)}</span></div>
         <div className="flex justify-between text-sm"><span className="text-ink/60">Envio para {f.province}</span><span>{shipping ? kz(shipping) : "Grátis"}</span></div>
         <div className="flex items-baseline justify-between border-t border-neutral-900/10 pt-3 text-xl font-extrabold tracking-tight"><span>Total</span><span>{kz(subtotal + shipping)}</span></div>
-        {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-        <div className="lg:hidden"><SlideCommit label="Deslize para encomendar" doneLabel="Encomenda criada" errorLabel="Verifique os dados" disabled={busy || !pay} onConfirm={() => { const fm = document.getElementById("checkout-form") as HTMLFormElement | null; return fm?.reportValidity() ? placeOrder() : false; }} /></div>
-        <button disabled={busy || !pay} className="btn-primary hidden h-12 w-full lg:inline-flex">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}Confirmar encomenda</button>
-        <WhatsAppPurchase items={items} className="w-full" />
+        {err && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
+        <button type="submit" disabled={busy || !pay} className="btn-primary min-h-12 w-full">{busy ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <Lock aria-hidden className="size-4" />}{busy ? "A registar encomenda…" : "CONFIRMAR E PAGAR"}</button>
         <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-[11.5px] text-ink/70"><ShieldCheck className="size-3.5 shrink-0" />{pay === "cash_on_delivery" ? "Sem pagamento antecipado." : "Pagamento verificado pela nossa equipa antes do envio."}</p>
+        <div className="border-t border-line pt-3"><WhatsAppPurchase items={items} className="w-full" deliveryPlace={[f.neighborhood, f.city, f.province].map((part) => part.trim()).filter(Boolean).join(", ")} shipping={shipping} /></div>
       </aside>
     </form>
   );

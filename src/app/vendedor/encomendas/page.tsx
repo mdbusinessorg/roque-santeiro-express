@@ -53,7 +53,7 @@ export default function SellerOrders() {
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.orders.payment_status === "paid" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{PAY_STATUS[r.orders.payment_status]}</span>
                 </div>
                 {r.order_items.map((i) => <p key={i.id} className="mt-1 text-ink/75">{i.quantity}× {i.name} — {kz(i.line_total)}</p>)}
-                <p className="mt-2 text-xs text-ink/55">{DELIVERY[r.delivery_method]} · {r.orders.contact_name} · {[r.orders.address?.street, r.orders.address?.city, r.orders.address?.province].filter(Boolean).join(", ")}</p>
+                <p className="mt-2 text-xs text-ink/55">{DELIVERY[r.delivery_method]} · {r.orders.contact_name} · {[r.orders.address?.street, r.orders.address?.reference, r.orders.address?.neighborhood, r.orders.address?.city, r.orders.address?.province].filter(Boolean).join(", ")}{r.orders.address?.map_pin && <> · <a href={`https://www.google.com/maps?q=${encodeURIComponent(r.orders.address.map_pin)}`} target="_blank" rel="noreferrer" className="underline">Ver ponto no mapa</a></>}</p>
                 <a href={`tel:${r.orders.contact_phone}`} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-600"><Phone className="h-3.5 w-3.5" />{r.orders.contact_phone}</a>
                 <p className="mt-2 text-xs">Subtotal {kz(r.subtotal)} · Comissão −{kz(r.commission_amount)} · <b>A receber {kz(r.seller_net)}</b></p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">

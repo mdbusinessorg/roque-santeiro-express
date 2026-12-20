@@ -156,7 +156,8 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
         <div className="space-y-1 border-t border-line pt-3 text-sm">
           <p className="font-semibold">Dados de entrega</p>
           <p className="break-words text-ink/70">{o.contact_name} · {o.contact_phone}</p>
-          <p className="break-words text-ink/70">{[o.address?.street, o.address?.city, o.address?.province].filter(Boolean).join(", ")}</p>
+          <p className="break-words text-ink/70">{[o.address?.street, o.address?.reference, o.address?.neighborhood, o.address?.city, o.address?.province].filter(Boolean).join(", ")}</p>
+          {o.address?.map_pin && <a href={`https://www.google.com/maps?q=${encodeURIComponent(o.address.map_pin)}`} target="_blank" rel="noreferrer" className="underline">Ver ponto no mapa</a>}
         </div>
       </section>
       {o.payment_status === "paid" && <RecoRail kind="bought_together" productId={o.sub_orders[0]?.order_items[0]?.product_id} exclude={o.sub_orders.flatMap((x) => x.order_items.map((i) => i.product_id ?? ""))} title="Complete a sua compra" subtitle="Produtos que combinam com o que comprou" />}

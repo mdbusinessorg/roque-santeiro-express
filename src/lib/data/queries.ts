@@ -28,7 +28,7 @@ export async function getStores(): Promise<Store[]> {
 /** Tipos de loja de serviço: ficam fora dos feeds gerais (a Comida tem destaque próprio na página inicial). */
 export const SERVICE_TYPES = ["comida", "supermercado", "farmacia", "servicos"];
 
-type Opts = { q?: string; category?: string; store?: string; sort?: string; deals?: boolean; featured?: boolean; sponsored?: boolean; min?: number; max?: number; page?: number; limit?: number; audience?: string; storeType?: string; noServices?: boolean };
+type Opts = { q?: string; category?: string; store?: string; storeSlug?: string; sort?: string; deals?: boolean; featured?: boolean; sponsored?: boolean; min?: number; max?: number; page?: number; limit?: number; audience?: string; storeType?: string; noServices?: boolean };
 
 export async function getProducts(o: Opts = {}): Promise<{ products: Product[]; total: number }> {
   const limit = o.limit ?? 20;
@@ -49,6 +49,7 @@ export async function getProducts(o: Opts = {}): Promise<{ products: Product[]; 
   }
   if (o.category) q = q.eq("category_id", o.category);
   if (o.store) q = q.eq("store_id", o.store);
+  if (o.storeSlug) q = q.eq("stores.slug", o.storeSlug);
   if (o.deals) q = q.not("compare_at_price", "is", null);
   if (o.featured) q = q.eq("featured", true);
   if (o.sponsored) q = q.eq("sponsored", true);

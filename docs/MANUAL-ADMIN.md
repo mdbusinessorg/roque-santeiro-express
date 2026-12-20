@@ -163,7 +163,7 @@ Fluxo dos valores: pendente → em análise → aprovado → em processamento �
 |---|---|
 | IBAN para transferências | AO06 0005 0000 0626 9321 1011 5 |
 | Titular | MATIAS DOMINGOS |
-| WhatsApp de vendas | +244 926 115 419 (editável em Configuração) |
+| WhatsApp de vendas | +244 926 115 429 (editável em Configuração) |
 | Envio em Luanda | Grátis |
 | Envio rápido | +3 500 Kz |
 | Site | roquesanteiroexpress.netlify.app (domínio roquesanteiroexpress.com em migração) |

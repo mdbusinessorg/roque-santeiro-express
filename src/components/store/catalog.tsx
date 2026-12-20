@@ -6,10 +6,10 @@ import { cn } from "@/lib/utils";
 export type CatalogParams = { q?: string; ordem?: string; ofertas?: string; min?: string; max?: string; pagina?: string };
 const SORTS: [string, string][] = [["", "Relevância"], ["vendidos", "Mais vendidos"], ["novos", "Novidades"], ["preco_asc", "Preço ↑"], ["preco_desc", "Preço ↓"], ["avaliacao", "Avaliação"]];
 
-export async function Catalog({ base, sp, category }: { base: string; sp: CatalogParams; category?: string }) {
+export async function Catalog({ base, sp, category, storeSlug }: { base: string; sp: CatalogParams; category?: string; storeSlug?: string }) {
   const page = Number(sp.pagina) || 1;
   const { products, total } = await getProducts({
-    q: sp.q, category, sort: sp.ordem, deals: sp.ofertas === "1",
+    q: storeSlug ? undefined : sp.q, storeSlug, category, sort: sp.ordem, deals: sp.ofertas === "1",
     min: Number(sp.min) || undefined, max: Number(sp.max) || undefined, page, limit: 20,
   });
   const pages = Math.max(1, Math.ceil(total / 20));

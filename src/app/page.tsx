@@ -18,6 +18,7 @@ import { pageMetadata, siteDescription, siteUrl } from "@/lib/seo";
 import { CLASSIC_HERO_CARD_SLUGS, heroProductSlug } from "@/lib/home-merchandising";
 import { BRAND_ALTERNATE_NAMES } from "@/lib/brand-search";
 import { isOnRequest } from "@/lib/product-availability";
+import { ShoppingGuideLinks } from "@/components/store/shopping-guide-links";
 
 export const revalidate = 60;
 export const metadata = pageMetadata("Roque Santeiro Express — Compras online em Angola", siteDescription, "/", "/logo.png");
@@ -79,6 +80,7 @@ export default async function Home() {
         </Section>
       )}
       <CategoryStrip cats={[...cats].sort((a, b) => Number(gadgetSlugs.includes(b.slug)) - Number(gadgetSlugs.includes(a.slug)))} />
+      <ShoppingGuideLinks />
       <UniverseEntry />
       <Section title="Em destaque" subtitle={merchandising.highlights.length ? undefined : "Deslize para ver mais"} href="/pesquisa">
         {merchandising.highlights.length ? <HomeHighlights banners={merchandising.highlights} /> : <ArcSpotlight products={mixed.filter((p) => p.stock > 0)} />}

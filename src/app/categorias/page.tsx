@@ -3,6 +3,7 @@ import { ArrowUpRight, Bike, Building2, Car, ChevronRight, LayoutGrid, Search, S
 import { getCategories } from "@/lib/data/queries";
 import { pageMetadata } from "@/lib/seo";
 import { supabasePublic } from "@/lib/supabase/server";
+import { ShoppingGuideLinks } from "@/components/store/shopping-guide-links";
 
 export const revalidate = 300;
 export const metadata = pageMetadata("Categorias — comprar online em Angola", "Telemóveis, informática, TV e áudio, moda, electrodomésticos e mais. Escolha a categoria e compre online no Roque Santeiro Express.", "/categorias");
@@ -38,6 +39,7 @@ export default async function CategoriesPage() {
       <Link href="/pesquisa" className="mt-4 flex h-12 items-center gap-3 rounded-full border border-neutral-900/10 bg-white px-4 text-[15px] text-ink/45 transition active:scale-[0.99]">
         <Search className="size-[18px] text-neutral-500" />O que procura hoje?
       </Link>
+      <ShoppingGuideLinks />
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cats.map((c, index) => {

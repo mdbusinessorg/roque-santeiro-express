@@ -145,6 +145,7 @@ export function Header() {
           </Link>
           <div className="hidden flex-1 md:flex"><Suspense><SearchBox /></Suspense></div>
           <nav className="ml-auto flex items-center gap-1 text-sm">
+            <Link href="/categorias#guias-de-compras" className="hidden rounded-full px-3 py-2 hover:bg-slate-900/10 lg:block">Guias de compras</Link>
             <Link href="/vender" className="hidden items-center gap-1.5 rounded-full px-3 py-2 hover:bg-slate-900/10 lg:flex"><Store className="h-4 w-4" />Vender</Link>
             {isStaff(profile?.role) && <Link href="/admin" className="hidden rounded-full px-3 py-2 hover:bg-slate-900/10 md:block">Admin</Link>}
             <Link href={user ? "/conta" : "/entrar"} className="flex items-center gap-1.5 rounded-full px-3 py-2 hover:bg-slate-900/10">

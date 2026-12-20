@@ -1,8 +1,9 @@
 import Link from "@/components/ui/native-link";
 import { Signature } from "@/components/effects/signature";
+import { shoppingGuides } from "@/lib/shopping-guides";
 
 const cols = [
-  { t: "Comprar", l: [["Todas as categorias", "/categorias"], ["Ofertas relâmpago", "/pesquisa?ofertas=1"], ["Lojas", "/lojas"], ["Novidades", "/pesquisa?ordem=novos"]] },
+  { t: "Comprar", l: [["Todas as categorias", "/categorias"], ["Ofertas relâmpago", "/pesquisa?ofertas=1"], ["Lojas", "/lojas"], ["Novidades", "/pesquisa?ordem=novos"], ...shoppingGuides.map(({ label, slug }) => [label, `/${slug}`])] },
   { t: "Vender", l: [["Registar uma loja", "/vender"], ["Comissões", "/vender#comissoes"]] },
   { t: "A minha conta", l: [["Entrar", "/entrar"], ["Encomendas", "/conta/encomendas"], ["Favoritos", "/conta/favoritos"], ["Carrinho", "/carrinho"]] },
 ];

@@ -72,7 +72,8 @@ export async function getProducts(o: Opts = {}): Promise<{ products: Product[]; 
     case "novos": q = q.order("created_at", { ascending: false }); break;
     case "avaliacao": q = q.order("rank_score", { ascending: false }); break;
     case "vendidos": q = q.order("sold_count", { ascending: false }); break;
-    default: q = q.order("rank_score", { ascending: false }).order("created_at", { ascending: false });
+    // Predefinição em todas as listagens: mais baratos primeiro.
+    default: q = q.order("price").order("rank_score", { ascending: false });
   }
   const { data, count } = await q.range((page - 1) * limit, page * limit - 1);
   return { products: (data as Product[]) ?? [], total: count ?? 0 };

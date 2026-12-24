@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .netlify/
+eng.traineddata
+scripts/finance-backup-*.json
+scripts/whatsapp-photo-flags.json

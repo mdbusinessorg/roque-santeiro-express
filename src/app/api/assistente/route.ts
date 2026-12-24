@@ -20,10 +20,29 @@ function limited(ip: string) {
 }
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const SYNONYMS: Record<string, string[]> = {
+  fone: ["auricular", "earbud", "headphone", "airpod"],
+  fones: ["auricular", "auriculares", "earbud", "headphone", "airpod"],
+  auriculares: ["fone", "earbud", "headphone"],
+  tenis: ["sapatilha", "sneaker", "calcado"],
+  sapatilhas: ["tenis", "sneaker"],
+  telemovel: ["smartphone", "celular", "iphone", "samsung"],
+  celular: ["smartphone", "telemovel"],
+  computador: ["portatil", "laptop", "notebook"],
+  carregador: ["charger", "cabo"],
+  relogio: ["smartwatch", "watch"],
+  boneca: ["barbie", "doll"],
+  carrinho: ["carrinho de bebe", "toy car"],
+  panela: ["tacho", "cacarola"],
+  roupa: ["vestuario", "camisola", "calcas", "vestido"],
+};
+
 const STOP = new Set(["para", "com", "uma", "que", "tens", "tem", "the", "por", "mais", "menos", "quero", "quanto", "custa", "vendem", "vende", "voces", "você", "voce", "sobre", "esse", "esta", "este", "isso", "ola", "obrigado", "favor"]);
 
 function relevance(rows: Row[], question: string) {
-  const words = [...new Set(norm(question).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP.has(w)))];
+  const base = [...new Set(norm(question).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP.has(w)))];
+  const expanded = base.flatMap((w) => [w, ...(SYNONYMS[w] ?? []), ...(SYNONYMS[w.replace(/s$/, "")] ?? [])]);
+  const words = [...new Set(expanded)];
   if (!words.length) return rows;
   const scored = rows.map((p, rank) => {
     const hay = norm(`${p.name} ${p.brand ?? ""} ${p.categories?.name ?? ""} ${p.stores?.name ?? ""}`);
@@ -79,7 +98,7 @@ export async function POST(req: Request) {
   const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false }, ...(token ? { global: { headers: { Authorization: `Bearer ${token}` } } } : {}) });
   const [cat, ctx] = await Promise.all([
-    sb.from("products").select("id,store_id,slug,name,price,compare_at_price,stock,brand,images,audience,specs,variants,categories(name),stores!inner(name,slug,store_type,is_demo,status)").eq("status", "active").eq("stores.status", "approved").order("rank_score", { ascending: false }).limit(220),
+    sb.from("products").select("id,store_id,slug,name,price,compare_at_price,stock,brand,images,audience,specs,variants,categories(name),stores!inner(name,slug,store_type,is_demo,status)").eq("status", "active").eq("stores.status", "approved").order("rank_score", { ascending: false }).limit(500),
     sb.rpc("assistant_context", { p_anon: typeof body?.anon === "string" ? body.anon : null }),
   ]);
   const rows = (cat.data ?? []) as unknown as Row[];

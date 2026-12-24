@@ -1,5 +1,6 @@
 import { Assistant } from "@/components/assistant/assistant";
 import { BackgroundMusic } from "@/components/effects/background-music";
+import { WhatsAppFloat } from "@/components/store/whatsapp-float";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { CartProvider } from "@/lib/cart/cart";
@@ -33,6 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <StorefrontChrome christmas={christmas}>{children}</StorefrontChrome>
             <Assistant />
             <BackgroundMusic />
+            <WhatsAppFloat />
             <Tracker />
             <VisitBeacon />
             <NativeBridge />

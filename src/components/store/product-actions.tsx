@@ -100,7 +100,7 @@ export function ProductActions({ item: base, variants = [] }: { item: Omit<CartI
         </button>
       </div>
       {favError && <p role="alert" className="text-sm text-red-700">{favError}</p>}
-      <div className="fixed bottom-[84px] left-0 right-14 z-30 flex gap-2 px-3 md:static md:px-0">
+      <div className="fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-30 flex gap-2 px-3 md:static md:px-0">
         <button disabled={out || needsChoice} onClick={() => addCart()} className="btn-ghost h-12 flex-1 border-brand-200 bg-white/90 !px-2">
           <AnimatePresence mode="wait" initial={false}>
             <motion.span key={String(added)} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.18 }} className="flex items-center gap-2">

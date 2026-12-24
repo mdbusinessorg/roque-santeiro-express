@@ -7,7 +7,7 @@ import { DELIVERY, discountPct, kz } from "@/lib/utils";
 import { VariantGallery, VariantSelection } from "@/components/store/variant-selection";
 import { ProductActions } from "@/components/store/product-actions";
 import { ProductEngagement } from "@/components/store/product-engagement";
-import { StoreAvatar } from "@/components/store/store-avatar";
+import { StorePortrait } from "@/components/store/store-portrait";
 import { StoreChat } from "@/components/store/store-chat";
 import { TrackView } from "@/components/store/recently-viewed";
 import { LeadLink, TrackEvent } from "@/components/tracking/track-event";
@@ -129,7 +129,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </div>
         <aside className="space-y-4">
           <Link href={`/loja/${store.slug}`} className="card flex items-center gap-3 p-4">
-            <StoreAvatar store={store} size={52} />
+            <StorePortrait store={store} className="size-14" />
             <div className="min-w-0">
               <p className="flex items-center gap-1 font-bold">{store.name}{store.is_official && <BadgeCheck className="h-4 w-4 text-brand-600" />}</p>
               <p className="flex items-center gap-1 text-xs text-ink/55"><MapPin className="h-3.5 w-3.5" />{store.city}, {store.province} · <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{Number(store.rating).toFixed(1)}</p>

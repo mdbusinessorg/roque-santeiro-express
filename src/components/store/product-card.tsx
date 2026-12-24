@@ -12,7 +12,6 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { interact, track } from "@/lib/tracking";
 import { tapFeedback } from "@/lib/native";
 import { isOnRequest } from "@/lib/product-availability";
-import { isCutout } from "@/lib/images/cutout";
 
 export function toCartItem(p: Product) {
   return { product_id: p.id, slug: p.slug, name: p.name, image: p.images?.[0] ?? "", price: Number(p.price), compare_at_price: p.compare_at_price ? Number(p.compare_at_price) : null, store_id: p.store_id, store_name: p.stores?.name ?? "", store_slug: p.stores?.slug ?? "", stock: p.stock, supplierFulfilled: isOnRequest(p) };
@@ -27,7 +26,6 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
   const off = discountPct(Number(p.price), p.compare_at_price ? Number(p.compare_at_price) : null);
   const options = !!p.variants?.length;
   const out = options ? p.variants!.every(v => v.stock == null ? p.stock <= 0 && !isOnRequest(p) : v.stock <= 0) : p.stock <= 0 && !isOnRequest(p);
-  const cut = isCutout(p.images?.[0]);
 
   function clickProduct() {
     interact({ kind: "click", product_id: p.id });
@@ -72,9 +70,8 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
     <div className={cn("card group relative flex flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_18px_36px_-22px_rgba(23,54,92,0.4)]", className)}>
       <div className="relative">
         <Link href={`/produto/${p.slug}`} onClick={clickProduct} className="block aspect-square border-b border-line bg-mist active:scale-[0.98] transition">
-          {cut && <span aria-hidden className="pointer-events-none absolute inset-x-[14%] bottom-[9%] h-[11%] rounded-[50%] bg-gradient-to-b from-white to-neutral-200 shadow-[0_10px_18px_-6px_rgba(24,24,27,0.35)] ring-1 ring-neutral-900/5" />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.images?.[0]} alt={p.name} loading="lazy" className={cn("relative h-full w-full object-contain transition duration-300 group-hover:scale-105", cut ? "px-4 pb-[14%] pt-3 object-bottom drop-shadow-[0_8px_6px_rgba(24,24,27,0.18)]" : "p-3 mix-blend-multiply")} />
+          <img src={p.images?.[0]} alt={p.name} loading="lazy" className="h-full w-full object-cover" />
           {off > 0 && <span className="absolute left-2 top-2 rounded-md bg-promo px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">Promoção -{off}%</span>}
           {p.sponsored && <span className="glass absolute right-14 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-ink/70">Patrocinado</span>}
         </Link>

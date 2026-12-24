@@ -72,7 +72,7 @@ export function Assistant() {
     <>
       <button type="button" aria-label="Assistente de compras" onClick={() => setOpen(true)}
         aria-haspopup="dialog" aria-expanded={open}
-        className={cn("fixed bottom-[calc(144px+env(safe-area-inset-bottom))] right-3 z-40 grid size-[52px] place-items-center overflow-hidden rounded-full bg-white shadow-xl shadow-black/20 ring-1 ring-slate-900/10 transition active:scale-90 md:bottom-6 md:right-6", open && "pointer-events-none opacity-0")}>
+        className={cn("fixed bottom-[calc(196px+env(safe-area-inset-bottom))] right-3 z-40 grid size-[52px] place-items-center overflow-hidden rounded-full bg-white shadow-xl shadow-black/20 ring-1 ring-slate-900/10 transition active:scale-90 md:bottom-6 md:right-6", open && "pointer-events-none opacity-0")}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/assistente.png" alt="" className="h-full w-full object-cover" />
       </button>

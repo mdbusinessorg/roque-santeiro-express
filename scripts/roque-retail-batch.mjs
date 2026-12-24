@@ -14,6 +14,9 @@ const sources = {
   "Ta Cuiar": ["www.tacuiar.com", "cdn.shopify.com", "www.tacuiar.com"],
   "Matendes": ["matendes.com", "matendes.com"],
   "Megáfrica": ["megafrica.ao", "megafrica.ao"],
+  "Amana Shopping": ["amanashopping.com", "cdn.shopify.com"],
+  "Twisted Media": ["www.twistedmedia.co", "cdn.shopify.com"],
+  "Visar": ["www.visar.ao", "cdn.shopify.com"],
 };
 const priority = ["beleza", "moda", "casa-cozinha", "brinquedos", "electrodomesticos", "desporto-bicicletas"];
 const sql = (value) => value == null ? "null" : "'" + String(value).replaceAll("'", "''") + "'";

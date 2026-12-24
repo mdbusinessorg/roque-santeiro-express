@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PAY_STATUS, kz } from "@/lib/utils";
 
-type Row = { id: string; code: string; total: number; payment_status: string; created_at: string; sub_orders: { id: string; status: string; order_items: { id: string; reviews: { id: string }[] | null }[] }[] };
+type Row = { id: string; code: string; total: number; payment_status: string; created_at: string; sub_orders: { id: string; status: string; order_items: { id: string; image: string | null; quantity: number; reviews: { id: string }[] | null }[] }[] };
 
 const TABS = [
   { k: "", l: "Todas" },
@@ -35,7 +35,7 @@ export default function OrdersPage() {
   useEffect(() => {
     if (loading) return;
     if (!user) { router.replace("/entrar?next=/conta/encomendas"); return; }
-    supabaseBrowser().from("orders").select("id,code,total,payment_status,created_at,sub_orders(id,status,order_items(id,reviews(id)))").eq("customer_id", user.id).order("created_at", { ascending: false })
+    supabaseBrowser().from("orders").select("id,code,total,payment_status,created_at,sub_orders(id,status,order_items(id,image,quantity,reviews(id)))").eq("customer_id", user.id).order("created_at", { ascending: false })
       .then(({ data }) => setRows((data as Row[]) ?? []));
   }, [user, loading, router]);
   if (!rows) return <div className="skeleton mt-6 h-60" />;
@@ -51,18 +51,29 @@ export default function OrdersPage() {
       </div>
       {!rows.filter((o) => match(o, tab)).length && <div className="card p-8 text-center"><Package className="mx-auto h-10 w-10 text-brand-400" /><p className="mt-2 text-sm text-ink/60">Ainda não fez encomendas.</p><Link href="/" className="btn-primary mt-4">Comprar</Link></div>}
       <div className="space-y-2">
-        {rows.filter((o) => match(o, tab)).map((o) => (
-          <Link key={o.id} href={`/conta/encomendas/${o.id}`} className="card flex items-center justify-between gap-3 p-4">
-            <div>
-              <p className="font-bold">Encomenda {o.code}</p>
-              <p className="text-xs text-ink/55">{new Date(o.created_at).toLocaleDateString("pt-AO")} · {o.sub_orders.length} {o.sub_orders.length === 1 ? "loja" : "lojas"}</p>
-            </div>
-            <div className="text-right">
-              <p className="font-bold text-brand-800">{kz(o.total)}</p>
-              <p className={`text-xs font-semibold ${o.payment_status === "paid" ? "text-emerald-600" : "text-amber-600"}`}>{PAY_STATUS[o.payment_status]}</p>
-            </div>
+        {rows.filter((o) => match(o, tab)).map((o) => {
+          const items = o.sub_orders.flatMap((s) => s.order_items);
+          const photos = items.map((i) => i.image).filter(Boolean).slice(0, 3) as string[];
+          const count = items.reduce((t, i) => t + i.quantity, 0);
+          return (
+          <Link key={o.id} href={`/conta/encomendas/${o.id}`} className="card flex items-center gap-3.5 p-3.5 transition active:scale-[0.99]">
+            <span className="flex shrink-0 -space-x-5">
+              {photos.length ? photos.map((src, i) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={i} src={src} alt="" className="size-14 rounded-xl border-2 border-white object-cover shadow-sm" style={{ zIndex: photos.length - i }} />
+              )) : <span className="grid size-14 place-items-center rounded-xl bg-mist"><Package className="size-6 text-ink/30" /></span>}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-bold">Encomenda {o.code}</span>
+              <span className="block text-xs text-ink/55">{new Date(o.created_at).toLocaleDateString("pt-AO")} · {count} {count === 1 ? "artigo" : "artigos"} · {o.sub_orders.length} {o.sub_orders.length === 1 ? "loja" : "lojas"}</span>
+              <span className={`mt-1.5 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${o.payment_status === "paid" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{PAY_STATUS[o.payment_status]}</span>
+            </span>
+            <span className="shrink-0 text-right">
+              <span className="block text-[15px] font-extrabold text-brand-800">{kz(o.total)}</span>
+            </span>
           </Link>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

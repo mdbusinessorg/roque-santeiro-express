@@ -10,17 +10,17 @@ import { WhatsAppPurchase } from "@/components/store/whatsapp-purchase";
 import { PaymentInstructions } from "@/components/store/payment-instructions";
 import { attributeOrder } from "@/components/partners/ref-capture";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Landmark, Loader2, Lock, MapPin, ShieldCheck } from "lucide-react";
+import { ChevronDown, Landmark, Loader2, Lock, MapPin, ShieldCheck, Store, Truck } from "lucide-react";
 import { useCart } from "@/lib/cart/cart";
 import { useAuth } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { rpcError } from "@/lib/rpc-error";
 import { PAY_METHOD, PROVINCES, kz } from "@/lib/utils";
 import { PAYMENT_LOGOS, PAYMENT_METHODS, paymentDestination, paymentSettings } from "@/lib/payment-details";
-import { consolidatedShippingFee } from "@/lib/shipping-fee";
+import { flatShippingFee, pickupEnabled, consolidatedShippingFee } from "@/lib/shipping-fee";
 
 const EMPTY_CONTACT = { name: "", phone: "", province: "Luanda", city: "", neighborhood: "", street: "", ref: "", notes: "", pin: "" };
-type Draft = { contact?: typeof EMPTY_CONTACT; payment?: string; request?: { id: string; basket: string } };
+type Draft = { contact?: typeof EMPTY_CONTACT; payment?: string; delivery?: "delivery" | "pickup"; request?: { id: string; basket: string } };
 
 export default function CheckoutPage() {
   const { items, subtotal, clear, ready } = useCart();
@@ -29,6 +29,7 @@ export default function CheckoutPage() {
   const [fees, setFees] = useState<Parameters<typeof consolidatedShippingFee>[0] | undefined>();
   const [shippingError, setShippingError] = useState(false);
   const [f, setF] = useState(EMPTY_CONTACT);
+  const [delivery, setDelivery] = useState<"delivery" | "pickup">("delivery");
   const [preferredPay, setPay] = useState("");
   const [payment, setPayment] = useState<ReturnType<typeof paymentSettings> | null>(null);
   const methods = payment ? PAYMENT_METHODS.filter(method => method === "cash_on_delivery" || paymentDestination(method, payment)) : [];
@@ -42,7 +43,7 @@ export default function CheckoutPage() {
   const [loadedKey, setLoadedKey] = useState("");
   const key = user ? `rse.checkout.v1.${user.id}` : "";
   const saveDraft = () => {
-    try { localStorage.setItem(key, JSON.stringify({ contact: f, payment: preferredPay, request: request.current })); } catch {}
+    try { localStorage.setItem(key, JSON.stringify({ contact: f, payment: preferredPay, delivery, request: request.current })); } catch {}
   };
 
   useEffect(() => { if (!loading && !user) router.replace("/entrar?next=/checkout"); }, [loading, user, router]);
@@ -52,6 +53,7 @@ export default function CheckoutPage() {
     try { saved = JSON.parse(localStorage.getItem(key) ?? "null") ?? undefined; } catch {}
     setF({ ...EMPTY_CONTACT, ...saved?.contact });
     setPay(saved?.payment ?? "");
+    setDelivery(saved?.delivery === "pickup" ? "pickup" : "delivery");
     request.current = saved?.request;
     setLoadedKey(key);
   }, [key]);
@@ -74,7 +76,7 @@ export default function CheckoutPage() {
     });
   }, []);
 
-  const shipping = fees === undefined ? null : consolidatedShippingFee(fees, f.province);
+  const shipping = fees === undefined ? null : delivery === "pickup" ? 0 : flatShippingFee(fees);
 
   async function placeOrder() {
     if (lock.current || finished.current || !key || key !== loadedKey || !pay || shipping === null) return false;
@@ -84,7 +86,7 @@ export default function CheckoutPage() {
       p_items: checkoutLines(items),
       p_contact_name: f.name.trim(), p_contact_phone: f.phone.trim(),
       p_address: { province: f.province, city: f.city.trim(), neighborhood: f.neighborhood.trim(), street: f.street.trim(), reference: f.ref.trim(), ...(f.pin ? { map_pin: f.pin } : {}) },
-      p_payment_method: pay, p_delivery: {}, p_notes: f.notes.trim() || null,
+      p_payment_method: pay, p_delivery: { method: delivery }, p_notes: f.notes.trim() || null,
     };
     try {
       const basket = JSON.stringify(order.p_items);
@@ -132,15 +134,32 @@ export default function CheckoutPage() {
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Finalizar compra</h1>
           <p className="mt-1 text-sm text-ink/65">Indique onde entregar e escolha como pagar.</p>
         </div>
+        <section className="card space-y-3 p-4 sm:p-5">
+          <h2 className="text-lg font-extrabold tracking-tight">Como quer receber?</h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${delivery === "delivery" ? "border-neutral-950 bg-mist" : "border-line bg-white hover:border-neutral-900/25"}`}>
+              <input type="radio" name="delivery" className="size-4 shrink-0 accent-neutral-950" checked={delivery === "delivery"} onChange={() => setDelivery("delivery")} />
+              <Truck aria-hidden className="size-6 shrink-0 text-ink/70" />
+              <span className="min-w-0"><span className="block text-sm font-bold leading-tight">Entrega ao domicílio</span><span className="block text-xs text-ink/60">{fees === undefined ? "…" : `${kz(flatShippingFee(fees))} · uma só entrega, mesmo de várias lojas`}</span></span>
+            </label>
+            {(!fees || pickupEnabled(fees)) && <label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${delivery === "pickup" ? "border-neutral-950 bg-mist" : "border-line bg-white hover:border-neutral-900/25"}`}>
+              <input type="radio" name="delivery" className="size-4 shrink-0 accent-neutral-950" checked={delivery === "pickup"} onChange={() => setDelivery("pickup")} />
+              <Store aria-hidden className="size-6 shrink-0 text-ink/70" />
+              <span className="min-w-0"><span className="block text-sm font-bold leading-tight">Levantar na loja</span><span className="block text-xs text-ink/60">Grátis · Luanda, ponto combinado depois da confirmação</span></span>
+            </label>}
+          </div>
+        </section>
         <section className="card space-y-4 p-4 sm:p-5">
-          <h2 className="text-lg font-extrabold tracking-tight">Contacto e morada</h2>
+          <h2 className="text-lg font-extrabold tracking-tight">{delivery === "pickup" ? "Contacto" : "Contacto e morada"}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label><span className="label">Nome completo</span><input required autoComplete="name" value={f.name} onChange={set("name")} className="input" /></label>
             <label><span className="label">Telefone</span><input required type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} className="input" /></label>
-            <label><span className="label">Província</span><select autoComplete="address-level1" value={f.province} onChange={set("province")} className="input">{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></label>
-            <label><span className="label">Município</span><input required autoComplete="address-level2" value={f.city} onChange={set("city")} className="input" /></label>
-            <label><span className="label">Bairro</span><input required autoComplete="address-level3" value={f.neighborhood} onChange={set("neighborhood")} className="input" /></label>
-            <label><span className="label">Morada ou ponto de referência</span><input required autoComplete="street-address" value={f.street} onChange={set("street")} className="input" /></label>
+            {delivery === "delivery" && <>
+              <label><span className="label">Província</span><select autoComplete="address-level1" value={f.province} onChange={set("province")} className="input">{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></label>
+              <label><span className="label">Município</span><input required={delivery === "delivery"} autoComplete="address-level2" value={f.city} onChange={set("city")} className="input" /></label>
+              <label><span className="label">Bairro</span><input required={delivery === "delivery"} autoComplete="address-level3" value={f.neighborhood} onChange={set("neighborhood")} className="input" /></label>
+              <label><span className="label">Morada ou ponto de referência</span><input required={delivery === "delivery"} autoComplete="street-address" value={f.street} onChange={set("street")} className="input" /></label>
+            </>}
           </div>
           <details className="group border-t border-line pt-3">
             <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold">Adicionar localização ou nota (opcional)<ChevronDown aria-hidden className="size-4 group-open:rotate-180" /></summary>
@@ -194,7 +213,7 @@ export default function CheckoutPage() {
           ))}
         </ul>
         <div className="flex justify-between text-sm"><span className="text-ink/60">Produtos</span><span>{kz(subtotal)}</span></div>
-        <div className="flex justify-between gap-2 text-sm"><span className="min-w-0 text-ink/60">Entrega (todas as lojas numa só entrega)</span><span className="shrink-0">{shipping === null ? "—" : shipping ? kz(shipping) : "Grátis"}</span></div>
+        <div className="flex justify-between gap-2 text-sm"><span className="min-w-0 text-ink/60">{delivery === "pickup" ? "Levantar na loja" : "Entrega (uma só entrega, todas as lojas)"}</span><span className="shrink-0">{shipping === null ? "—" : shipping ? kz(shipping) : "Grátis"}</span></div>
         <div className="flex items-baseline justify-between border-t border-neutral-900/10 pt-3 text-xl font-extrabold tracking-tight"><span>Total</span><span>{shipping === null ? "—" : kz(subtotal + shipping)}</span></div>
         {shippingError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">Não foi possível calcular a entrega. Volte a carregar a página.</p>}
         {err && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}

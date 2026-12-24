@@ -64,6 +64,8 @@ export async function getProducts(o: Opts = {}): Promise<{ products: Product[]; 
   if (o.noServices) q = q.not("stores.store_type", "in", `(${SERVICE_TYPES.join(",")})`);
   if (o.min) q = q.gte("price", o.min);
   if (o.max) q = q.lte("price", o.max);
+  // Produtos carregados pela administração aparecem sempre primeiro.
+  q = q.order("admin_pinned_at", { ascending: false, nullsFirst: false });
   switch (o.sort) {
     case "preco_asc": q = q.order("price"); break;
     case "preco_desc": q = q.order("price", { ascending: false }); break;

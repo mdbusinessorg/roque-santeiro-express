@@ -21,7 +21,6 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
         onTouchStart={(e) => { startX.current = e.touches[0].clientX; }}
         onTouchEnd={(e) => { if (startX.current === null || n < 2) return; const dx = e.changedTouches[0].clientX - startX.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); startX.current = null; }}
       >
-        <div aria-hidden className="absolute inset-x-[14%] bottom-[9%] h-[12%] rounded-[50%] border border-neutral-900/10 bg-gradient-to-b from-ink/[0.06] to-transparent shadow-[0_18px_30px_-18px_rgba(17,17,19,0.45)]" />
         <AnimatePresence mode="popLayout" initial={false} custom={dir}>
           <motion.img
             key={images[i]}
@@ -36,7 +35,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
             }}
             initial="enter" animate="center" exit="exit"
             transition={{ type: "spring", stiffness: 170, damping: 22, mass: 0.9 }}
-            className="relative h-full w-full object-contain p-8 pb-[16%] drop-shadow-[0_20px_25px_rgba(17,17,19,0.18)]"
+            className="relative h-full w-full object-cover"
           />
         </AnimatePresence>
         {n > 1 && (
@@ -57,7 +56,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
           {images.map((src, k) => (
             <button type="button" key={k} onClick={() => pick(k)} aria-label={`Ver miniatura ${k + 1}`} aria-pressed={k === i} className={cn("h-16 w-16 shrink-0 overflow-hidden rounded-2xl border p-1.5 transition active:scale-95", k === i ? "border-neutral-900/20 bg-neutral-950" : "border-neutral-900/10 bg-white")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" className="h-full w-full rounded-xl bg-white object-contain" />
+              <img src={src} alt="" className="h-full w-full rounded-xl bg-white object-cover" />
             </button>
           ))}
         </div>

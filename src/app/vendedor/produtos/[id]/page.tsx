@@ -85,7 +85,7 @@ export default function ProductForm({ params }: { params: Promise<{ id: string }
     const sb = supabaseBrowser();
     const write = (r: Record<string, unknown>) =>
       isNew
-        ? sb.from("products").upsert({ ...r, id: productId, store_id: store.id, slug: `${slugify(f.name)}-${productId.slice(0, 8)}` })
+        ? sb.from("products").upsert({ ...r, id: productId, store_id: store.id, slug: `${slugify(f.name)}-${productId.slice(0, 8)}`, ...(store.is_official ? { admin_pinned_at: new Date().toISOString() } : {}) })
         : sb.from("products").update(r).eq("id", id).eq("store_id", store.id);
     let { error } = await write(row);
     // Colunas da migração 0020 ainda não aplicadas: grava sem elas para não bloquear o vendedor.

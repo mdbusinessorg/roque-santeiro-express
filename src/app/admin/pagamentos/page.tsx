@@ -12,7 +12,7 @@ import { WhatsAppIntents } from "@/components/admin/whatsapp-intents";
 
 type Row = {
   id: string; code: string; total: number; subtotal: number; shipping_total: number; payment_status: string; payment_method: string;
-  payment_reference: string | null; payment_proof_url: string | null; contact_name: string; contact_phone: string; created_at: string;
+  payment_reference: string | null; payment_proof_url: string | null; payment_declared_at?: string | null; contact_name: string; contact_phone: string; created_at: string;
   sub_orders: { id: string; status: string; subtotal: number; commission_amount: number; stores: { name: string };
     order_items: { id: string; image: string | null; name: string; quantity: number; line_total: number; variant_color?: string; variant_size?: string }[] }[];
 };
@@ -111,7 +111,7 @@ function PaymentWorkspace() {
 
   const load = useCallback(async () => {
     const sb = supabaseBrowser();
-    const select = "id,code,total,subtotal,shipping_total,payment_status,payment_method,payment_reference,payment_proof_url,contact_name,contact_phone,created_at,sub_orders(id,status,subtotal,commission_amount,stores(name),order_items(id,name,image,quantity,line_total,variant_color,variant_size))";
+    const select = "id,code,total,subtotal,shipping_total,payment_status,payment_method,payment_reference,payment_proof_url,payment_declared_at,contact_name,contact_phone,created_at,sub_orders(id,status,subtotal,commission_amount,stores(name),order_items(id,name,image,quantity,line_total,variant_color,variant_size))";
     let request = sb.from("orders")
       .select(store ? `${select}, scope:sub_orders!inner(store_id)` : select)
       .order("created_at", { ascending: false }).order("id").range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
@@ -246,6 +246,9 @@ function PaymentWorkspace() {
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
                 {order.payment_proof_url && <a href={order.payment_proof_url} target="_blank" rel="noreferrer" className={`${ACTION} bg-white`}><FileText aria-hidden="true" className="size-4" />Ver comprovativo</a>}
+                {order.payment_status === "awaiting_confirmation" && order.payment_declared_at && (
+                  <span className={`${ACTION} bg-amber-100 text-amber-950`}>Confirma sozinho às {new Date(+new Date(order.payment_declared_at) + 5 * 60_000).toLocaleTimeString("pt-AO", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Luanda" })}</span>
+                )}
                 {order.payment_status !== "paid" && <button disabled={busy} onClick={() => void setPay(order, "paid")} className={`${ACTION} bg-neutral-950 text-white`}>Confirmar pagamento</button>}
                 {order.payment_status !== "failed" && order.payment_status !== "paid" && <button disabled={busy} onClick={() => void setPay(order, "failed")} className={`${ACTION} bg-red-100 text-red-900`}>Pagamento falhado</button>}
                 {order.payment_status === "paid" && <button disabled={busy} onClick={() => void setPay(order, "refunded")} className={`${ACTION} bg-amber-200 text-amber-950`}>Reembolsado</button>}

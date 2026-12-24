@@ -84,7 +84,7 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
       const { error } = await supabaseBrowser().rpc("submit_payment_proof", { p_order: id, p_reference: ref.trim(), p_proof_url: url });
       if (error) throw error;
       setRef(""); clearRef(); await proofDraft.clear();
-      setMsg("Comprovativo enviado. Vamos verificar o pagamento."); await load();
+      setMsg("Comprovativo enviado. O pagamento confirma-se automaticamente em poucos minutos."); await load();
     } catch (err) { setMsg(rpcError(err as { message?: string })); }
     finally { proofLock.current = false; setBusy(false); }
   }
@@ -120,7 +120,7 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
             : <p className="rounded-xl bg-mist p-3 text-sm">Os dados de pagamento não estão disponíveis. Não envie dinheiro antes de confirmar com o <WaLink text={`Olá! Preciso dos dados de pagamento para a encomenda ${o.code}.`} className="font-semibold underline">apoio</WaLink>.</p>}
           {o.payment_method === "transfer" && <WaLink text={`Olá! Quero enviar o comprovativo da encomenda ${o.code}.`} className="text-sm font-semibold underline underline-offset-2">Enviar comprovativo pelo WhatsApp</WaLink>}
           <form onSubmit={sendProof} className="space-y-3 border-t border-line pt-4">
-            <div><h3 className="font-bold">Comprovativo de pagamento</h3><p className="mt-1 text-sm text-ink/70">Depois de pagar, indique o número da transacção para a nossa equipa verificar o pagamento.</p></div>
+            <div><h3 className="font-bold">Comprovativo de pagamento</h3><p className="mt-1 text-sm text-ink/70">Depois de pagar, indique o número da transacção. O pagamento confirma-se automaticamente 5 minutos depois do envio, salvo indicação da nossa equipa.</p></div>
             <label htmlFor="transaction-reference" className="block text-sm font-semibold">Referência ou n.º da transacção</label>
             <input id="transaction-reference" required value={ref} onChange={(e) => setRef(e.target.value)} className="input" />
             <label className="btn-ghost min-h-11 w-full min-w-0 cursor-pointer focus-within:ring-2 focus-within:ring-neutral-900"><Upload aria-hidden="true" className="size-4 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{file ? file.name : "Anexar comprovativo (foto ou PDF)"}</span><input disabled={busy} type="file" accept="image/*,application/pdf" aria-label="Anexar comprovativo (foto ou PDF)" className="sr-only" onChange={(e) => { void proofDraft.replace(Array.from(e.target.files ?? [])); e.target.value = ""; }} /></label>

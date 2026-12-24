@@ -4,10 +4,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { CartProvider } from "@/lib/cart/cart";
 import { AuthProvider } from "@/lib/auth";
-import { Header } from "@/components/layout/header";
-import { BottomNav } from "@/components/layout/bottom-nav";
-import { Footer } from "@/components/layout/footer";
+import { StorefrontChrome } from "@/components/layout/storefront-chrome";
 import { Tracker } from "@/components/tracking/tracker";
+import { VisitBeacon } from "@/components/tracking/visit-beacon";
 import { NativeBridge } from "@/components/native/native-bridge";
 import { RefCapture } from "@/components/partners/ref-capture";
 import { siteDescription, siteKeywords, siteUrl } from "@/lib/seo";
@@ -31,13 +30,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-dvh">
         <AuthProvider>
           <CartProvider>
-            <Header christmas={christmas} />
-            <main className="mx-auto w-full max-w-7xl px-3 pb-28 sm:px-5 md:pb-12">{children}</main>
-            <Footer />
-            <BottomNav />
+            <StorefrontChrome christmas={christmas}>{children}</StorefrontChrome>
             <Assistant />
             <BackgroundMusic />
             <Tracker />
+            <VisitBeacon />
             <NativeBridge />
             <RefCapture />
           </CartProvider>

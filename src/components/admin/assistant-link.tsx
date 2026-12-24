@@ -54,7 +54,7 @@ export function AssistantLink() {
         },
       };
     }}
-    className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-30 grid size-12 place-items-center rounded-full bg-neutral-950 text-white shadow-xl md:bottom-6">
+    className="fixed bottom-[calc(248px+env(safe-area-inset-bottom))] right-3 z-30 grid size-12 place-items-center rounded-full bg-neutral-950 text-white shadow-xl md:bottom-[104px] md:right-6">
     <Bell className="size-5" aria-hidden />
     {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-red-700 px-1.5 py-0.5 text-[10px] font-bold">{count > 99 ? "99+" : count}</span>}
   </NotificationPreview>;

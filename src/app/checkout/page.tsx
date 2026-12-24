@@ -119,11 +119,13 @@ export default function CheckoutPage() {
   };
   function locate() {
     if (!navigator.geolocation) { setPinStatus("Localização indisponível neste dispositivo."); return; }
-    setPinStatus("A obter localização…");
+    setPinStatus("A obter localização… aceite o pedido de permissão do navegador.");
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       setF((current) => ({ ...current, pin: `${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}` }));
-      setPinStatus("");
-    }, () => setPinStatus("Não foi possível obter a localização. Pode continuar sem ela."), { timeout: 8000 });
+      setPinStatus("Localização adicionada. O motoboy vai ver o seu ponto exacto.");
+    }, (error) => setPinStatus(error.code === error.PERMISSION_DENIED
+      ? "Permissão negada. Toque no cadeado do navegador, permita a localização e tente de novo."
+      : "Não foi possível obter a localização. Tente ao ar livre ou continue sem ela."), { timeout: 20_000, enableHighAccuracy: true, maximumAge: 30_000 });
   }
 
   return (
@@ -134,21 +136,6 @@ export default function CheckoutPage() {
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Finalizar compra</h1>
           <p className="mt-1 text-sm text-ink/65">Indique onde entregar e escolha como pagar.</p>
         </div>
-        <section className="card space-y-3 p-4 sm:p-5">
-          <h2 className="text-lg font-extrabold tracking-tight">Como quer receber?</h2>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${delivery === "delivery" ? "border-neutral-950 bg-mist" : "border-line bg-white hover:border-neutral-900/25"}`}>
-              <input type="radio" name="delivery" className="size-4 shrink-0 accent-neutral-950" checked={delivery === "delivery"} onChange={() => setDelivery("delivery")} />
-              <Truck aria-hidden className="size-6 shrink-0 text-ink/70" />
-              <span className="min-w-0"><span className="block text-sm font-bold leading-tight">Entrega ao domicílio</span><span className="block text-xs text-ink/60">{fees === undefined ? "…" : `${kz(flatShippingFee(fees))} · uma só entrega, mesmo de várias lojas`}</span></span>
-            </label>
-            {(!fees || pickupEnabled(fees)) && <label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${delivery === "pickup" ? "border-neutral-950 bg-mist" : "border-line bg-white hover:border-neutral-900/25"}`}>
-              <input type="radio" name="delivery" className="size-4 shrink-0 accent-neutral-950" checked={delivery === "pickup"} onChange={() => setDelivery("pickup")} />
-              <Store aria-hidden className="size-6 shrink-0 text-ink/70" />
-              <span className="min-w-0"><span className="block text-sm font-bold leading-tight">Levantar na loja</span><span className="block text-xs text-ink/60">Grátis · Luanda, ponto combinado depois da confirmação</span></span>
-            </label>}
-          </div>
-        </section>
         <section className="card space-y-4 p-4 sm:p-5">
           <h2 className="text-lg font-extrabold tracking-tight">{delivery === "pickup" ? "Contacto" : "Contacto e morada"}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -161,14 +148,18 @@ export default function CheckoutPage() {
               <label><span className="label">Morada ou ponto de referência</span><input required={delivery === "delivery"} autoComplete="street-address" value={f.street} onChange={set("street")} className="input" /></label>
             </>}
           </div>
+          {delivery === "delivery" && <div className="rounded-2xl border border-brand-200 bg-brand-50/60 p-3.5">
+            <p className="text-sm font-bold">Localização exacta para o motoboy <span className="font-normal text-ink/55">(opcional, recomendado)</span></p>
+            <p className="mt-0.5 text-xs text-ink/60">Com ela o motoboy chega à sua porta sem telefonar a pedir indicações.</p>
+            {f.pin
+              ? <div className="mt-2.5 flex flex-wrap items-center gap-x-4 text-sm"><span className="font-semibold text-emerald-700">✓ Localização adicionada</span><a className="font-semibold underline" href={`https://www.google.com/maps?q=${encodeURIComponent(f.pin)}`} target="_blank" rel="noreferrer">Ver no mapa</a><button type="button" className="min-h-11 underline" onClick={() => { setF((current) => ({ ...current, pin: "" })); setPinStatus(""); }}>Remover</button></div>
+              : <button type="button" onClick={locate} className="btn-primary mt-2.5 min-h-12 w-full sm:w-auto"><MapPin aria-hidden className="size-4" /> Partilhar a minha localização</button>}
+            {pinStatus && <p role="status" className="mt-1.5 text-xs font-medium text-ink/70">{pinStatus}</p>}
+          </div>}
           <details className="group border-t border-line pt-3">
-            <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold">Adicionar localização ou nota (opcional)<ChevronDown aria-hidden className="size-4 group-open:rotate-180" /></summary>
-            <div className="mt-2 space-y-3">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold">Nota para a entrega (opcional)<ChevronDown aria-hidden className="size-4 group-open:rotate-180" /></summary>
+            <div className="mt-2">
               <label><span className="label">Notas para a entrega</span><textarea value={f.notes} onChange={set("notes")} className="input min-h-16" /></label>
-              {f.pin
-                ? <div className="flex flex-wrap items-center gap-x-4 text-sm"><a className="font-semibold underline" href={`https://www.google.com/maps?q=${encodeURIComponent(f.pin)}`} target="_blank" rel="noreferrer">Ver ponto no mapa</a><button type="button" className="min-h-11 underline" onClick={() => setF((current) => ({ ...current, pin: "" }))}>Remover</button></div>
-                : <button type="button" onClick={locate} className="btn-ghost min-h-11"><MapPin aria-hidden className="size-4" /> Usar a minha localização</button>}
-              <p role="status" className="text-xs text-ink/65">{pinStatus}</p>
             </div>
           </details>
         </section>
@@ -195,6 +186,21 @@ export default function CheckoutPage() {
             <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold">Ver instruções de pagamento<ChevronDown aria-hidden className="size-4 group-open:rotate-180" /></summary>
             <div className="pb-2 pt-1"><PaymentInstructions method={pay} settings={payment} amount={subtotal + shipping} /></div>
           </details>}
+        </section>
+        <section className="card space-y-3 p-4 sm:p-5" id="entrega">
+          <h2 className="text-lg font-extrabold tracking-tight">Como quer receber?</h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${delivery === "delivery" ? "border-neutral-950 bg-mist" : "border-line bg-white hover:border-neutral-900/25"}`}>
+              <input type="radio" name="delivery" className="size-4 shrink-0 accent-neutral-950" checked={delivery === "delivery"} onChange={() => setDelivery("delivery")} />
+              <Truck aria-hidden className="size-6 shrink-0 text-ink/70" />
+              <span className="min-w-0"><span className="block text-sm font-bold leading-tight">Entrega ao domicílio</span><span className="block text-xs text-ink/60">{fees === undefined ? "…" : `${kz(flatShippingFee(fees))} · uma só entrega, mesmo de várias lojas`}</span></span>
+            </label>
+            {(!fees || pickupEnabled(fees)) && <label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${delivery === "pickup" ? "border-neutral-950 bg-mist" : "border-line bg-white hover:border-neutral-900/25"}`}>
+              <input type="radio" name="delivery" className="size-4 shrink-0 accent-neutral-950" checked={delivery === "pickup"} onChange={() => setDelivery("pickup")} />
+              <Store aria-hidden className="size-6 shrink-0 text-ink/70" />
+              <span className="min-w-0"><span className="block text-sm font-bold leading-tight">Levantar na loja</span><span className="block text-xs text-ink/60">Grátis · Luanda, ponto combinado depois da confirmação</span></span>
+            </label>}
+          </div>
         </section>
       </div>
       <aside className="card mt-4 h-fit space-y-2.5 p-4 sm:p-5 lg:sticky lg:top-36 lg:mt-[4.6rem]">

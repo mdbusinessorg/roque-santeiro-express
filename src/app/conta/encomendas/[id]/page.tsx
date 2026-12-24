@@ -81,7 +81,7 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
     try {
       const url = file ? await uploadMedia(file, "comprovativos", { allowPdf: true }) : null;
       track("AddPaymentInfo", { value: Number(o?.total ?? 0), currency: "AOA", payment_type: o?.payment_method });
-      const { error } = await supabaseBrowser().rpc("submit_payment_proof", { p_order: id, p_reference: ref.trim(), p_proof_url: url });
+      const { error } = await supabaseBrowser().rpc("submit_payment_proof", { p_order: id, p_reference: ref.trim() || (file ? file.name : ""), p_proof_url: url });
       if (error) throw error;
       setRef(""); clearRef(); await proofDraft.clear();
       setMsg("Comprovativo enviado. O pagamento confirma-se automaticamente em poucos minutos."); await load();
@@ -120,13 +120,16 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
             : <p className="rounded-xl bg-mist p-3 text-sm">Os dados de pagamento não estão disponíveis. Não envie dinheiro antes de confirmar com o <WaLink text={`Olá! Preciso dos dados de pagamento para a encomenda ${o.code}.`} className="font-semibold underline">apoio</WaLink>.</p>}
           {o.payment_method === "transfer" && <WaLink text={`Olá! Quero enviar o comprovativo da encomenda ${o.code}.`} className="text-sm font-semibold underline underline-offset-2">Enviar comprovativo pelo WhatsApp</WaLink>}
           <form onSubmit={sendProof} className="space-y-3 border-t border-line pt-4">
-            <div><h3 className="font-bold">Comprovativo de pagamento</h3><p className="mt-1 text-sm text-ink/70">Depois de pagar, indique o número da transacção. O pagamento confirma-se automaticamente 5 minutos depois do envio, salvo indicação da nossa equipa.</p></div>
-            <label htmlFor="transaction-reference" className="block text-sm font-semibold">Referência ou n.º da transacção</label>
-            <input id="transaction-reference" required value={ref} onChange={(e) => setRef(e.target.value)} className="input" />
-            <label className="btn-ghost min-h-11 w-full min-w-0 cursor-pointer focus-within:ring-2 focus-within:ring-neutral-900"><Upload aria-hidden="true" className="size-4 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{file ? file.name : "Anexar comprovativo (foto ou PDF)"}</span><input disabled={busy} type="file" accept="image/*,application/pdf" aria-label="Anexar comprovativo (foto ou PDF)" className="sr-only" onChange={(e) => { void proofDraft.replace(Array.from(e.target.files ?? [])); e.target.value = ""; }} /></label>
+            <div><h3 className="font-bold">Enviar comprovativo</h3><p className="mt-1 text-sm text-ink/70">Fotografe ou carregue o comprovativo. O pagamento confirma-se automaticamente 5 minutos depois do envio, salvo indicação da nossa equipa.</p></div>
+            <label className={`flex min-h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition focus-within:ring-2 focus-within:ring-neutral-900 ${file ? "border-emerald-500 bg-emerald-50/60" : "border-neutral-900/25 bg-mist hover:border-neutral-900/50 active:bg-neutral-900/[0.06]"}`}>
+              {file
+                ? <><span className="grid size-11 place-items-center rounded-full bg-emerald-600 text-white"><Upload aria-hidden="true" className="size-5" /></span><span className="max-w-full text-sm font-bold [overflow-wrap:anywhere]">{file.name}</span><span className="text-xs font-medium text-ink/60">Toque para trocar o ficheiro</span></>
+                : <><span className="grid size-11 place-items-center rounded-full bg-neutral-950 text-white"><Upload aria-hidden="true" className="size-5" /></span><span className="text-sm font-bold">Toque para fotografar ou carregar</span><span className="text-xs font-medium text-ink/60">Foto ou PDF do comprovativo — não precisa de escrever referência</span></>}
+              <input disabled={busy} type="file" accept="image/*,application/pdf" aria-label="Carregar comprovativo (foto ou PDF)" className="sr-only" onChange={(e) => { void proofDraft.replace(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+            </label>
             {file && <button type="button" disabled={busy} className="text-sm underline" onClick={() => void proofDraft.clear()}>Remover comprovativo</button>}
             {proofDraft.error && <p role="alert" className="text-sm text-red-700">{proofDraft.error}</p>}
-            <button disabled={busy || !proofDraft.ready} className="btn-primary min-h-11 w-full">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Enviar comprovativo</button>
+            <button disabled={busy || !proofDraft.ready || !file} className="btn-primary min-h-13 w-full py-3.5 text-base">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{busy ? "A enviar…" : "Enviar comprovativo"}</button>
           </form>
         </section>
       )}

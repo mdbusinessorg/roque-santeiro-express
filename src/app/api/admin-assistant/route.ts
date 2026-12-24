@@ -39,6 +39,35 @@ async function summarize(counts: Record<string, number>) {
   return fallback;
 }
 
+
+const CASH_KINDS: Record<string, string[]> = {
+  sale: ["vendi", "venda", "vendemos", "saiu", "vendido"],
+  income: ["entrada", "entrou", "recebi", "recebemos", "recebimento"],
+  expense: ["gastei", "gasto", "pagamento de", "paguei", "despesa", "saiu caixa"],
+  purchase: ["comprei", "compra", "compramos", "stock", "mercadoria", "reposicao", "repusemos"],
+};
+
+function parseCashCommand(command: string): { kind: string; amount: number; note: string } | null {
+  const text = command.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const read = (raw: string) => Number(raw.replace(/[\s.]/g, "").replace(",", "."));
+  const afterPor = text.match(/por\s+(\d(?:[\d\s.,]*\d)?)/);
+  const explicit = text.match(/(\d(?:[\d\s.,]*\d)?)\s*(?:kz|kwanzas?|aoa)/);
+  let amount = 0;
+  if (explicit) amount = read(explicit[1]);
+  else if (afterPor) amount = read(afterPor[1]);
+  else {
+    const all = [...text.matchAll(/\d(?:[\d\s.,]*\d)?/g)].map((m) => read(m[0])).filter((n) => n > 0);
+    amount = all.length ? Math.max(...all) : 0;
+  }
+  if (!amount || amount <= 0) return null;
+  let kind = "";
+  for (const [k, verbs] of Object.entries(CASH_KINDS)) {
+    if (verbs.some((v) => text.includes(v))) { kind = k; break; }
+  }
+  if (!kind) return null;
+  return { kind, amount, note: command.trim().slice(0, 300) };
+}
+
 export async function GET(req: Request) {
   const auth = await authorize(req);
   if (auth.error) return auth.error;
@@ -66,6 +95,34 @@ export async function POST(req: Request) {
     const { data, error } = await auth.db.rpc("admin_assistant_feed");
     if (error) return json({ error: "Não foi possível consultar a actividade." }, 500);
     return json({ proposal: proposeMovement(body.command, (data as MovementFeed).items) });
+  }
+  if (body?.type === "cash_propose" && typeof body.command === "string" && body.command.length <= 300) {
+    let parsed = parseCashCommand(body.command);
+    if (!parsed && process.env.GROQ_API_KEY) {
+      try {
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST", signal: AbortSignal.timeout(6000),
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+          body: JSON.stringify({ model: "llama-3.1-8b-instant", max_completion_tokens: 150, temperature: 0,
+            messages: [
+              { role: "system", content: "Extrai um movimento de caixa de uma frase em português de Angola. Responde só JSON válido: {\"kind\": \"sale\"|\"income\"|\"expense\"|\"purchase\", \"amount\": número em kwanzas sem separadores, \"note\": descrição curta}. kind: sale=venda na loja, income=outra entrada de dinheiro, expense=gasto/despesa, purchase=compra de stock/mercadoria. Se não perceberes o valor ou o tipo, responde {\"kind\": \"\"}. " },
+              { role: "user", content: body.command },
+            ], response_format: { type: "json_object" } }),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const out = JSON.parse(String(data.choices?.[0]?.message?.content ?? "{}"));
+          const amount = Number(out.amount);
+          if (["sale", "income", "expense", "purchase"].includes(out.kind) && amount > 0) parsed = { kind: out.kind, amount, note: String(out.note ?? body.command).slice(0, 300) };
+        }
+      } catch {}
+    }
+    return json({ cash: parsed });
+  }
+  if (body?.type === "cash_record" && ["sale", "income", "expense", "purchase"].includes(body.kind) && Number(body.amount) > 0) {
+    const { data, error } = await auth.db.rpc("record_cash_movement", { p_kind: body.kind, p_amount: Number(body.amount), p_note: typeof body.note === "string" ? body.note.slice(0, 300) : "" });
+    if (error) return json({ error: "Não foi possível registar o movimento." }, 500);
+    return json({ ok: true, id: data });
   }
   if (body?.type !== "approve" || typeof body.action !== "string" || !Object.hasOwn(actionLabels, body.action) || typeof body.id !== "string" || !uuid.test(body.id)) return json({ error: "Pedido inválido." }, 400);
   const { data, error } = await auth.db.rpc("admin_assistant_approve", { p_action: body.action, p_id: body.id, p_note: typeof body.note === "string" ? body.note.slice(0, 500) : null });

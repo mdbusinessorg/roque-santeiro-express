@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "@/components/ui/native-link";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Bike, CheckCircle2, ClipboardList, Clock3, Package, Store, Wallet, XCircle } from "lucide-react";
+import { ArrowRight, Bike, CheckCircle2, ClipboardList, Clock3, Eye, Package, Store, Wallet, XCircle } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { rpcError } from "@/lib/rpc-error";
 import { sendServerPurchase } from "@/lib/tracking";
@@ -11,6 +11,9 @@ import { PAY_METHOD, kz } from "@/lib/utils";
 import { AdminShell } from "@/components/admin/admin-shell";
 
 type Metrics = { pending: number; pending_amount: number; paid_month: number; average_hours: number | null; monthly: { month: string; received: number }[] };
+type Visit = { anon: string; path: string; source: string; created_at: string };
+type CashRow = { kind: string; amount: number; note: string; created_at: string };
+const SOURCE_LABELS: Record<string, string> = { google: "Google", pesquisa: "Outros motores", facebook: "Facebook", instagram: "Instagram", whatsapp: "WhatsApp", tiktok: "TikTok", directo: "Directo", outro: "Outros" };
 type PendingOrder = {
   id: string; code: string; total: number; payment_method: string; payment_reference: string | null;
   payment_proof_url: string | null; payment_declared_at: string | null; contact_name: string; created_at: string;
@@ -83,6 +86,8 @@ function Dashboard() {
   const [deliveries, setDeliveries] = useState<number | null>(null);
   const [pendingStores, setPendingStores] = useState<number | null>(null);
   const [awaiting, setAwaiting] = useState<PendingOrder[] | null>(null);
+  const [visits, setVisits] = useState<Visit[] | null>(null);
+  const [cash, setCash] = useState<CashRow[] | null>(null);
   const [busy, setBusy] = useState<string>();
   const [msg, setMsg] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -98,6 +103,13 @@ function Dashboard() {
       sb.from("orders").select("id,code,total,payment_method,payment_reference,payment_proof_url,payment_declared_at,contact_name,created_at")
         .eq("payment_status", "awaiting_confirmation").order("payment_declared_at", { ascending: true, nullsFirst: false }).limit(5),
     ]);
+    const ago = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    const [v, c] = await Promise.all([
+      sb.from("page_views").select("anon,path,source,created_at").gte("created_at", ago).order("created_at", { ascending: false }).limit(5000),
+      sb.from("cash_movements").select("kind,amount,note,created_at").order("created_at", { ascending: false }).limit(200),
+    ]);
+    setVisits((v.data as Visit[]) ?? []);
+    setCash((c.data as CashRow[]) ?? []);
     setMetrics(m.data as Metrics | null);
     setOrdersMonth(count.count ?? 0);
     setDeliveries(deliv.count ?? 0);
@@ -124,6 +136,21 @@ function Dashboard() {
     setBusy(undefined);
     if (!error) void load();
   }
+
+  const now = Date.now();
+  const day = 86_400_000;
+  const inWindow = (iso: string, ms: number) => now - +new Date(iso) < ms;
+  const visitorsIn = (ms: number) => new Set((visits ?? []).filter((v) => inWindow(v.created_at, ms)).map((v) => v.anon)).size;
+  const viewsIn = (ms: number) => (visits ?? []).filter((v) => inWindow(v.created_at, ms)).length;
+  const bySource = Object.entries((visits ?? []).reduce((acc, v) => {
+    acc[v.source] = (acc[v.source] ?? 0) + 1;
+    return acc;
+  }, {} as Record<string, number>)).sort((a, b) => b[1] - a[1]);
+  const sourceTotal = Math.max(1, bySource.reduce((t, [, n]) => t + n, 0));
+  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+  const cashMonth = (cash ?? []).filter((c) => +new Date(c.created_at) >= +monthStart);
+  const cashIn = cashMonth.filter((c) => c.kind === "sale" || c.kind === "income").reduce((t, c) => t + Number(c.amount), 0);
+  const cashOut = cashMonth.filter((c) => c.kind === "expense" || c.kind === "purchase").reduce((t, c) => t + Number(c.amount), 0);
 
   const received = metrics?.monthly?.length ? metrics.monthly[metrics.monthly.length - 1].received : 0;
   const receivedShown = useCountUp(Math.round(received));
@@ -188,6 +215,51 @@ function Dashboard() {
             <h2 className="text-base font-extrabold tracking-tight">Recebido nos últimos 6 meses</h2>
             <p className="text-xs text-stone-500">{metrics ? kz(metrics.monthly.reduce((t, m) => t + m.received, 0)) : "—"} no total</p>
             <MiniChart data={metrics?.monthly ?? []} />
+          </section>
+          <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200/80 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-extrabold tracking-tight">Visitas ao site</h2>
+              <Eye aria-hidden className="size-4 text-stone-400" />
+            </div>
+            {!visits ? <p className="mt-2 text-sm text-stone-500">A carregar…</p> : (
+              <>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  {([["Hoje", day], ["7 dias", 7 * day], ["30 dias", 30 * day]] as const).map(([label, ms]) => (
+                    <div key={label} className="rounded-xl bg-stone-50 px-1 py-2.5 ring-1 ring-stone-200/60">
+                      <p className="text-xl font-extrabold tabular-nums">{visitorsIn(ms)}</p>
+                      <p className="text-[10.5px] font-semibold text-stone-500">{label} · {viewsIn(ms)} páginas</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs font-bold text-stone-500">De onde vêm (30 dias)</p>
+                {!bySource.length && <p className="mt-1.5 text-xs text-stone-400">Ainda sem visitas registadas — a contagem começou agora.</p>}
+                <ul className="mt-1.5 space-y-1.5">
+                  {bySource.slice(0, 6).map(([source, n]) => (
+                    <li key={source} className="flex items-center gap-2 text-xs">
+                      <span className="w-20 shrink-0 font-semibold">{SOURCE_LABELS[source] ?? source}</span>
+                      <span className="h-2 min-w-1 rounded-full bg-red-700/85" style={{ width: `${Math.max(4, (n / sourceTotal) * 100)}%` }} />
+                      <span className="shrink-0 tabular-nums text-stone-500">{n}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+          <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200/80 sm:p-5">
+            <h2 className="text-base font-extrabold tracking-tight">Caixa da loja física</h2>
+            <p className="text-xs text-stone-500">Movimentos registados no assistente este mês</p>
+            {!cash ? <p className="mt-2 text-sm text-stone-500">A carregar…</p> : (
+              <>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-emerald-50 px-1 py-2.5 ring-1 ring-emerald-200/60"><p className="text-sm font-extrabold tabular-nums text-emerald-800">{kz(cashIn)}</p><p className="text-[10.5px] font-semibold text-emerald-700">Entradas</p></div>
+                  <div className="rounded-xl bg-red-50 px-1 py-2.5 ring-1 ring-red-200/60"><p className="text-sm font-extrabold tabular-nums text-red-800">{kz(cashOut)}</p><p className="text-[10.5px] font-semibold text-red-700">Saídas</p></div>
+                  <div className="rounded-xl bg-stone-50 px-1 py-2.5 ring-1 ring-stone-200/60"><p className="text-sm font-extrabold tabular-nums">{kz(cashIn - cashOut)}</p><p className="text-[10.5px] font-semibold text-stone-500">Saldo</p></div>
+                </div>
+                <Link href="/admin/assistente" className="mt-3 flex items-center justify-between gap-2 rounded-xl px-2 py-2 text-sm font-semibold hover:bg-stone-50">
+                  <span>Registar venda ou gasto da loja</span><ArrowRight aria-hidden className="size-4 shrink-0 text-stone-400" />
+                </Link>
+              </>
+            )}
           </section>
           <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200/80 sm:p-5">
             <h2 className="text-base font-extrabold tracking-tight">Atenção</h2>

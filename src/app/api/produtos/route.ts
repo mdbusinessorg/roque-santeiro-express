@@ -12,6 +12,7 @@ export async function GET(req: Request) {
     category: sp.get("categoria") || undefined,
     sort: sp.get("ordem") || undefined,
     deals: sp.get("ofertas") === "1",
+    noServices: sp.get("semServicos") === "1",
     min: Number(sp.get("min")) || undefined,
     max: Number(sp.get("max")) || undefined,
     page,

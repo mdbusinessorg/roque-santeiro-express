@@ -17,6 +17,7 @@ import { CLASSIC_HERO_CARD_SLUGS, heroProductSlug } from "@/lib/home-merchandisi
 import { BRAND_ALTERNATE_NAMES } from "@/lib/brand-search";
 import { isOnRequest } from "@/lib/product-availability";
 import { ShoppingGuideLinks } from "@/components/store/shopping-guide-links";
+import { InfiniteCatalog } from "@/components/store/infinite-catalog";
 
 export const revalidate = 60;
 export const metadata = pageMetadata("Roque Santeiro Express — Compras online em Angola", siteDescription, "/", "/logo.png");
@@ -124,6 +125,10 @@ export default async function Home() {
       <RecoRail kind="for_you" title="Recomendados para si" subtitle="Com base no que vê e compra" />
       <RecoRail kind="popular_week" title="Populares esta semana" subtitle="Mais procurados nos últimos 7 dias" />
       <RecoRail kind="top_rated" title="Mais bem avaliados" subtitle="Ranking por avaliações verificadas" href="/pesquisa?ordem=avaliacao" />
+
+      <Section title="Explorar tudo" subtitle="Do mais barato ao mais caro — desce para ver mais" href="/pesquisa">
+        <InfiniteCatalog initial={all.products.slice(0, 20)} total={all.total} query={{ semServicos: "1" }} />
+      </Section>
 
       <section aria-labelledby="seller-heading" className="mt-8 overflow-hidden rounded-[1.4rem] bg-neutral-950 p-5 text-white sm:p-8 lg:p-10">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-12">

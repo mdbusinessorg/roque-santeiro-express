@@ -39,6 +39,36 @@ type Opts = { q?: string; category?: string; store?: string; storeSlug?: string;
 export async function getProducts(o: Opts = {}): Promise<{ products: Product[]; total: number }> {
   const limit = o.limit ?? 20;
   const page = Math.max(1, o.page ?? 1);
+  // Feed predefinido (sem pesquisa nem ordenação explícita): baratos primeiro mas variados,
+  // intercalando categorias via RPC products_feed_ids.
+  if (!o.q && !o.sort) {
+    const { data: idsRows, error } = await supabasePublic().rpc("products_feed_ids", {
+      p_category: o.category ?? null,
+      p_store: o.store ?? null,
+      p_store_slug: o.storeSlug ?? null,
+      p_deals: o.deals ?? false,
+      p_featured: o.featured ?? false,
+      p_sponsored: o.sponsored ?? false,
+      p_audience: o.audience ?? null,
+      p_store_type: o.storeType ?? null,
+      p_no_services: o.noServices ?? false,
+      p_min: o.min ?? null,
+      p_max: o.max ?? null,
+      p_limit: limit,
+      p_offset: (page - 1) * limit,
+    });
+    if (!error && idsRows) {
+      const rows = idsRows as { id: string; pos: number; total: number }[];
+      const ids = rows.map((r) => r.id);
+      const total = rows[0]?.total ?? 0;
+      if (!ids.length) return { products: [], total };
+      const { data } = await supabasePublic().from("products").select(PRODUCT_SELECT).in("id", ids).eq("status", "active").eq("stores.status", "approved");
+      const byId = new Map(((data as Product[]) ?? []).map((p) => [p.id, p]));
+      const products = ids.map((id) => byId.get(id)).filter((p): p is Product => Boolean(p));
+      return { products, total };
+    }
+    // Se o RPC falhar, cai no caminho clássico abaixo.
+  }
   let q = supabasePublic().from("products").select(PRODUCT_SELECT, { count: "exact" }).eq("status", "active").eq("stores.status", "approved");
   if (o.q) {
     const raw = o.q.replace(/[,%()\"]/g, " ");

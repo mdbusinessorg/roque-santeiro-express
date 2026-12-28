@@ -114,6 +114,17 @@ export async function getProduct(slug: string): Promise<Product | null> {
   return data as Product | null;
 }
 
+export async function getRoqueStockOffers(): Promise<Product[]> {
+  const { data } = await supabasePublic().from("products").select(PRODUCT_SELECT)
+    .eq("status", "active").eq("stores.slug", "roque-santeiro-express")
+    .eq("stores.is_official", true).eq("stores.status", "approved")
+    .like("slug", "roque-stock-%").not("admin_pinned_at", "is", null)
+    .order("price").order("slug");
+  return ((data as Product[]) ?? []).filter(p => p.variants?.length
+    ? p.variants.some(v => (v.stock ?? p.stock) > 0)
+    : p.stock > 0);
+}
+
 export type ProductEngagement = { views: number; clicks: number; carts: number; wishlists: number };
 export async function getProductEngagement(productId: string): Promise<ProductEngagement> {
   const { data } = await supabasePublic().rpc("product_engagement", { p_product: productId });

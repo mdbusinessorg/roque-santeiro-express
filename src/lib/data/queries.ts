@@ -118,7 +118,7 @@ export async function getRoqueStockOffers(): Promise<Product[]> {
   const { data } = await supabasePublic().from("products").select(PRODUCT_SELECT)
     .eq("status", "active").eq("stores.slug", "roque-santeiro-express")
     .eq("stores.is_official", true).eq("stores.status", "approved")
-    .like("slug", "roque-stock-%").not("admin_pinned_at", "is", null)
+    .not("admin_pinned_at", "is", null)
     .order("price").order("slug");
   return ((data as Product[]) ?? []).filter(p => p.variants?.length
     ? p.variants.some(v => (v.stock ?? p.stock) > 0)

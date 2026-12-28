@@ -21,13 +21,15 @@ export const revalidate = 60;
 export const metadata = pageMetadata("Roque Santeiro Express — Compras online em Angola", siteDescription, "/", "/logo.png");
 metadata.title = { absolute: "Roque Santeiro Express — Compras online em Angola" };
 
+// A página inicial salta os artigos de cêntimos (papelaria avulsa, consumíveis).
+const HOME_MIN_PRICE = 1500;
 const available = (p: Product) => p.stock > 0 || isOnRequest(p);
 const mixAvailableFirst = (products: Product[]) => [...mixByPrice(products.filter(available)), ...mixByPrice(products.filter((p) => !available(p)))];
 
 export default async function Home() {
   const [allCats, all, deals, fresh, featured, stockOffers, merchandising, christmas] = await Promise.all([
     getCategories(),
-    getProducts({ limit: 160, noServices: true }),
+    getProducts({ limit: 160, noServices: true, min: HOME_MIN_PRICE }),
     getProducts({ deals: true, limit: 12, noServices: true }),
     getProducts({ sort: "novos", limit: 8, noServices: true }),
     getProducts({ featured: true, limit: 14, noServices: true }),
@@ -55,6 +57,7 @@ export default async function Home() {
   const isGadget = (p: Product) => gadgetSlugs.includes(p.categories?.slug ?? "");
   const gadgets = mixAvailableFirst(all.products.filter(isGadget).sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)));
   const mixed = mixAvailableFirst(allProducts);
+  const promoIds = new Set(stockOffers.map((p) => p.id));
   const toysCategory = allCats.find((c) => c.slug === "brinquedos");
   const toys = christmas && toysCategory ? (await getProducts({ category: toysCategory.id, limit: 100 })).products : [];
   const gifts = christmas ? mixByPrice([...toys.filter((p) => available(p) && p.images?.[0]), ...mixed.filter((p) =>
@@ -73,16 +76,9 @@ export default async function Home() {
         ],
       }} />
       <Hero featured={featuredProducts} all={allProducts} deals={dealProducts} fresh={freshProducts} cats={cats} custom={merchandising.hero} bannerProducts={bannerProducts} classic={{ audio, arrival }} />
-      {stockOffers.length > 0 && (
-        <section aria-labelledby="roque-promo-title" className="mt-5 min-w-0 rounded-3xl border border-red-900/10 bg-red-50 p-3 sm:p-5">
-          <div className="mb-4 px-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-800 px-3 py-1 text-xs font-bold text-white"><Zap aria-hidden className="size-3.5" /> Stock próprio</span>
-            <h2 id="roque-promo-title" className="mt-2 text-2xl font-black tracking-tight text-red-950">Super Promoção Roque</h2>
-            <p className="mt-1 text-sm text-red-950/75">Produtos da nossa loja, do mais barato ao mais caro.</p>
-          </div>
-          <ProductGrid products={stockOffers} />
-        </section>
-      )}
+      <Section title="Ofertas para si" subtitle="As melhores escolhas de hoje, com entrega em Luanda" href="/pesquisa">
+        <RevealGrid products={[...stockOffers, ...mixed.filter((p) => !promoIds.has(p.id))].slice(0, 24)} />
+      </Section>
       <TrustMarquee />
       {gadgets.length >= 4 && (
         <Section title="Gadgets e tecnologia" subtitle="Telemóveis, áudio, power banks e acessórios" href="/categoria/informatica">
@@ -105,9 +101,6 @@ export default async function Home() {
           id: p.id, title: p.name, subtitle: kz(p.price), image: p.images[0], alt: p.name, href: `/produto/${p.slug}`, cta: "Ver produto",
         }))} />
       </Section>
-      <Section title="Para si" subtitle="Produtos de várias lojas, misturados" href="/pesquisa">
-        <RevealGrid products={mixed.slice(0, 20)} />
-      </Section>
       <QuadCards products={allProducts} />
 
       <Section title={<span className="flex items-center gap-2"><Zap className="h-5 w-5 fill-brand-600 text-brand-600" />Ofertas relâmpago</span>} subtitle="Descontos reais por tempo limitado" href="/pesquisa?ofertas=1">
@@ -124,7 +117,7 @@ export default async function Home() {
       <RecoRail kind="top_rated" title="Mais bem avaliados" subtitle="Ranking por avaliações verificadas" href="/pesquisa?ordem=avaliacao" />
 
       <Section title="Explorar tudo" subtitle="Do mais barato ao mais caro — desce para ver mais" href="/pesquisa">
-        <InfiniteCatalog initial={all.products.slice(0, 20)} total={all.total} query={{ semServicos: "1" }} />
+        <InfiniteCatalog initial={all.products.slice(0, 20)} total={all.total} query={{ semServicos: "1", min: String(HOME_MIN_PRICE) }} />
       </Section>
 
       <section aria-labelledby="seller-heading" className="mt-8 overflow-hidden rounded-[1.4rem] bg-neutral-950 p-5 text-white sm:p-8 lg:p-10">

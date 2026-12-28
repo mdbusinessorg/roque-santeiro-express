@@ -73,6 +73,7 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={p.images?.[0]} alt={p.name} loading="lazy" className="h-full w-full object-cover" />
           {off > 0 && <span className="absolute left-2 top-2 rounded-md bg-promo px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">Promoção -{off}%</span>}
+          {off <= 0 && p.admin_pinned_at && p.stores?.is_official && <span className="absolute left-2 top-2 rounded-md bg-promo px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">Super promoção</span>}
           {p.sponsored && <span className="glass absolute right-14 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-ink/70">Patrocinado</span>}
         </Link>
         <div className="absolute right-2 top-2 flex flex-col gap-1.5">

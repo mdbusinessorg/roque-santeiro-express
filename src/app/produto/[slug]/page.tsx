@@ -1,9 +1,9 @@
 import Link from "@/components/ui/native-link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { BadgeCheck, MapPin, MessageCircle, RotateCcw, ShieldCheck, Star, Truck, Mic } from "lucide-react";
+import { BadgeCheck, MapPin, MessageCircle, RotateCcw, ShieldCheck, Star, Store as StoreIcon, Truck, Mic } from "lucide-react";
 import { getProduct, getProductEngagement, getStore } from "@/lib/data/queries";
-import { DELIVERY, discountPct, kz } from "@/lib/utils";
+import { discountPct, kz } from "@/lib/utils";
 import { VariantGallery, VariantSelection } from "@/components/store/variant-selection";
 import { ProductActions } from "@/components/store/product-actions";
 import { ProductEngagement } from "@/components/store/product-engagement";
@@ -86,7 +86,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             {p.rating_count > 0 && (
               <p className="mt-2 flex items-center gap-1 text-sm text-ink/60">
                 {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`h-4 w-4 ${n <= Math.round(p.rating) ? "fill-amber-400 text-amber-400" : "text-ink/20"}`} />)}
-                <a href="#avaliacoes" className="ml-1 hover:text-brand-600">{Number(p.rating).toFixed(1)} · {p.rating_count} avaliações{p.sold_count > 0 && ` · ${p.sold_count} vendidos`}</a>
+                <a href="#avaliacoes" className="ml-1 hover:text-brand-600">{Number(p.rating).toFixed(1)} · {p.rating_count} avaliações{p.sold_count > 0 && ` · ${p.sold_count} ${p.sold_count === 1 ? "vendido" : "vendidos"}`}</a>
               </p>
             )}
             {!p.variants?.length && <div className="mt-3 flex items-end gap-2">
@@ -132,14 +132,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <StorePortrait store={store} className="size-14" />
             <div className="min-w-0">
               <p className="flex items-center gap-1 font-bold">{store.name}{store.is_official && <BadgeCheck className="h-4 w-4 text-brand-600" />}</p>
-              <p className="flex items-center gap-1 text-xs text-ink/55"><MapPin className="h-3.5 w-3.5" />{store.city}, {store.province} · <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{Number(store.rating).toFixed(1)}</p>
+              <p className="flex items-center gap-1 text-xs text-ink/55"><MapPin className="h-3.5 w-3.5" />{store.city}, {store.province}{Number(store.rating) > 0 && <> · <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{Number(store.rating).toFixed(1)}</>}</p>
               <p className="mt-1 text-sm font-semibold text-brand-600">Visitar loja</p>
             </div>
           </Link>
           <StoreChat storeId={store.id} storeName={store.name} />
           <div className="card space-y-3 p-4 text-sm">
             <p className="font-bold">Entrega</p>
-            {store.delivery_methods.map((d) => <p key={d} className="flex items-start gap-2 text-ink/70"><Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />{DELIVERY[d] ?? d}</p>)}
+            <p className="flex items-start gap-2 text-ink/70"><Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />Entrega ao domicílio em Luanda</p>
+            {store.delivery_methods.includes("pickup") && <p className="flex items-start gap-2 text-ink/70"><StoreIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />Levantamento na loja, grátis</p>}
             <p className="flex items-start gap-2 text-ink/70"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />Pagamento só é confirmado após verificação</p>
             <p className="flex items-start gap-2 text-ink/70"><RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />Devolução em 7 dias se o produto chegar com defeito</p>
           </div>

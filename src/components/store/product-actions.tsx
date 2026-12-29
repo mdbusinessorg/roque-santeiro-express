@@ -91,7 +91,7 @@ export function ProductActions({ item: base, variants = [] }: { item: Omit<CartI
           <button aria-label="Mais" className="grid h-9 w-9 place-items-center rounded-full active:bg-brand-100" onClick={() => setQty(Math.min(cartQuantityLimit(item), qty + 1))}><Plus className="h-4 w-4" /></button>
         </div>}
         {!item.supplierFulfilled && !needsChoice && <span className={cn("text-sm font-medium", out ? "text-red-600" : item.stock < 10 ? "text-amber-600" : "text-emerald-600")}>
-          {out ? "Esgotado" : item.stock < 10 ? `Só restam ${item.stock}` : "Em stock"}
+          {out ? "Esgotado" : item.stock < 10 ? item.stock === 1 ? "Última unidade" : `Últimas ${item.stock} unidades` : "Em stock"}
         </span>}
         <button onClick={toggleFav} aria-label="Favorito" aria-pressed={fav} className="glass ml-auto grid h-11 w-11 place-items-center rounded-full">
           <motion.span key={String(fav)} initial={{ scale: 0.6 }} animate={{ scale: [0.6, 1.25, 1] }} transition={{ duration: 0.35 }} className="grid place-items-center">

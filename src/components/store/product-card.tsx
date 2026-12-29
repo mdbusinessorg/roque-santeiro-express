@@ -90,11 +90,11 @@ export function ProductCard({ p, compact, className }: { p: Product; compact?: b
       <Link href={`/produto/${p.slug}`} onClick={clickProduct} className={cn("flex flex-1 flex-col gap-1 p-3 pb-0", compact && "p-2.5 pb-0")}>
         <p className={cn("line-clamp-2 text-[13.5px] leading-snug text-ink", compact && "text-[12.5px]")}>{p.name}</p>
         {(p.rating_count > 0 || p.sold_count > 0) && (
-          <p className="flex items-center gap-1 text-[11.5px] text-ink/60">{p.rating_count > 0 && <><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{Number(p.rating).toFixed(1)} <span>({p.rating_count})</span></>}{p.sold_count > 0 && <span>{p.rating_count > 0 && "· "}{p.sold_count} vendidos</span>}</p>
+          <p className="flex items-center gap-1 text-[11.5px] text-ink/60">{p.rating_count > 0 && <><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{Number(p.rating).toFixed(1)} <span>({p.rating_count})</span></>}{p.sold_count > 0 && <span>{p.rating_count > 0 && "· "}{p.sold_count} {p.sold_count === 1 ? "vendido" : "vendidos"}</span>}</p>
         )}
         <div className="mt-auto pt-1">
           <p className={cn("text-[16.5px] font-extrabold tracking-tight", off > 0 ? "text-promo" : "text-ink")}>{kz(p.price)}</p>
-          {p.stock > 0 && p.stock <= 5 && <p className="text-[11px] font-semibold text-amber-600">Só restam {p.stock} em stock</p>}
+          {p.stock > 0 && p.stock <= 5 && <p className="text-[11px] font-semibold text-amber-600">{p.stock === 1 ? "Última unidade" : `Últimas ${p.stock} unidades`}</p>}
           {off > 0 && <p className="flex items-center gap-1.5 text-[11.5px]"><span className="text-ink/45 line-through">{kz(p.compare_at_price)}</span><span className="font-semibold text-accent-700">Poupa {kz(Number(p.compare_at_price) - Number(p.price))}</span></p>}
         </div>
         {p.stores && !compact && (
